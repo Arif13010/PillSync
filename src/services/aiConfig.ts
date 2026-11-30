@@ -1,0 +1,100 @@
+/**
+ * AI & Server Configuration for PillSync (supports Web server proxy AND standalone Mobile on-device Gemini API).
+ */
+import { GoogleGenAI } from '@google/genai';
+
+const GEMINI_API_KEY_STORAGE = 'pillsync_gemini_api_key';
+const SERVER_URL_STORAGE = 'pillsync_server_url';
+
+function safeStorageGet(key: string): string {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      return (localStorage.getItem(key) || '').trim();
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return '';
+}
+
+function safeStorageSet(key: string, value: string): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const clean = value.trim();
+      if (clean) {
+        localStorage.setItem(key, clean);
+      } else {
+        localStorage.removeItem(key);
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function isNativeCapacitorApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  const cap = (window as any).Capacitor;
+  if (cap && typeof cap.isNativePlatform === 'function') {
+    return !!cap.isNativePlatform();
+  }
+  const proto = window.location?.protocol || '';
+  return proto === 'capacitor:' || proto === 'ionic:';
+}
+
+export function getGeminiApiKey(): string {
+  const saved = safeStorageGet(GEMINI_API_KEY_STORAGE);
+  if (saved) return saved;
+  try {
+    const envKey = (import.meta as any)?.env?.VITE_GEMINI_API_KEY;
+    if (typeof envKey === 'string' && envKey.trim()) {
+      return envKey.trim();
+    }
+  } catch {
+    // ignore in non-Vite environments
+  }
+  return '';
+}
+
+export function setGeminiApiKey(key: string): void {
+  safeStorageSet(GEMINI_API_KEY_STORAGE, key);
+}
+
+export function getServerBaseUrl(): string {
+  const saved = safeStorageGet(SERVER_URL_STORAGE);
+  const raw =
+    saved ||
+    (() => {
+      try {
+        const envUrl = (import.meta as any)?.env?.VITE_PILLSYNC_SERVER_URL;
+        return typeof envUrl === 'string' ? envUrl.trim() : '';
+      } catch {
+        return '';
+      }
+    })();
+  return raw.replace(/\/+$/, '');
+}
+
+export function setServerBaseUrl(url: string): void {
+  safeStorageSet(SERVER_URL_STORAGE, url.replace(/\/+$/, ''));
+}
+
+export function resolveApiUrl(path: string): string {
+  const base = getServerBaseUrl();
+  if (!base) return path;
+  return `${base}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
+export function shouldUseDirectGemini(): boolean {
+  const hasKey = !!getGeminiApiKey();
+  if (!hasKey) return false;
+  // On native mobile without an explicit custom backend URL, call Gemini directly from device.
+  if (isNativeCapacitorApp() && !getServerBaseUrl()) {
+    return true;
+  }
+  return false;
+}
+
+export function createDirectGeminiClient(apiKey: string): GoogleGenAI {
+  return new GoogleGenAI({ apiKey });
+}

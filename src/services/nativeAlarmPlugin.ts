@@ -1,0 +1,51 @@
+import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+
+export interface NativeAlarmItem {
+  id: number;
+  triggerAtMillis: number;
+  reminderId: string;
+  dateStr: string;
+  title: string;
+  body: string;
+  timeLabel: string;
+  soundEnabled: boolean;
+  vibrationEnabled: boolean;
+  snoozeMinutes: number;
+}
+
+export interface NativePendingAction {
+  reminderId: string;
+  dateStr: string;
+  action: 'taken' | 'snooze' | 'skip';
+  snoozedUntil?: string;
+}
+
+export interface NativeAlarmPermissions {
+  notifications: boolean;
+  exactAlarm: boolean;
+  fullScreenIntent: boolean;
+}
+
+export interface PillSyncAlarmPluginInterface {
+  scheduleAlarms(options: { alarms: NativeAlarmItem[] }): Promise<void>;
+  cancelAllAlarms(): Promise<void>;
+  stopRinging(): Promise<void>;
+  testAlarm(options: {
+    title: string;
+    body: string;
+    timeLabel: string;
+    soundEnabled: boolean;
+    vibrationEnabled: boolean;
+    snoozeMinutes?: number;
+  }): Promise<void>;
+  consumePendingActions(): Promise<{ actions: NativePendingAction[] }>;
+  checkAlarmPermissions(): Promise<NativeAlarmPermissions>;
+  openFullScreenIntentSettings(): Promise<void>;
+  openExactAlarmSettings(): Promise<void>;
+  addListener(
+    eventName: 'alarmActionUpdated',
+    listenerFunc: () => void
+  ): Promise<PluginListenerHandle>;
+}
+
+export const PillSyncAlarm = registerPlugin<PillSyncAlarmPluginInterface>('PillSyncAlarm');

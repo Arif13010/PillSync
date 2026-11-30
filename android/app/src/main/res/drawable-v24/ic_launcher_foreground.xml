@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Soft translucent inner halo -->
+    <path
+        android:fillColor="#22FFFFFF"
+        android:pathData="M54,54m-28,0a28,28 0,1 1,56 0a28,28 0,1 1,-56 0" />
+    <!-- Crisp diagonal two-tone medical pill capsule -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-45">
+        <!-- Left half: pure white -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M33,54 C33,47.37 38.37,42 45,42 L52.5,42 L52.5,66 L45,66 C38.37,66 33,60.63 33,54 Z" />
+        <!-- Right half: soft mint-white -->
+        <path
+            android:fillColor="#D1FAE5"
+            android:pathData="M55.5,42 L63,42 C69.63,42 75,47.37 75,54 C75,60.63 69.63,66 63,66 L55.5,66 Z" />
+    </group>
+</vector>

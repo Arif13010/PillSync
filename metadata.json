@@ -1,0 +1,6 @@
+{
+  "name": "PillSync - Prescription Translator & Health Companion",
+  "description": "Production Flutter architecture & interactive simulator for PillSync: AI handwritten doctor prescription reader, Indian language translation, smart reminders, and DPDP Act 2023 data-protected auth layer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
