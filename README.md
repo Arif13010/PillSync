@@ -77,3 +77,10 @@ AI-powered handwritten doctor prescription reader, multi-language Indian prescri
    ./gradlew assembleRelease
    ```
    Output APK: `android/app/build/outputs/apk/release/app-release.apk`
+
+---
+
+## 📄 License
+
+Released under the [MIT License](./LICENSE).
+
