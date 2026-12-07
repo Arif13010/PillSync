@@ -3791,63 +3791,64 @@ export const RealPillSyncApp: React.FC = () => {
         />
       )}
 
-      {/* ---------------- BOTTOM NAVIGATION BAR (Frosted Dock: Home · Medicines · [Scan] · Reminders) ---------------- */}
+      {/* ---------------- BOTTOM NAVIGATION BAR (Symmetric 4-item Frosted Dock) ---------------- */}
       {['home', 'prescriptions', 'reminders'].includes(currentScreen) && currentUser && (
         <div className="relative w-full bg-white/95 backdrop-blur-md border-t border-[#DFDDD4] pb-[env(safe-area-inset-bottom)] z-30 shrink-0">
-          <div className="h-16 flex items-center justify-around px-2">
-          {/* Home */}
-          <button
-            onClick={() => setCurrentScreen('home')}
-            className={`flex flex-col items-center justify-center flex-1 py-1 transition-colors ${
-              currentScreen === 'home' ? 'text-[#0F4C5C]' : 'text-[#64748B]'
-            }`}
-          >
-            <div className={`px-3.5 py-1 rounded-full transition-colors ${currentScreen === 'home' ? 'bg-[#E6F2F3]' : ''}`}>
-              <Home className="w-5 h-5" />
-            </div>
-            <span className="text-[11px] font-bold mt-0.5">{t('navHome')}</span>
-          </button>
+          <div className="h-16 grid grid-cols-4 items-center px-2">
+            {/* Home */}
+            <button
+              onClick={() => setCurrentScreen('home')}
+              className={`flex flex-col items-center justify-center py-1 transition-colors ${
+                currentScreen === 'home' ? 'text-[#0F4C5C]' : 'text-[#64748B]'
+              }`}
+            >
+              <div className={`px-3.5 py-1 rounded-full transition-colors ${currentScreen === 'home' ? 'bg-[#E6F2F3]' : ''}`}>
+                <Home className="w-5 h-5" />
+              </div>
+              <span className="text-[11px] font-bold mt-0.5">{t('navHome')}</span>
+            </button>
 
-          {/* Medicines */}
-          <button
-            onClick={() => setCurrentScreen('prescriptions')}
-            className={`flex flex-col items-center justify-center flex-1 py-1 transition-colors ${
-              currentScreen === 'prescriptions' ? 'text-[#0F4C5C]' : 'text-[#64748B]'
-            }`}
-          >
-            <div className={`px-3.5 py-1 rounded-full transition-colors ${currentScreen === 'prescriptions' ? 'bg-[#E6F2F3]' : ''}`}>
-              <Pill className="w-5 h-5" />
-            </div>
-            <span className="text-[11px] font-bold mt-0.5">{t('navMedicines')}</span>
-          </button>
+            {/* Medicines */}
+            <button
+              onClick={() => setCurrentScreen('prescriptions')}
+              className={`flex flex-col items-center justify-center py-1 transition-colors ${
+                currentScreen === 'prescriptions' ? 'text-[#0F4C5C]' : 'text-[#64748B]'
+              }`}
+            >
+              <div className={`px-3.5 py-1 rounded-full transition-colors ${currentScreen === 'prescriptions' ? 'bg-[#E6F2F3]' : ''}`}>
+                <Pill className="w-5 h-5" />
+              </div>
+              <span className="text-[11px] font-bold mt-0.5">{t('navMedicines')}</span>
+            </button>
 
-          {/* Prominent Center Scan Button */}
-          <div className="flex-1 flex justify-center -translate-y-4">
+            {/* Scan */}
             <button
               onClick={() => {
                 setCapturedBase64(null);
                 setShowCaptureModal(true);
               }}
-              className="w-14 h-14 bg-[#0F4C5C] hover:bg-[#0A3743] text-white rounded-full flex items-center justify-center shadow-[0_8px_20px_-4px_rgba(15,76,92,0.45)] border-4 border-[#F7F6F2] transition-transform active:scale-95"
+              className="flex flex-col items-center justify-center py-1 text-[#0F4C5C] transition-transform active:scale-95"
               title="Scan Prescription"
               aria-label="Scan Prescription"
             >
-              <Camera className="w-6 h-6 text-white" />
+              <div className="px-3.5 py-1 rounded-full bg-[#0F4C5C] text-white">
+                <Camera className="w-5 h-5" />
+              </div>
+              <span className="text-[11px] font-extrabold mt-0.5">Scan</span>
             </button>
-          </div>
 
-          {/* Reminders */}
-          <button
-            onClick={() => setCurrentScreen('reminders')}
-            className={`flex flex-col items-center justify-center flex-1 py-1 transition-colors ${
-              currentScreen === 'reminders' ? 'text-[#0F4C5C]' : 'text-[#64748B]'
-            }`}
-          >
-            <div className={`px-3.5 py-1 rounded-full transition-colors ${currentScreen === 'reminders' ? 'bg-[#E6F2F3]' : ''}`}>
-              <AlarmClock className="w-5 h-5" />
-            </div>
-            <span className="text-[11px] font-bold mt-0.5">{t('navReminders')}</span>
-          </button>
+            {/* Reminders */}
+            <button
+              onClick={() => setCurrentScreen('reminders')}
+              className={`flex flex-col items-center justify-center py-1 transition-colors ${
+                currentScreen === 'reminders' ? 'text-[#0F4C5C]' : 'text-[#64748B]'
+              }`}
+            >
+              <div className={`px-3.5 py-1 rounded-full transition-colors ${currentScreen === 'reminders' ? 'bg-[#E6F2F3]' : ''}`}>
+                <AlarmClock className="w-5 h-5" />
+              </div>
+              <span className="text-[11px] font-bold mt-0.5">{t('navReminders')}</span>
+            </button>
           </div>
         </div>
       )}
