@@ -18,6 +18,7 @@ import {
   Play,
   Plus,
   RotateCcw,
+  Settings,
   Shield,
   SkipForward,
   SlidersHorizontal,
@@ -100,6 +101,7 @@ interface RemindersTabProps {
   onDismissCourseEnd: (med: StoredMedicine) => Promise<void>;
   onLogSosDose: (med: StoredMedicine) => Promise<void>;
   onDismissUndo: () => void;
+  onOpenSettings?: () => void;
   medicalDisclaimer: string;
 }
 
@@ -184,6 +186,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
   onDismissCourseEnd,
   onLogSosDose,
   onDismissUndo,
+  onOpenSettings,
   medicalDisclaimer,
 }) => {
   const isNative = isNativeCapacitorApp();
@@ -312,6 +315,18 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
             <Plus className="w-4 h-4" />
             <span>New</span>
           </button>
+
+          {onOpenSettings && (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              aria-label="Settings"
+              title="Settings"
+              className="w-9 h-9 rounded-full bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] text-[#4B5D63] hover:text-[#0F4C5C] flex items-center justify-center transition-colors"
+            >
+              <Settings className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </div>
 

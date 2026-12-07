@@ -37,6 +37,7 @@ import {
   Sparkles,
   X,
   Languages,
+  ArrowLeft,
 } from 'lucide-react';
 import {
   UserAccount,
@@ -191,6 +192,7 @@ export const RealPillSyncApp: React.FC = () => {
   const [newPinInput, setNewPinInput] = useState('');
   const [showPinModal, setShowPinModal] = useState(false);
   const [showAccountPopover, setShowAccountPopover] = useState(false);
+  const [settingsReturnScreen, setSettingsReturnScreen] = useState<'home' | 'prescriptions' | 'reminders'>('home');
 
   // Capture & Quality Check State
   const [showCaptureModal, setShowCaptureModal] = useState(false);
@@ -2371,8 +2373,21 @@ export const RealPillSyncApp: React.FC = () => {
                   }}
                   className="w-9 h-9 rounded-full bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] text-[#4B5D63] hover:text-[#142429] flex items-center justify-center transition-colors shadow-[0_2px_8px_rgba(15,76,92,0.06)]"
                   title="PIN Lock"
+                  aria-label="PIN Lock"
                 >
                   <Lock className="w-4 h-4" />
+                </button>
+
+                <button
+                  onClick={() => {
+                    setSettingsReturnScreen('home');
+                    setCurrentScreen('settings');
+                  }}
+                  className="w-9 h-9 rounded-full bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] text-[#4B5D63] hover:text-[#0F4C5C] flex items-center justify-center transition-colors shadow-[0_2px_8px_rgba(15,76,92,0.06)]"
+                  title="Settings"
+                  aria-label="Settings"
+                >
+                  <Settings className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -2945,6 +2960,17 @@ export const RealPillSyncApp: React.FC = () => {
                 <Plus className="w-4 h-4" />
                 <span>Scan</span>
               </button>
+              <button
+                onClick={() => {
+                  setSettingsReturnScreen('prescriptions');
+                  setCurrentScreen('settings');
+                }}
+                className="w-9 h-9 rounded-full bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] text-[#4B5D63] hover:text-[#0F4C5C] flex items-center justify-center transition-colors"
+                title="Settings"
+                aria-label="Settings"
+              >
+                <Settings className="w-4 h-4" />
+              </button>
             </div>
           </div>
 
@@ -3147,19 +3173,33 @@ export const RealPillSyncApp: React.FC = () => {
           onDismissCourseEnd={handleDismissCourseEnd}
           onLogSosDose={handleLogSosDose}
           onDismissUndo={() => setUndoBanner(null)}
+          onOpenSettings={() => {
+            setSettingsReturnScreen('reminders');
+            setCurrentScreen('settings');
+          }}
           medicalDisclaimer={t('medicalDisclaimer')}
         />
       )}
 
-      {/* ---------------- 9. SETTINGS TAB ---------------- */}
+      {/* ---------------- 9. SETTINGS SCREEN (OPENED FROM TOP CORNER ICON) ---------------- */}
       {currentScreen === 'settings' && currentUser && (
         <div className="flex-1 flex flex-col bg-[#F7F6F2] overflow-y-auto">
-          <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 bg-[#F7F6F2] shrink-0 flex items-start justify-between relative">
-            <div>
-              <h2 className="text-2xl font-extrabold tracking-tight text-[#142429]">Settings</h2>
-              <p className="text-xs text-[#4B5D63] font-medium mt-0.5">
-                Language, meal schedule, AI OCR &amp; privacy
-              </p>
+          <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 bg-[#F7F6F2] shrink-0 flex items-center justify-between gap-3 relative">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => setCurrentScreen(settingsReturnScreen)}
+                aria-label="Back"
+                className="w-9 h-9 rounded-full bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] text-[#142429] flex items-center justify-center shrink-0 transition-colors"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+              <div className="min-w-0">
+                <h2 className="text-xl font-extrabold tracking-tight text-[#142429] truncate">Settings</h2>
+                <p className="text-xs text-[#4B5D63] font-medium truncate">
+                  Language, meal schedule, AI OCR &amp; privacy
+                </p>
+              </div>
             </div>
 
             <button
@@ -3751,8 +3791,8 @@ export const RealPillSyncApp: React.FC = () => {
         />
       )}
 
-      {/* ---------------- BOTTOM NAVIGATION BAR (Frosted Dock + Elevated Scan Button) ---------------- */}
-      {['home', 'prescriptions', 'reminders', 'settings'].includes(currentScreen) && currentUser && (
+      {/* ---------------- BOTTOM NAVIGATION BAR (Frosted Dock: Home · Medicines · [Scan] · Reminders) ---------------- */}
+      {['home', 'prescriptions', 'reminders'].includes(currentScreen) && currentUser && (
         <div className="relative w-full bg-white/95 backdrop-blur-md border-t border-[#DFDDD4] pb-[env(safe-area-inset-bottom)] z-30 shrink-0">
           <div className="h-16 flex items-center justify-around px-2">
           {/* Home */}
@@ -3807,19 +3847,6 @@ export const RealPillSyncApp: React.FC = () => {
               <AlarmClock className="w-5 h-5" />
             </div>
             <span className="text-[11px] font-bold mt-0.5">{t('navReminders')}</span>
-          </button>
-
-          {/* Settings */}
-          <button
-            onClick={() => setCurrentScreen('settings')}
-            className={`flex flex-col items-center justify-center flex-1 py-1 transition-colors ${
-              currentScreen === 'settings' ? 'text-[#0F4C5C]' : 'text-[#64748B]'
-            }`}
-          >
-            <div className={`px-3.5 py-1 rounded-full transition-colors ${currentScreen === 'settings' ? 'bg-[#E6F2F3]' : ''}`}>
-              <Settings className="w-5 h-5" />
-            </div>
-            <span className="text-[11px] font-bold mt-0.5">{t('navSettings')}</span>
           </button>
           </div>
         </div>
