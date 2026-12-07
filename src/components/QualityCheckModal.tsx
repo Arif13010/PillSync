@@ -25,7 +25,7 @@ export const QualityCheckModal: React.FC<QualityCheckModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/70 backdrop-blur-xs animate-in fade-in">
-      <div className="w-full max-w-sm bg-white rounded-3xl p-4 shadow-2xl border border-slate-200 text-slate-800 flex flex-col max-h-[90vh]">
+      <div className="w-full max-w-sm bg-[#F7F6F2] rounded-2xl p-4 shadow-2xl border border-[#DFDDD4] text-[#142429] flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="flex items-center justify-between pb-2 border-b border-slate-100">
           <div className="flex items-center gap-2">

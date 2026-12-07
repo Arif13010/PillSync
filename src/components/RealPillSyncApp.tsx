@@ -190,6 +190,7 @@ export const RealPillSyncApp: React.FC = () => {
   const [lockError, setLockError] = useState('');
   const [newPinInput, setNewPinInput] = useState('');
   const [showPinModal, setShowPinModal] = useState(false);
+  const [showAccountPopover, setShowAccountPopover] = useState(false);
 
   // Capture & Quality Check State
   const [showCaptureModal, setShowCaptureModal] = useState(false);
@@ -1955,158 +1956,176 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* ---------------- 1. SPLASH SCREEN ---------------- */}
       {currentScreen === 'splash' && (
-        <div className="flex-1 flex flex-col items-center justify-center p-6 bg-gradient-to-br from-[#1E88E5] via-[#1976D2] to-[#2E9E6B] text-white text-center">
-          <div className="w-20 h-20 bg-white rounded-3xl shadow-2xl flex items-center justify-center mb-4 p-3 animate-bounce">
-            <Pill className="w-12 h-12 text-[#1E88E5]" />
+        <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[#0F4C5C] text-white text-center relative overflow-hidden">
+          <div className="w-20 h-20 bg-[#F7F6F2] rounded-2xl border border-white/20 shadow-[0_20px_50px_rgba(0,0,0,0.28)] flex items-center justify-center mb-5">
+            <Pill className="w-10 h-10 text-[#0F4C5C]" />
           </div>
-          <h1 className="text-2xl font-black tracking-tight">PillSync</h1>
-          <p className="text-xs text-blue-100 max-w-[240px] mt-1 font-medium">
-            Handwritten Doctor Prescriptions in Your Language • Offline-Ready
+          <h1 className="text-3xl font-extrabold tracking-tight text-white">PillSync</h1>
+          <p className="text-sm text-[#CBE4EA] max-w-[260px] mt-2 font-medium leading-relaxed">
+            Handwritten Doctor Prescriptions in Your Language · Offline-Ready
           </p>
-          <div className="mt-8 flex items-center gap-1.5">
+          <div className="mt-10 flex items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
-            <div className="w-2 h-2 rounded-full bg-white/70 animate-pulse delay-75" />
-            <div className="w-2 h-2 rounded-full bg-white/40 animate-pulse delay-150" />
+            <div className="w-2 h-2 rounded-full bg-white/60 animate-pulse delay-75" />
+            <div className="w-2 h-2 rounded-full bg-white/30 animate-pulse delay-150" />
           </div>
         </div>
       )}
 
       {/* ---------------- 2. FIRST-LAUNCH LANGUAGE SELECT ---------------- */}
       {currentScreen === 'language-select' && (
-        <div className="flex-1 flex flex-col px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-[#F4F7FB] justify-between overflow-y-auto">
-          <div className="space-y-1 pt-2">
-            <div className="w-10 h-10 rounded-2xl bg-blue-100 text-[#1E88E5] flex items-center justify-center mb-2">
-              <Globe className="w-5 h-5" />
+        <div className="flex-1 flex flex-col bg-[#F7F6F2] justify-between overflow-y-auto">
+          <div className="bg-[#0F4C5C] text-white px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-5">
+            <div className="flex items-center gap-3 mb-2">
+              <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                <Globe className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <h2 className="text-xl font-extrabold tracking-tight">{t('selectLanguage')}</h2>
+                <p className="text-xs text-[#CBE4EA] mt-0.5">{t('selectLanguageSubtitle')}</p>
+              </div>
             </div>
-            <h2 className="text-lg font-bold text-slate-900">{t('selectLanguage')}</h2>
-            <p className="text-xs text-slate-500">{t('selectLanguageSubtitle')}</p>
           </div>
 
-          <div className="space-y-2 my-auto py-2">
-            {SUPPORTED_LANGUAGES.map((lang) => (
-              <button
-                key={lang.code}
-                onClick={() => setActiveLanguage(lang)}
-                className={`w-full p-3 rounded-2xl border text-left flex items-center justify-between transition-all ${
-                  activeLanguage.code === lang.code
-                    ? 'bg-blue-50/80 border-[#1E88E5] ring-2 ring-blue-100 text-[#1E88E5]'
-                    : 'bg-white border-slate-200 text-slate-800 hover:bg-slate-50'
-                }`}
-              >
-                <div>
-                  <div className="text-sm font-bold" style={{ fontFamily: lang.fontFamily }}>
-                    {lang.nativeName}
+          <div className="px-5 py-4 space-y-2.5 my-auto">
+            {SUPPORTED_LANGUAGES.map((lang) => {
+              const selected = activeLanguage.code === lang.code;
+              return (
+                <button
+                  key={lang.code}
+                  onClick={() => setActiveLanguage(lang)}
+                  className={`w-full min-h-[58px] px-4 py-3 rounded-xl border text-left flex items-center justify-between transition-colors ${
+                    selected
+                      ? 'bg-[#E6F2F3] border-[#0F4C5C] ring-1 ring-[#0F4C5C] text-[#0F4C5C]'
+                      : 'bg-white border-[#DFDDD4] text-[#142429] hover:border-[#C9C5B9]'
+                  }`}
+                >
+                  <div>
+                    <div className="text-base font-bold leading-snug" style={{ fontFamily: lang.fontFamily }}>
+                      {lang.nativeName}
+                    </div>
+                    <div className="text-xs text-[#4B5D63] font-medium">{lang.englishName}</div>
                   </div>
-                  <div className="text-[11px] text-slate-500">{lang.englishName}</div>
-                </div>
-                {activeLanguage.code === lang.code && (
-                  <CheckCircle2 className="w-5 h-5 text-[#1E88E5]" />
-                )}
-              </button>
-            ))}
+                  {selected ? (
+                    <CheckCircle2 className="w-5 h-5 text-[#0F4C5C] shrink-0" />
+                  ) : (
+                    <span className="w-5 h-5 rounded-full border-2 border-[#C9C5B9] shrink-0" />
+                  )}
+                </button>
+              );
+            })}
           </div>
 
-          <button
-            onClick={() => {
-              localStorage.setItem('pillsync_lang_chosen', activeLanguage.code);
-              setCurrentScreen('login');
-            }}
-            className="w-full h-12 bg-[#1E88E5] hover:bg-blue-700 text-white font-bold rounded-2xl text-xs shadow-md transition-all flex items-center justify-center gap-2"
-          >
-            <span>{t('continueButton')}</span>
-            <ChevronRight className="w-4 h-4" />
-          </button>
+          <div className="px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2">
+            <button
+              onClick={() => {
+                localStorage.setItem('pillsync_lang_chosen', activeLanguage.code);
+                setCurrentScreen('login');
+              }}
+              className="w-full h-12 bg-[#0F4C5C] hover:bg-[#0A3743] text-white font-bold rounded-xl text-sm transition-colors flex items-center justify-center gap-2"
+            >
+              <span>{t('continueButton')}</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
 
       {/* ---------------- 3. REAL LOGIN SCREEN ---------------- */}
       {currentScreen === 'login' && (
-        <div className="flex-1 flex flex-col px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-[#F4F7FB] justify-between overflow-y-auto">
-          <div className="space-y-4 pt-4">
-            <div>
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#1E88E5] to-[#2E9E6B] flex items-center justify-center text-white mb-3 shadow-md shadow-blue-500/20">
-                <Pill className="w-7 h-7" />
+        <div className="flex-1 flex flex-col bg-[#F7F6F2] justify-between overflow-y-auto">
+          <div>
+            <div className="bg-[#0F4C5C] text-white px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-6">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl bg-white text-[#0F4C5C] flex items-center justify-center shrink-0">
+                  <Pill className="w-6 h-6" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-extrabold tracking-tight">{t('loginTitle')}</h2>
+                  <p className="text-xs text-[#CBE4EA] mt-0.5">{t('loginSubtitle')}</p>
+                </div>
               </div>
-              <h2 className="text-xl font-bold text-slate-900">{t('loginTitle')}</h2>
-              <p className="text-xs text-slate-500 mt-1">{t('loginSubtitle')}</p>
             </div>
 
-            {authError && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600 font-medium flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{authError}</span>
-              </div>
-            )}
+            <div className="px-5 pt-5 space-y-4">
+              {authError && (
+                <div className="p-3.5 bg-[#FFF1F2] border border-[#FECDD3] rounded-xl text-xs text-[#BE123C] font-semibold flex items-center gap-2.5">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{authError}</span>
+                </div>
+              )}
 
-            <form onSubmit={handleLogin} className="space-y-3 pt-2">
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                  {t('emailLabel')}
-                </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="name@example.com"
-                  value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
-                  className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-[#1E88E5] focus:outline-none shadow-xs"
-                />
-              </div>
-
-              <div>
-                <div className="flex justify-between items-center mb-1">
-                  <label className="text-[11px] font-bold text-slate-700">
-                    {t('passwordLabel')}
+              <form onSubmit={handleLogin} className="bg-white border border-[#DFDDD4] rounded-2xl p-4 space-y-4">
+                <div>
+                  <label className="block text-xs font-bold text-[#142429] mb-1.5">
+                    {t('emailLabel')}
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setShowForgotModal(true)}
-                    className="text-[11px] text-[#1E88E5] font-semibold hover:underline"
-                  >
-                    {t('forgotPassword')}
-                  </button>
-                </div>
-                <div className="relative">
                   <input
-                    type={showPassword ? 'text' : 'password'}
+                    type="email"
                     required
-                    placeholder="Enter your password"
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
-                    className="w-full h-11 px-3 pr-10 bg-white border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-[#1E88E5] focus:outline-none shadow-xs"
+                    placeholder="name@example.com"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    className="w-full h-12 px-3.5 bg-[#F7F6F2] border border-[#DFDDD4] rounded-xl text-sm font-medium text-[#142429] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
                 </div>
-              </div>
 
-              <button
-                type="submit"
-                disabled={authLoading}
-                className="w-full h-12 bg-[#1E88E5] hover:bg-blue-700 text-white font-bold rounded-xl text-xs shadow-md transition-all flex items-center justify-center gap-2"
-              >
-                {authLoading ? (
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                ) : (
-                  <span>{t('loginButton')}</span>
-                )}
-              </button>
-            </form>
+                <div>
+                  <div className="flex justify-between items-center mb-1.5">
+                    <label className="text-xs font-bold text-[#142429]">
+                      {t('passwordLabel')}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setShowForgotModal(true)}
+                      className="text-xs text-[#0F4C5C] font-bold hover:underline"
+                    >
+                      {t('forgotPassword')}
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      placeholder="Enter your password"
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      className="w-full h-12 px-3.5 pr-11 bg-[#F7F6F2] border border-[#DFDDD4] rounded-xl text-sm font-medium text-[#142429] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#4B5D63] hover:text-[#142429] p-1"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={authLoading}
+                  className="w-full h-12 bg-[#0F4C5C] hover:bg-[#0A3743] text-white font-bold rounded-xl text-sm transition-colors flex items-center justify-center gap-2"
+                >
+                  {authLoading ? (
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <span>{t('loginButton')}</span>
+                  )}
+                </button>
+              </form>
+            </div>
           </div>
 
-          <div className="pt-4 text-center">
-            <span className="text-xs text-slate-500">{t('dontHaveAccount')} </span>
+          <div className="px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 text-center">
+            <span className="text-xs text-[#4B5D63] font-medium">{t('dontHaveAccount')} </span>
             <button
               onClick={() => {
                 setAuthError('');
                 setCurrentScreen('signup');
               }}
-              className="text-xs font-bold text-[#1E88E5] hover:underline"
+              className="text-xs font-bold text-[#0F4C5C] hover:underline"
             >
               {t('signUp')}
             </button>
@@ -2116,141 +2135,142 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* ---------------- 4. REAL SIGN-UP SCREEN ---------------- */}
       {currentScreen === 'signup' && (
-        <div className="flex-1 flex flex-col px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-[#F4F7FB] justify-between overflow-y-auto">
-          <div className="space-y-3 pt-1">
-            <button
-              onClick={() => setCurrentScreen('login')}
-              className="text-xs text-slate-500 hover:text-slate-700 flex items-center gap-1 font-semibold"
-            >
-              ← Back to Sign In
-            </button>
-
-            <div>
-              <h2 className="text-xl font-bold text-slate-900">{t('signUpTitle')}</h2>
-              <p className="text-xs text-slate-500 mt-0.5">{t('signUpSubtitle')}</p>
+        <div className="flex-1 flex flex-col bg-[#F7F6F2] justify-between overflow-y-auto">
+          <div>
+            <div className="bg-[#0F4C5C] text-white px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-5">
+              <button
+                onClick={() => setCurrentScreen('login')}
+                className="text-xs text-[#CBE4EA] hover:text-white flex items-center gap-1 font-bold mb-3"
+              >
+                ← Back to Sign In
+              </button>
+              <h2 className="text-xl font-extrabold tracking-tight">{t('signUpTitle')}</h2>
+              <p className="text-xs text-[#CBE4EA] mt-0.5">{t('signUpSubtitle')}</p>
             </div>
 
-            {authError && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600 font-medium">
-                {authError}
-              </div>
-            )}
+            <div className="px-5 pt-4 space-y-3">
+              {authError && (
+                <div className="p-3.5 bg-[#FFF1F2] border border-[#FECDD3] rounded-xl text-xs text-[#BE123C] font-semibold">
+                  {authError}
+                </div>
+              )}
 
-            <form onSubmit={handleSignUp} className="space-y-3">
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                  {t('fullNameLabel')} *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Priya Sharma"
-                  value={signupName}
-                  onChange={(e) => setSignupName(e.target.value)}
-                  className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-[#1E88E5] focus:outline-none shadow-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                  {t('emailLabel')} *
-                </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="name@example.com"
-                  value={signupEmail}
-                  onChange={(e) => setSignupEmail(e.target.value)}
-                  className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-[#1E88E5] focus:outline-none shadow-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                  {t('passwordLabel')} * (min 8 characters)
-                </label>
-                <div className="relative">
+              <form onSubmit={handleSignUp} className="bg-white border border-[#DFDDD4] rounded-2xl p-4 space-y-3.5">
+                <div>
+                  <label className="block text-xs font-bold text-[#142429] mb-1.5">
+                    {t('fullNameLabel')} *
+                  </label>
                   <input
-                    type={showSignupPassword ? 'text' : 'password'}
+                    type="text"
                     required
-                    placeholder="Create a strong password"
-                    value={signupPassword}
-                    onChange={(e) => setSignupPassword(e.target.value)}
-                    className="w-full h-11 px-3 pr-10 bg-white border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-[#1E88E5] focus:outline-none shadow-xs"
+                    placeholder="e.g. Priya Sharma"
+                    value={signupName}
+                    onChange={(e) => setSignupName(e.target.value)}
+                    className="w-full h-12 px-3.5 bg-[#F7F6F2] border border-[#DFDDD4] rounded-xl text-sm font-medium text-[#142429] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowSignupPassword((v) => !v)}
-                    aria-label={showSignupPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
-                  >
-                    {showSignupPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
                 </div>
 
-                {/* Password Strength Meter */}
-                {signupPassword && (
-                  <div className="mt-1.5 space-y-1">
-                    <div className="flex justify-between text-[10px]">
-                      <span className="text-slate-500">Strength:</span>
-                      <span className="font-bold">{pwdStrength.label}</span>
-                    </div>
-                    <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full ${pwdStrength.color} transition-all duration-300`}
-                        style={{ width: `${pwdStrength.score}%` }}
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Mandatory DPDP Act Consent Checkbox */}
-              <div className="p-3 bg-emerald-50/60 border border-emerald-200 rounded-2xl">
-                <label className="flex items-start gap-2.5 cursor-pointer">
+                <div>
+                  <label className="block text-xs font-bold text-[#142429] mb-1.5">
+                    {t('emailLabel')} *
+                  </label>
                   <input
-                    type="checkbox"
+                    type="email"
                     required
-                    checked={signupConsent}
-                    onChange={(e) => setSignupConsent(e.target.checked)}
-                    className="w-4 h-4 text-[#2E9E6B] rounded border-slate-300 focus:ring-[#2E9E6B] mt-0.5"
+                    placeholder="name@example.com"
+                    value={signupEmail}
+                    onChange={(e) => setSignupEmail(e.target.value)}
+                    className="w-full h-12 px-3.5 bg-[#F7F6F2] border border-[#DFDDD4] rounded-xl text-sm font-medium text-[#142429] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
                   />
-                  <span className="text-[11px] text-slate-700 leading-snug">
-                    I consent to PillSync processing my prescription data under India's{' '}
-                    <strong>Digital Personal Data Protection (DPDP) Act 2023</strong>.{' '}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#142429] mb-1.5">
+                    {t('passwordLabel')} * (min 8 characters)
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showSignupPassword ? 'text' : 'password'}
+                      required
+                      placeholder="Create a strong password"
+                      value={signupPassword}
+                      onChange={(e) => setSignupPassword(e.target.value)}
+                      className="w-full h-12 px-3.5 pr-11 bg-[#F7F6F2] border border-[#DFDDD4] rounded-xl text-sm font-medium text-[#142429] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
+                    />
                     <button
                       type="button"
-                      onClick={() => setModalType('privacy')}
-                      className="text-blue-600 font-bold underline"
+                      onClick={() => setShowSignupPassword((v) => !v)}
+                      aria-label={showSignupPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#4B5D63] hover:text-[#142429] p-1"
                     >
-                      Read Policy
+                      {showSignupPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
-                  </span>
-                </label>
-              </div>
+                  </div>
 
-              <button
-                type="submit"
-                disabled={authLoading || !signupConsent}
-                className="w-full h-12 bg-[#2E9E6B] hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded-xl text-xs shadow-md transition-all flex items-center justify-center gap-2"
-              >
-                {authLoading ? (
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                ) : (
-                  <span>Create Account & Continue</span>
-                )}
-              </button>
-            </form>
+                  {/* Password Strength Meter */}
+                  {signupPassword && (
+                    <div className="mt-2 space-y-1">
+                      <div className="flex justify-between text-[11px]">
+                        <span className="text-[#4B5D63]">Strength:</span>
+                        <span className="font-bold text-[#142429]">{pwdStrength.label}</span>
+                      </div>
+                      <div className="w-full h-1.5 bg-[#EFECE4] rounded-full overflow-hidden">
+                        <div
+                          className={`h-full ${pwdStrength.color} transition-all duration-300`}
+                          style={{ width: `${pwdStrength.score}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Mandatory DPDP Act Consent Checkbox */}
+                <div className="p-3.5 bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl">
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      required
+                      checked={signupConsent}
+                      onChange={(e) => setSignupConsent(e.target.checked)}
+                      className="w-4 h-4 text-[#15803D] rounded border-[#C9C5B9] focus:ring-[#15803D] mt-0.5"
+                    />
+                    <span className="text-xs text-[#142429] leading-snug">
+                      I consent to PillSync processing my prescription data under India's{' '}
+                      <strong>Digital Personal Data Protection (DPDP) Act 2023</strong>.{' '}
+                      <button
+                        type="button"
+                        onClick={() => setModalType('privacy')}
+                        className="text-[#0F4C5C] font-bold underline"
+                      >
+                        Read Policy
+                      </button>
+                    </span>
+                  </label>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={authLoading || !signupConsent}
+                  className="w-full h-12 bg-[#15803D] hover:bg-[#166534] disabled:opacity-50 text-white font-bold rounded-xl text-sm transition-colors flex items-center justify-center gap-2"
+                >
+                  {authLoading ? (
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <span>Create Account &amp; Continue</span>
+                  )}
+                </button>
+              </form>
+            </div>
           </div>
 
-          <div className="pt-2 text-center">
-            <span className="text-xs text-slate-500">Already registered? </span>
+          <div className="px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 text-center">
+            <span className="text-xs text-[#4B5D63] font-medium">Already registered? </span>
             <button
               onClick={() => {
                 setAuthError('');
                 setCurrentScreen('login');
               }}
-              className="text-xs font-bold text-[#1E88E5] hover:underline"
+              className="text-xs font-bold text-[#0F4C5C] hover:underline"
             >
               Sign In
             </button>
@@ -2260,124 +2280,268 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* ---------------- 5. APP LOCK SCREEN (1 MINUTE BACKGROUND TIMEOUT) ---------------- */}
       {currentScreen === 'app-lock' && (
-        <div className="flex-1 flex flex-col items-center justify-center p-6 bg-[#F9FAFB] text-center">
-          <div className="w-16 h-16 rounded-3xl bg-blue-100 text-[#1E88E5] flex items-center justify-center mb-4 shadow-md">
-            <Lock className="w-8 h-8" />
-          </div>
-          <h3 className="text-lg font-bold text-slate-900">{t('lockedTitle')}</h3>
-          <p className="text-xs text-slate-500 max-w-xs mt-1 leading-relaxed">
-            {t('lockedSubtitle')}
-          </p>
-
-          {lockError && (
-            <div className="p-2.5 my-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600 font-medium w-full">
-              {lockError}
+        <div className="flex-1 flex flex-col items-center justify-between p-6 bg-[#F7F6F2] text-center">
+          <div />
+          <div className="w-full max-w-xs bg-white border border-[#DFDDD4] rounded-2xl p-6 space-y-4">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#E6F2F3] text-[#0F4C5C] border border-[#C6E0E3] flex items-center justify-center">
+              <Lock className="w-7 h-7" />
             </div>
-          )}
+            <div>
+              <h3 className="text-xl font-extrabold text-[#142429] tracking-tight">{t('lockedTitle')}</h3>
+              <p className="text-xs text-[#4B5D63] mt-1 leading-relaxed">
+                {t('lockedSubtitle')}
+              </p>
+            </div>
 
-          <div className="w-full my-4">
+            {lockError && (
+              <div className="p-2.5 bg-[#FFF1F2] border border-[#FECDD3] rounded-xl text-xs text-[#BE123C] font-semibold">
+                {lockError}
+              </div>
+            )}
+
             <input
               type="password"
+              inputMode="numeric"
               maxLength={6}
               value={unlockPin}
               onChange={(e) => setUnlockPin(e.target.value.replace(/\D/g, ''))}
               placeholder="••••"
-              className="w-40 h-12 mx-auto bg-white border border-slate-300 rounded-2xl text-center text-2xl font-bold tracking-[8px] focus:ring-2 focus:ring-[#1E88E5] focus:outline-none block shadow-xs"
+              className="w-44 h-14 mx-auto bg-[#F7F6F2] border border-[#DFDDD4] rounded-xl text-center text-2xl font-bold tracking-[10px] tabular-nums focus:bg-white focus:border-[#0F4C5C] focus:outline-none block"
             />
-          </div>
 
-          <div className="w-full space-y-2">
             <button
               onClick={handleUnlockPin}
-              className="w-full h-11 bg-[#1E88E5] hover:bg-blue-700 text-white font-bold rounded-xl text-xs shadow-sm"
+              className="w-full h-12 bg-[#0F4C5C] hover:bg-[#0A3743] text-white font-bold rounded-xl text-sm transition-colors"
             >
               {t('unlockPin')}
             </button>
-
-            <button
-              onClick={handleLogout}
-              className="text-xs text-red-600 font-semibold hover:underline block mx-auto pt-2"
-            >
-              Sign out from this device
-            </button>
           </div>
+
+          <button
+            onClick={handleLogout}
+            className="text-xs text-[#BE123C] font-bold px-4 py-2 rounded-lg border border-transparent hover:border-[#FECDD3] hover:bg-[#FFF1F2] transition-colors"
+          >
+            Sign out from this device
+          </button>
         </div>
       )}
 
-      {/* ---------------- 6. HOME DASHBOARD (REAL USER & EMPTY STATE UNTIL CONFIRMED) ---------------- */}
+      {/* ---------------- 6. HOME DASHBOARD (HEADSPACE / SPOTIFY CONSUMER POLISH) ---------------- */}
       {currentScreen === 'home' && currentUser && (
-        <div className="flex-1 flex flex-col bg-[#F4F7FB] overflow-y-auto">
-          {/* Modern Header */}
-          <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3.5 bg-white border-b border-slate-200/80 flex items-center justify-between shrink-0">
-            <div>
-              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">
-                {greeting}
+        <div className="flex-1 flex flex-col bg-[#F7F6F2] overflow-y-auto">
+          {/* Seamless Consumer Header */}
+          <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 bg-[#F7F6F2] shrink-0">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-full bg-[#0F4C5C] text-white font-extrabold text-sm flex items-center justify-center shrink-0">
+                  {currentUser.name[0]?.toUpperCase() || 'U'}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-semibold text-[#4B5D63] flex items-center gap-1.5">
+                    <span>{greeting}</span>
+                    {!isOnline && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[10px] font-bold">
+                        Offline
+                      </span>
+                    )}
+                  </div>
+                  <h2 className="text-lg font-extrabold tracking-tight text-[#142429] truncate leading-tight">
+                    {currentUser.name}
+                  </h2>
+                </div>
               </div>
-              <h2 className="text-lg font-extrabold tracking-tight text-slate-900">
-                {currentUser.name}
-              </h2>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  onClick={() => setShowAssistantModal(true)}
+                  className="h-9 px-3.5 rounded-full bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] text-[#0F4C5C] transition-colors flex items-center gap-1.5 text-xs font-bold shadow-[0_2px_8px_rgba(15,76,92,0.06)]"
+                  title="Ask Health Assistant"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Ask AI</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    if (currentUser.pinHash) {
+                      setCurrentScreen('app-lock');
+                    } else {
+                      setShowPinModal(true);
+                    }
+                  }}
+                  className="w-9 h-9 rounded-full bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] text-[#4B5D63] hover:text-[#142429] flex items-center justify-center transition-colors shadow-[0_2px_8px_rgba(15,76,92,0.06)]"
+                  title="PIN Lock"
+                >
+                  <Lock className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            {/* Horizontal Family Profile Chips (Spotify-style quick switcher) */}
+            <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pt-3 pb-1">
+              {profiles.map((prof) => {
+                const isSelected = selectedProfileId === prof.id;
+                return (
+                  <button
+                    key={prof.id}
+                    type="button"
+                    onClick={() => setSelectedProfileId(prof.id)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors shrink-0 ${
+                      isSelected
+                        ? 'bg-[#0F4C5C] text-white'
+                        : 'bg-white border border-[#DFDDD4] text-[#4B5D63] hover:border-[#C9C5B9]'
+                    }`}
+                  >
+                    {prof.name} {prof.isDefault ? '(Me)' : ''}
+                  </button>
+                );
+              })}
               <button
-                onClick={() => setShowAssistantModal(true)}
-                className="h-9 px-3 rounded-xl bg-blue-50 text-[#1E88E5] hover:bg-blue-100 transition-colors flex items-center gap-1.5 text-xs font-bold"
-                title="Ask Health Assistant"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>Ask AI</span>
-              </button>
-
-              <button
+                type="button"
                 onClick={() => {
-                  if (currentUser.pinHash) {
-                    setCurrentScreen('app-lock');
-                  } else {
-                    setShowPinModal(true);
-                  }
+                  setEditingProfile(null);
+                  setShowAddProfileModal(true);
                 }}
-                className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center justify-center"
-                title="PIN Lock"
+                className="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap bg-[#EFECE4] hover:bg-[#DFDDD4] text-[#142429] transition-colors shrink-0 flex items-center gap-1"
               >
-                <Lock className="w-4 h-4" />
+                <Plus className="w-3.5 h-3.5" />
+                <span>Family</span>
               </button>
             </div>
           </div>
 
-          <div className="p-4 space-y-4 flex-1">
-            {/* ELEVATED GRADIENT "SCAN A PRESCRIPTION" HERO CARD */}
-            <button
-              onClick={() => {
-                setCapturedBase64(null);
-                setShowCaptureModal(true);
+          <div className="px-4 pt-2 pb-5 space-y-4 flex-1">
+            {/* NEXT DUE DOSE HERO SHEET (when a pending dose exists today) */}
+            {(() => {
+              const nextDue =
+                todayScheduledReminders.find(
+                  (r) => getReminderStatusForDate(r, todayDateStr, reminderSettings) === 'due_now'
+                ) ||
+                todayScheduledReminders.find((r) => {
+                  const st = getReminderStatusForDate(r, todayDateStr, reminderSettings);
+                  return st === 'upcoming' || st === 'snoozed';
+                });
+              if (!nextDue) return null;
+              const nLang = resolveLanguageForPrescription(nextDue.prescriptionId, nextDue.profileId);
+              const nMed = medicines.find((m) => m.id === nextDue.medicineId);
+              const nSentence = nMed
+                ? translationService.getInstantMedicineSentence(nMed, nLang)
+                : buildFormAwareReminderAlertText(
+                    nextDue.medicineName,
+                    nextDue.medicineForm,
+                    nextDue.applicationArea,
+                    nLang
+                  );
+              const nTopical = isTopicalForm(nMed?.form || nextDue.medicineForm);
+              const nDisplayName =
+                nLang !== 'en'
+                  ? `${nextDue.medicineName} / ${getOfflineTransliteratedName(nextDue.medicineName, nLang)}`
+                  : nextDue.medicineName;
+              return (
+                <div className="bg-white border border-[#DFDDD4] rounded-3xl p-4 space-y-3 shadow-[0_8px_24px_-8px_rgba(15,76,92,0.12)]">
+                  <div className="flex items-center justify-between">
+                    <span className="px-2.5 py-1 rounded-full bg-[#FEF3C7] text-[#92400E] text-[11px] font-extrabold tracking-wide uppercase">
+                      Next Due Dose
+                    </span>
+                    <span className="text-sm font-extrabold text-[#0F4C5C] tabular-nums">
+                      {nextDue.doseTime}
+                    </span>
+                  </div>
+                  <div>
+                    <h3
+                      dir={nLang === 'ur' ? 'rtl' : 'ltr'}
+                      className="text-lg font-extrabold text-[#142429] leading-snug"
+                    >
+                      {nDisplayName}
+                    </h3>
+                    <div
+                      dir={nLang === 'ur' ? 'rtl' : 'ltr'}
+                      className="mt-2 px-3.5 py-2.5 rounded-2xl bg-[#E6F2F3] text-[#0F4C5C] text-sm font-semibold leading-snug"
+                    >
+                      {nSentence}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 pt-0.5">
+                    <button
+                      onClick={() => handleMarkTaken(nextDue, todayDateStr)}
+                      className="flex-1 h-11 bg-[#15803D] hover:bg-[#166534] text-white font-bold rounded-full text-sm transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>{nTopical ? 'Mark Applied' : 'Mark Taken'}</span>
+                    </button>
+                    <button
+                      onClick={() => handleSkipOneDose(nextDue, todayDateStr)}
+                      className="h-11 px-5 bg-[#F7F6F2] hover:bg-[#EFECE4] border border-[#DFDDD4] text-[#4B5D63] font-bold rounded-full text-xs transition-colors"
+                    >
+                      Skip
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* HEADSPACE-STYLE HERO STUDIO CARD: DECODE PRESCRIPTION */}
+            <div
+              className="rounded-3xl p-5 text-white relative overflow-hidden shadow-[0_18px_36px_-14px_rgba(15,76,92,0.45)]"
+              style={{
+                background: 'radial-gradient(120% 100% at 92% 10%, #1F7A8C 0%, #0F4C5C 58%, #093540 100%)',
               }}
-              className="w-full p-4 bg-gradient-to-r from-[#1E88E5] to-[#2E9E6B] hover:opacity-95 active:scale-[0.985] text-white rounded-3xl shadow-lg shadow-blue-600/20 flex items-center gap-3.5 text-left transition-all"
             >
-              <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0">
-                <Camera className="w-6 h-6 text-white" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-extrabold tracking-tight">
-                  {t('scanPrescriptionBtn')}
+              <div className="flex items-start justify-between gap-3 relative z-10">
+                <div className="space-y-1.5 max-w-[230px]">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-bold text-[#D9EEF2]">
+                    <Languages className="w-3 h-3" />
+                    <span>7 Indian Languages</span>
+                  </span>
+                  <h3 className="text-xl font-extrabold tracking-tight leading-snug">
+                    Decode Any Prescription
+                  </h3>
+                  <p className="text-xs text-[#CBE4EA] leading-relaxed">
+                    Turn handwritten doctor notes into clear meal-time doses in {activeLanguage.nativeName}.
+                  </p>
                 </div>
-                <div className="text-[11px] text-blue-50 mt-0.5 truncate">
-                  Camera, photo gallery, or PDF &bull; 7 Indian languages
-                </div>
+
+                {/* Custom Blister & Rx SVG Illustration */}
+                <svg width="68" height="68" viewBox="0 0 68 68" fill="none" className="shrink-0 opacity-95" aria-hidden="true">
+                  <rect x="6" y="8" width="44" height="52" rx="10" fill="white" fillOpacity="0.14" stroke="white" strokeOpacity="0.3" strokeWidth="1.5" />
+                  <path d="M15 22H36M15 30H41M15 38H31" stroke="white" strokeOpacity="0.8" strokeWidth="2.5" strokeLinecap="round" />
+                  <circle cx="48" cy="46" r="14" fill="#15803D" stroke="#F7F6F2" strokeWidth="2.5" />
+                  <path d="M42.5 46L46 49.5L53.5 42" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </div>
-              <ChevronRight className="w-5 h-5 text-white/80 shrink-0" />
-            </button>
+
+              <div className="mt-4 flex items-center gap-2.5 relative z-10">
+                <button
+                  onClick={() => {
+                    setCapturedBase64(null);
+                    setShowCaptureModal(true);
+                  }}
+                  className="flex-1 h-11 bg-white hover:bg-[#F7F6F2] text-[#0F4C5C] font-extrabold rounded-full text-xs flex items-center justify-center gap-2 transition-colors shadow-sm"
+                >
+                  <Camera className="w-4 h-4" />
+                  <span>{t('scanPrescriptionBtn')}</span>
+                </button>
+                <button
+                  onClick={() => setShowManualEntryModal(true)}
+                  className="h-11 px-4 bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold rounded-full text-xs flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Manual</span>
+                </button>
+              </div>
+            </div>
 
             {/* QUEUED SCANS CLOCK BADGE CARD */}
             {queuedScans.length > 0 && (
-              <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-between shadow-xs">
-                <div className="flex items-center gap-2.5">
-                  <Clock className="w-5 h-5 text-amber-600" />
-                  <div>
-                    <span className="text-xs font-bold text-amber-900 block">
+              <div className="p-3.5 bg-[#FEF3C7] border border-[#FCD34D] rounded-2xl flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Clock className="w-5 h-5 text-[#B45309] shrink-0" />
+                  <div className="min-w-0">
+                    <span className="text-xs font-bold text-[#78350F] block">
                       {queuedScans.length} Prescription{queuedScans.length > 1 ? 's' : ''} Waiting to be read
                     </span>
-                    <span className="text-[10px] text-amber-700">
-                      Captured offline • Will auto-read when internet reconnects
+                    <span className="text-[11px] text-[#92400E] block truncate">
+                      Captured offline · Will auto-read when internet reconnects
                     </span>
                   </div>
                 </div>
@@ -2385,9 +2549,9 @@ export const RealPillSyncApp: React.FC = () => {
                 {isOnline && (
                   <button
                     onClick={syncQueuedScans}
-                    className="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[10px] font-bold flex items-center gap-1"
+                    className="px-3 py-1.5 bg-[#B45309] hover:bg-[#92400E] text-white rounded-full text-xs font-bold flex items-center gap-1 shrink-0"
                   >
-                    <RefreshCw className="w-3 h-3" />
+                    <RefreshCw className="w-3.5 h-3.5" />
                     <span>Read</span>
                   </button>
                 )}
@@ -2396,19 +2560,19 @@ export const RealPillSyncApp: React.FC = () => {
 
             {/* EXPIRED COURSE / DOCTOR REVISIT ALERT CARD */}
             {completedCourseAlerts.length > 0 && (
-              <div className="p-3.5 bg-amber-50 border-2 border-amber-300 rounded-2xl shadow-xs space-y-2 text-amber-950 animate-in fade-in">
-                <div className="flex items-center gap-2 font-bold text-xs text-amber-800">
-                  <AlertCircle className="w-4 h-4 text-amber-600" />
-                  <span>Course Complete &bull; Doctor Advisory</span>
+              <div className="p-4 bg-[#FEF3C7] border border-[#F59E0B] rounded-2xl space-y-2 text-[#78350F]">
+                <div className="flex items-center gap-2 font-bold text-xs text-[#92400E]">
+                  <AlertCircle className="w-4 h-4 text-[#B45309]" />
+                  <span>Course Complete · Doctor Advisory</span>
                 </div>
                 {completedCourseAlerts.map((alertItem) => (
                   <div key={alertItem.medicine.id} className="space-y-1">
-                    <div className="text-xs font-bold">{alertItem.medicine.name}</div>
-                    <p className="text-[11px] leading-relaxed">{alertItem.message}</p>
+                    <div className="text-sm font-bold text-[#142429]">{alertItem.medicine.name}</div>
+                    <p className="text-xs leading-relaxed">{alertItem.message}</p>
                     <button
                       type="button"
                       onClick={() => setExtendingMedicine(alertItem.medicine)}
-                      className="text-[11px] font-bold text-[#1E88E5] hover:underline"
+                      className="text-xs font-bold text-[#0F4C5C] hover:underline"
                     >
                       Doctor extended my course &rarr;
                     </button>
@@ -2417,50 +2581,144 @@ export const RealPillSyncApp: React.FC = () => {
               </div>
             )}
 
-            {/* EMPTY STATE FOR BRAND NEW USER (ZERO CONFIRMED MEDICINES) */}
+            {/* GUIDED CARE JOURNEY FOR NEW USERS (NO DEAD EMPTY BOX) */}
             {confirmedMeds.length === 0 ? (
-              <div className="p-6 bg-white border border-slate-200 rounded-3xl shadow-xs text-center space-y-3">
-                <div className="w-14 h-14 bg-emerald-50 text-[#2E9E6B] rounded-2xl flex items-center justify-center mx-auto">
-                  <Pill className="w-7 h-7" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">No medicines yet</h3>
-                  <p className="text-xs text-slate-500 mt-1 leading-relaxed max-w-[240px] mx-auto">
-                    Scan a prescription or add medicine manually to build your meal-synchronized schedule.
-                  </p>
+              <div className="space-y-4">
+                <div className="bg-white border border-[#DFDDD4] rounded-3xl overflow-hidden">
+                  <div className="px-4 py-3.5 border-b border-[#EFECE4] flex items-center justify-between">
+                    <h3 className="text-sm font-extrabold text-[#142429]">Start your care routine</h3>
+                    <span className="text-[11px] font-bold text-[#0F4C5C] bg-[#E6F2F3] px-2.5 py-0.5 rounded-full">
+                      3 quick steps
+                    </span>
+                  </div>
+                  <div className="divide-y divide-[#EFECE4]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCapturedBase64(null);
+                        setShowCaptureModal(true);
+                      }}
+                      className="w-full px-4 py-3.5 flex items-center gap-3.5 text-left hover:bg-[#F7F6F2] transition-colors"
+                    >
+                      <div className="w-10 h-10 rounded-2xl bg-[#E6F2F3] text-[#0F4C5C] flex items-center justify-center shrink-0">
+                        <Camera className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-bold text-[#142429]">1. Snap or upload prescription</div>
+                        <div className="text-xs text-[#4B5D63] mt-0.5">Supports handwritten notes, HEIC &amp; PDFs</div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-[#76858A] shrink-0" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowManualEntryModal(true)}
+                      className="w-full px-4 py-3.5 flex items-center gap-3.5 text-left hover:bg-[#F7F6F2] transition-colors"
+                    >
+                      <div className="w-10 h-10 rounded-2xl bg-[#ECFDF5] text-[#15803D] flex items-center justify-center shrink-0">
+                        <Pill className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-bold text-[#142429]">2. Or add a daily medicine directly</div>
+                        <div className="text-xs text-[#4B5D63] mt-0.5">Type medicine name, dose &amp; meal timing</div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-[#76858A] shrink-0" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setCurrentScreen('settings')}
+                      className="w-full px-4 py-3.5 flex items-center gap-3.5 text-left hover:bg-[#F7F6F2] transition-colors"
+                    >
+                      <div className="w-10 h-10 rounded-2xl bg-[#FEF3C7] text-[#B45309] flex items-center justify-center shrink-0">
+                        <AlarmClock className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-bold text-[#142429]">3. Customize your meal anchors</div>
+                        <div className="text-xs text-[#4B5D63] mt-0.5">Alarms sync to your breakfast, lunch &amp; dinner</div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-[#76858A] shrink-0" />
+                    </button>
+                  </div>
                 </div>
 
-                <button
-                  onClick={() => setShowManualEntryModal(true)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors inline-flex items-center gap-1.5"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Add Medicine Manually</span>
-                </button>
+                {/* Live 7-Language Quick Switcher Card */}
+                <div className="bg-white border border-[#DFDDD4] rounded-3xl p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Globe className="w-4 h-4 text-[#0F4C5C]" />
+                      <h4 className="text-sm font-extrabold text-[#142429]">Instant Language Mode</h4>
+                    </div>
+                    <span className="text-xs font-bold text-[#0F4C5C]">{activeLanguage.nativeName}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
+                    {SUPPORTED_LANGUAGES.map((lang) => (
+                      <button
+                        key={lang.code}
+                        type="button"
+                        onClick={async () => {
+                          setActiveLanguage(lang);
+                          if (currentUser) {
+                            const updatedUser = { ...currentUser, preferredLanguage: lang.code };
+                            setCurrentUser(updatedUser);
+                            await dbService.saveUser(updatedUser);
+                          }
+                        }}
+                        style={{ fontFamily: lang.fontFamily }}
+                        className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors shrink-0 ${
+                          activeLanguage.code === lang.code
+                            ? 'bg-[#0F4C5C] text-white'
+                            : 'bg-[#F7F6F2] border border-[#DFDDD4] text-[#142429] hover:border-[#C9C5B9]'
+                        }`}
+                      >
+                        {lang.nativeName}
+                      </button>
+                    ))}
+                  </div>
+                  <div
+                    dir={activeLanguage.isRtl ? 'rtl' : 'ltr'}
+                    style={{ fontFamily: activeLanguage.fontFamily }}
+                    className="px-3.5 py-2.5 rounded-2xl bg-[#E6F2F3] text-[#0F4C5C] text-xs font-semibold"
+                  >
+                    {activeLanguage.code === 'hi'
+                      ? 'उदाहरण: नाश्ते के बाद 1 गोली लें · 5 दिन तक'
+                      : activeLanguage.code === 'ur'
+                      ? 'مثال: ناشتے کے بعد 1 گولی لیں · 5 دن تک'
+                      : activeLanguage.code === 'te'
+                      ? 'ఉదాహరణ: అల్పాహారం తర్వాత 1 మాత్ర వేసుకోండి · 5 రోజులు'
+                      : activeLanguage.code === 'bn'
+                      ? 'উদাহরণ: সকালের নাস্তার পর ১টি ট্যাবলেট নিন · ৫ দিন'
+                      : activeLanguage.code === 'mr'
+                      ? 'उदाहरण: नाश्त्यानंतर १ गोळी घ्या · ५ दिवस'
+                      : activeLanguage.code === 'ta'
+                      ? 'உதாரணம்: காலை உணவுக்குப் பின் 1 மாத்திரை · 5 நாட்கள்'
+                      : 'Example: Take 1 tablet after breakfast · for 5 days'}
+                  </div>
+                </div>
               </div>
             ) : (
-              /* DYNAMIC POPULATED CARDS (ONLY SHOWN AFTER A REAL CONFIRMED PRESCRIPTION) */
-              <div className="space-y-3">
-                {/* 1. Today's Medicines Card */}
-                <div className="p-3.5 bg-white border border-slate-200 rounded-2xl shadow-xs">
-                  <div className="flex items-center justify-between mb-2">
+              /* DYNAMIC POPULATED SHEETS (ONLY SHOWN AFTER A REAL CONFIRMED PRESCRIPTION) */
+              <div className="space-y-4">
+                {/* 1. Today's Blister Strip */}
+                <div className="bg-white border border-[#DFDDD4] rounded-2xl overflow-hidden">
+                  <div className="px-4 py-3 border-b border-[#EFECE4] flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-[#1E88E5]" />
-                      <h4 className="text-xs font-bold text-slate-800">{t('todaysMedicinesTitle')}</h4>
+                      <Clock className="w-4 h-4 text-[#0F4C5C]" />
+                      <h4 className="text-sm font-extrabold text-[#142429]">{t('todaysMedicinesTitle')}</h4>
                     </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 bg-blue-100 text-blue-800 rounded-full">
+                    <span className="text-xs font-bold px-2.5 py-0.5 bg-[#E6F2F3] text-[#0F4C5C] rounded-full tabular-nums">
                       {
                         todayScheduledReminders.filter(
                           (r) =>
                             getReminderStatusForDate(r, todayDateStr, reminderSettings) === 'taken'
                         ).length
                       }{' '}
-                      of {todayScheduledReminders.length} Taken
+                      / {todayScheduledReminders.length} taken
                     </span>
                   </div>
 
-                  <div className="space-y-2">
-                    {todayScheduledReminders.slice(0, 4).map((r) => {
+                  <div className="divide-y divide-[#EFECE4]">
+                    {todayScheduledReminders.slice(0, 5).map((r) => {
                       const rLang = resolveLanguageForPrescription(r.prescriptionId, r.profileId);
                       const med = medicines.find((m) => m.id === r.medicineId);
                       const statusToday = getReminderStatusForDate(
@@ -2484,21 +2742,21 @@ export const RealPillSyncApp: React.FC = () => {
                       return (
                         <div
                           key={r.id}
-                          className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between gap-2"
+                          className="px-4 py-3 flex items-center justify-between gap-3 min-h-[58px]"
                         >
                           <div className="min-w-0 flex-1">
                             <div
                               dir={rLang === 'ur' ? 'rtl' : 'ltr'}
-                              className={`text-xs font-bold truncate ${
+                              className={`text-sm font-bold truncate ${
                                 statusToday === 'taken' || statusToday === 'skipped'
-                                  ? 'line-through text-slate-400'
-                                  : 'text-slate-800'
+                                  ? 'line-through text-[#76858A]'
+                                  : 'text-[#142429]'
                               }`}
                             >
                               {displayMedName}
                             </div>
-                            <div className="text-[10px] text-slate-500 truncate">
-                              {r.doseTime} &bull; {sentence}
+                            <div className="text-xs text-[#4B5D63] truncate mt-0.5 tabular-nums">
+                              <span className="font-semibold text-[#0F4C5C]">{r.doseTime}</span> · {sentence}
                             </div>
                           </div>
 
@@ -2506,17 +2764,17 @@ export const RealPillSyncApp: React.FC = () => {
                             {statusToday !== 'taken' && statusToday !== 'skipped' && (
                               <button
                                 onClick={() => handleSkipOneDose(r, todayDateStr)}
-                                className="px-2 py-1 rounded-lg text-[10px] font-medium text-slate-500 hover:bg-slate-200"
+                                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#4B5D63] hover:bg-[#EFECE4]"
                               >
                                 Skip
                               </button>
                             )}
                             <button
                               onClick={() => handleMarkTaken(r, todayDateStr)}
-                              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all ${
+                              className={`min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
                                 statusToday === 'taken'
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : 'bg-[#2E9E6B] text-white hover:bg-emerald-700'
+                                  ? 'bg-[#ECFDF5] border border-[#A7F3D0] text-[#15803D]'
+                                  : 'bg-[#15803D] text-white hover:bg-[#166534]'
                               }`}
                             >
                               {statusToday === 'taken'
@@ -2533,7 +2791,7 @@ export const RealPillSyncApp: React.FC = () => {
                     })}
 
                     {todayScheduledReminders.length === 0 && (
-                      <div className="text-xs text-slate-500 text-center py-2">
+                      <div className="text-xs text-[#4B5D63] text-center py-4 px-4">
                         No scheduled doses remaining for today.
                       </div>
                     )}
@@ -2541,44 +2799,44 @@ export const RealPillSyncApp: React.FC = () => {
 
                   <button
                     onClick={() => setCurrentScreen('reminders')}
-                    className="w-full mt-2 pt-1 text-[11px] text-[#1E88E5] font-semibold flex items-center justify-center gap-1 hover:underline"
+                    className="w-full py-2.5 px-4 bg-[#F7F6F2] border-t border-[#EFECE4] text-xs text-[#0F4C5C] font-bold flex items-center justify-center gap-1 hover:bg-[#EFECE4] transition-colors"
                   >
-                    <span>View all reminders &amp; timing settings</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
+                    <span>View all reminders &amp; meal times</span>
+                    <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
 
-                {/* 2. Active Courses Card */}
-                <div className="p-3.5 bg-white border border-slate-200 rounded-2xl shadow-xs">
-                  <div className="flex items-center justify-between mb-2">
+                {/* 2. Active Courses Sheet */}
+                <div className="bg-white border border-[#DFDDD4] rounded-2xl overflow-hidden">
+                  <div className="px-4 py-3 border-b border-[#EFECE4] flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-amber-500" />
-                      <h4 className="text-xs font-bold text-slate-800">{t('activeCoursesTitle')}</h4>
+                      <Calendar className="w-4 h-4 text-[#B45309]" />
+                      <h4 className="text-sm font-extrabold text-[#142429]">{t('activeCoursesTitle')}</h4>
                     </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 bg-amber-100 text-amber-800 rounded-full">
+                    <span className="text-xs font-bold px-2.5 py-0.5 bg-[#FEF3C7] text-[#92400E] rounded-full tabular-nums">
                       {confirmedMeds.length} Active
                     </span>
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="divide-y divide-[#EFECE4]">
                     {confirmedMeds.map((med) => {
                       const mLang = resolveLanguageForPrescription(med.prescriptionId, med.profileId);
                       const localizedLine = translationService.getInstantMedicineSentence(med, mLang);
                       return (
-                        <div key={med.id} className="p-2.5 bg-slate-50 rounded-xl border border-slate-100">
-                          <div className="flex justify-between items-center text-xs font-bold text-slate-900">
-                            <span>
+                        <div key={med.id} className="px-4 py-3">
+                          <div className="flex justify-between items-center text-sm font-bold text-[#142429]">
+                            <span className="truncate pr-2">
                               {mLang !== 'en'
                                 ? `${med.name} / ${getOfflineTransliteratedName(med.name, mLang)}`
                                 : med.name}
                             </span>
-                            <span className="text-[10px] text-slate-500">
+                            <span className="text-xs font-semibold text-[#4B5D63] shrink-0 tabular-nums">
                               {med.durationDays ? `${med.durationDays} Days` : 'Ongoing'}
                             </span>
                           </div>
                           <div
                             dir={mLang === 'ur' ? 'rtl' : 'ltr'}
-                            className="text-[11px] text-slate-600 mt-0.5"
+                            className="text-xs text-[#4B5D63] mt-1 leading-relaxed"
                           >
                             {localizedLine}
                           </div>
@@ -2595,26 +2853,26 @@ export const RealPillSyncApp: React.FC = () => {
                       setViewingRx(activePrescriptions[0]);
                       setCurrentScreen('view-prescription');
                     }}
-                    className="w-full text-left p-3.5 bg-gradient-to-r from-blue-50 to-emerald-50 hover:from-blue-100 hover:to-emerald-100 border border-blue-200/80 rounded-2xl shadow-xs transition-all flex items-center justify-between group cursor-pointer"
+                    className="w-full text-left p-4 bg-[#E6F2F3] hover:bg-[#D7EBED] border border-[#B5D6DA] rounded-2xl transition-colors flex items-center justify-between group cursor-pointer"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-[#1E88E5] text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-[#0F4C5C] text-white flex items-center justify-center shrink-0">
                         <Languages className="w-5 h-5" />
                       </div>
-                      <div>
-                        <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                      <div className="min-w-0">
+                        <div className="text-sm font-extrabold text-[#142429] flex items-center gap-2">
                           <span>View in 7 Indian Languages</span>
-                          <span className="text-[9px] bg-[#2E9E6B] text-white px-1.5 py-0.5 rounded font-bold uppercase">
+                          <span className="text-[10px] bg-[#15803D] text-white px-2 py-0.5 rounded font-bold uppercase">
                             Instant
                           </span>
                         </div>
-                        <div className="text-[10px] text-slate-600 mt-0.5">
-                          {activePrescriptions[0].doctorName ? `Dr. ${activePrescriptions[0].doctorName} • ` : ''}
+                        <div className="text-xs text-[#4B5D63] mt-0.5 truncate">
+                          {activePrescriptions[0].doctorName ? `Dr. ${activePrescriptions[0].doctorName} · ` : ''}
                           Hindi, Urdu, Telugu, Bengali, Marathi, Tamil
                         </div>
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600 transition-colors shrink-0" />
+                    <ChevronRight className="w-5 h-5 text-[#0F4C5C] shrink-0" />
                   </button>
                 )}
 
@@ -2625,20 +2883,20 @@ export const RealPillSyncApp: React.FC = () => {
                       setViewingRx(activePrescriptions[0]);
                       setCurrentScreen('view-prescription');
                     }}
-                    className="p-3 bg-white border border-slate-200 hover:border-blue-300 rounded-2xl shadow-xs flex items-center justify-between cursor-pointer transition-colors"
+                    className="p-3.5 bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] rounded-2xl flex items-center justify-between cursor-pointer transition-colors"
                   >
                     <div>
-                      <div className="text-[10px] text-slate-500">Prescribing Doctor</div>
-                      <div className="text-xs font-bold text-slate-900">
+                      <div className="text-[11px] font-semibold text-[#4B5D63]">Prescribing Doctor</div>
+                      <div className="text-sm font-bold text-[#142429]">
                         {activePrescriptions[0].doctorName}
                       </div>
                       {activePrescriptions[0].clinic && (
-                        <div className="text-[10px] text-slate-500">
+                        <div className="text-xs text-[#4B5D63]">
                           {activePrescriptions[0].clinic}
                         </div>
                       )}
                     </div>
-                    <div className="text-[10px] font-semibold text-blue-600 bg-blue-50 px-2 py-1 rounded-lg">
+                    <div className="text-xs font-bold text-[#0F4C5C] bg-[#E6F2F3] px-2.5 py-1 rounded-lg tabular-nums">
                       {activePrescriptions[0].prescriptionDate}
                     </div>
                   </div>
@@ -2648,9 +2906,9 @@ export const RealPillSyncApp: React.FC = () => {
           </div>
 
           {/* PERMANENT STATUTORY MEDICAL DISCLAIMER FOOTER */}
-          <div className="p-3 bg-white border-t border-slate-200 shrink-0">
-            <div className="p-2 bg-blue-50/70 border border-blue-200/60 rounded-xl flex items-start gap-2 text-[10px] text-slate-600">
-              <Info className="w-3.5 h-3.5 text-[#1E88E5] shrink-0 mt-0.5" />
+          <div className="px-4 py-3 bg-[#EFECE4] border-t border-[#DFDDD4] shrink-0">
+            <div className="flex items-start gap-2 text-[11px] text-[#4B5D63] leading-snug">
+              <Info className="w-3.5 h-3.5 text-[#0F4C5C] shrink-0 mt-0.5" />
               <span>{t('medicalDisclaimer')}</span>
             </div>
           </div>
@@ -2659,18 +2917,21 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* ---------------- 7. PRESCRIPTIONS VAULT TAB ---------------- */}
       {currentScreen === 'prescriptions' && currentUser && (
-        <div className="flex-1 flex flex-col bg-[#F4F7FB] overflow-y-auto">
-          <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3.5 bg-white border-b border-slate-200/80 flex items-center justify-between shrink-0">
+        <div className="flex-1 flex flex-col bg-[#F7F6F2] overflow-y-auto">
+          <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 bg-[#F7F6F2] flex items-center justify-between gap-2 shrink-0">
             <div>
-              <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Medicines</h2>
-              <p className="text-[11px] text-slate-500 font-medium">
-                {prescriptions.length} {prescriptions.length === 1 ? 'prescription' : 'prescriptions'} saved privately
+              <h2 className="text-2xl font-extrabold tracking-tight text-[#142429]">Medicines</h2>
+              <p className="text-xs text-[#4B5D63] font-medium mt-0.5 flex items-center gap-1.5">
+                <Shield className="w-3.5 h-3.5 text-[#15803D]" />
+                <span>
+                  {prescriptions.length} {prescriptions.length === 1 ? 'prescription' : 'prescriptions'} · encrypted locally
+                </span>
               </p>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={() => setShowManualEntryModal(true)}
-                className="px-3 h-9 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
+                className="px-3.5 h-9 bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] text-[#142429] rounded-full text-xs font-bold transition-colors"
               >
                 + Manual
               </button>
@@ -2679,7 +2940,7 @@ export const RealPillSyncApp: React.FC = () => {
                   setCapturedBase64(null);
                   setShowCaptureModal(true);
                 }}
-                className="px-3 h-9 bg-[#2E9E6B] text-white rounded-xl hover:bg-emerald-700 shadow-xs flex items-center gap-1 text-xs font-bold"
+                className="px-3.5 h-9 bg-[#0F4C5C] hover:bg-[#0A3743] text-white rounded-full flex items-center gap-1 text-xs font-extrabold transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 <span>Scan</span>
@@ -2687,20 +2948,69 @@ export const RealPillSyncApp: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-4 flex-1">
+          <div className="px-4 pt-1 pb-5 flex-1">
             {prescriptions.length === 0 ? (
-              <div className="p-8 bg-white border border-slate-200 rounded-3xl text-center space-y-3 mt-4">
-                <FileText className="w-12 h-12 text-slate-300 mx-auto" />
-                <h3 className="text-sm font-bold text-slate-900">No prescriptions uploaded yet</h3>
-                <p className="text-xs text-slate-500 max-w-xs mx-auto leading-relaxed">
-                  Capture a photo of your doctor's handwritten prescription or upload a PDF/HEIC document.
-                </p>
-                <button
-                  onClick={() => setShowCaptureModal(true)}
-                  className="px-4 py-2 bg-[#1E88E5] hover:bg-blue-700 text-white rounded-xl text-xs font-bold"
-                >
-                  Scan First Prescription
-                </button>
+              <div className="space-y-4">
+                <div className="p-5 bg-white border border-[#DFDDD4] rounded-3xl space-y-4 shadow-[0_8px_24px_-8px_rgba(15,76,92,0.08)]">
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 rounded-2xl bg-[#E6F2F3] text-[#0F4C5C] flex items-center justify-center shrink-0">
+                      <FileText className="w-7 h-7" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-extrabold text-[#142429]">Your Prescription Vault</h3>
+                      <p className="text-xs text-[#4B5D63] mt-0.5 leading-relaxed">
+                        Every scan is stored encrypted on your device and translated into 7 Indian languages.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      onClick={() => setShowCaptureModal(true)}
+                      className="flex-1 h-11 bg-[#0F4C5C] hover:bg-[#0A3743] text-white rounded-full text-xs font-extrabold flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <Camera className="w-4 h-4" />
+                      <span>Scan First Prescription</span>
+                    </button>
+                    <button
+                      onClick={() => setShowManualEntryModal(true)}
+                      className="h-11 px-4 bg-[#F7F6F2] hover:bg-[#EFECE4] border border-[#DFDDD4] text-[#142429] rounded-full text-xs font-bold transition-colors"
+                    >
+                      Type Manually
+                    </button>
+                  </div>
+                </div>
+
+                {/* Supported Formats Bento Grid */}
+                <div>
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#4B5D63] mb-2.5 px-1">
+                    Supported Formats
+                  </h4>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowCaptureModal(true)}
+                      className="p-3.5 bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] rounded-2xl text-left transition-colors space-y-1.5"
+                    >
+                      <div className="w-8 h-8 rounded-xl bg-[#E6F2F3] text-[#0F4C5C] flex items-center justify-center">
+                        <Camera className="w-4 h-4" />
+                      </div>
+                      <div className="text-xs font-extrabold text-[#142429]">Handwritten Rx</div>
+                      <div className="text-[11px] text-[#4B5D63] leading-snug">Camera or gallery photo with blur check</div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowCaptureModal(true)}
+                      className="p-3.5 bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] rounded-2xl text-left transition-colors space-y-1.5"
+                    >
+                      <div className="w-8 h-8 rounded-xl bg-[#ECFDF5] text-[#15803D] flex items-center justify-center">
+                        <FileText className="w-4 h-4" />
+                      </div>
+                      <div className="text-xs font-extrabold text-[#142429]">PDF &amp; HEIC</div>
+                      <div className="text-[11px] text-[#4B5D63] leading-snug">Clinic discharge summaries &amp; iPhone photos</div>
+                    </button>
+                  </div>
+                </div>
               </div>
             ) : (
               <div className="space-y-3">
@@ -2713,59 +3023,62 @@ export const RealPillSyncApp: React.FC = () => {
                         setViewingRx(rx);
                         setCurrentScreen('view-prescription');
                       }}
-                      className="p-3.5 bg-white border border-slate-200 hover:border-blue-400 rounded-2xl shadow-xs flex items-center gap-3 cursor-pointer transition-all active:scale-[0.99] group"
+                      className="p-3.5 bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] rounded-2xl flex items-center gap-3 cursor-pointer transition-colors group"
                     >
                       {rx.imageBase64 ? (
                         <img
                           src={rx.imageBase64}
                           alt="Prescription"
-                          className="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0"
+                          className="w-16 h-16 rounded-xl object-cover border border-[#DFDDD4] shrink-0"
                         />
                       ) : (
-                        <div className="w-16 h-16 rounded-xl bg-emerald-50 border border-emerald-200 text-[#2E9E6B] flex items-center justify-center shrink-0">
+                        <div className="w-16 h-16 rounded-xl bg-[#E6F2F3] border border-[#C6E0E3] text-[#0F4C5C] flex items-center justify-center shrink-0">
                           <Pill className="w-7 h-7" />
                         </div>
                       )}
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between">
-                          <h4 className="text-xs font-bold text-slate-900 truncate">
+                        <div className="flex items-center justify-between gap-2">
+                          <h4 className="text-sm font-extrabold text-[#142429] truncate">
                             {rx.doctorName || 'Doctor Prescription'}
                           </h4>
                           <span
-                            className={`text-[9px] font-bold px-1.5 py-0.5 rounded uppercase ${
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase shrink-0 ${
                               rx.status === 'confirmed'
-                                ? 'bg-emerald-100 text-emerald-800'
+                                ? 'bg-[#ECFDF5] text-[#15803D]'
                                 : rx.status === 'waiting_to_read'
-                                ? 'bg-amber-100 text-amber-800 flex items-center gap-1'
-                                : 'bg-blue-100 text-blue-800'
+                                ? 'bg-[#FEF3C7] text-[#B45309] flex items-center gap-1'
+                                : 'bg-[#E6F2F3] text-[#0F4C5C]'
                             }`}
                           >
-                            {rx.status === 'waiting_to_read' ? '⏱ Waiting to be read' : rx.status}
+                            {rx.status === 'waiting_to_read' ? '⏱ Queued' : rx.status}
                           </span>
                         </div>
-                        <div className="text-[10px] text-slate-500 mt-0.5">
-                          Date: {rx.prescriptionDate} • {rxMeds.length} {rxMeds.length === 1 ? 'medicine' : 'medicines'}
+                        <div className="text-xs text-[#4B5D63] mt-0.5 tabular-nums">
+                          {rx.prescriptionDate} · {rxMeds.length} {rxMeds.length === 1 ? 'medicine' : 'medicines'}
                         </div>
                         {rx.clinic && (
-                          <div className="text-[10px] text-slate-400 truncate">{rx.clinic}</div>
+                          <div className="text-xs text-[#76858A] truncate">{rx.clinic}</div>
                         )}
-                        <div className="mt-1.5 flex items-center gap-1 text-[11px] text-[#1E88E5] font-semibold group-hover:text-blue-700">
+                        <div className="mt-1.5 flex items-center gap-1.5 text-xs text-[#0F4C5C] font-bold">
                           <Languages className="w-3.5 h-3.5" />
                           <span>View in 7 Languages</span>
-                          <ChevronRight className="w-3 h-3 ml-auto text-slate-400 group-hover:text-blue-600" />
+                          <ChevronRight className="w-3.5 h-3.5 ml-auto text-[#76858A] group-hover:text-[#0F4C5C]" />
                         </div>
                       </div>
 
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setShowDeleteRxId(rx.id);
-                        }}
-                        className="p-2 text-slate-400 hover:text-red-600 rounded-lg shrink-0"
-                        title="Delete Prescription"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="pl-2 border-l border-[#EFECE4] shrink-0">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setShowDeleteRxId(rx.id);
+                          }}
+                          className="p-2.5 text-[#76858A] hover:text-[#BE123C] hover:bg-[#FFF1F2] rounded-xl transition-colors"
+                          title="Delete Prescription"
+                          aria-label="Delete Prescription"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
@@ -2773,7 +3086,7 @@ export const RealPillSyncApp: React.FC = () => {
             )}
           </div>
 
-          <div className="p-3 bg-white border-t border-slate-200 shrink-0 text-[10px] text-slate-500 text-center">
+          <div className="px-4 py-3 bg-[#EFECE4] border-t border-[#DFDDD4] shrink-0 text-[11px] text-[#4B5D63] text-center">
             {t('medicalDisclaimer')}
           </div>
         </div>
@@ -2840,84 +3153,119 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* ---------------- 9. SETTINGS TAB ---------------- */}
       {currentScreen === 'settings' && currentUser && (
-        <div className="flex-1 flex flex-col bg-[#F4F7FB] overflow-y-auto">
-          <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3.5 bg-white border-b border-slate-200/80 shrink-0">
-            <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Settings</h2>
-            <p className="text-[11px] text-slate-500 font-medium">
-              Language, meal schedule, AI OCR &amp; privacy
-            </p>
-          </div>
-          <div className="p-4 space-y-3.5 flex-1">
-          {/* Header */}
-          <div className="p-4 bg-white border border-slate-200/80 rounded-3xl shadow-xs space-y-1">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#1E88E5] to-[#2E9E6B] text-white flex items-center justify-center font-extrabold text-base shadow-xs">
-                {currentUser.name[0]}
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-slate-900">{currentUser.name}</h3>
-                <p className="text-xs text-slate-500">{currentUser.email}</p>
-              </div>
+        <div className="flex-1 flex flex-col bg-[#F7F6F2] overflow-y-auto">
+          <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 bg-[#F7F6F2] shrink-0 flex items-start justify-between relative">
+            <div>
+              <h2 className="text-2xl font-extrabold tracking-tight text-[#142429]">Settings</h2>
+              <p className="text-xs text-[#4B5D63] font-medium mt-0.5">
+                Language, meal schedule, AI OCR &amp; privacy
+              </p>
             </div>
-          </div>
 
-          {/* Offline & Storage Manager */}
-          <button
-            onClick={() => setShowStorageModal(true)}
-            className="w-full p-3.5 bg-white border border-slate-200/80 rounded-2xl shadow-xs flex items-center justify-between text-left hover:bg-slate-50 transition-colors"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#1E88E5] flex items-center justify-center">
-                <HardDrive className="w-4 h-4" />
-              </div>
-              <div>
-                <span className="text-xs font-bold text-slate-900 block">
-                  Storage & Offline Health
-                </span>
-                <span className="text-[11px] text-slate-500">
-                  {isOnline ? 'Online • Storage usage & offline queue' : "You're offline • Data safe locally"}
-                </span>
-              </div>
-            </div>
-            <ChevronRight className="w-4 h-4 text-slate-400" />
-          </button>
-
-          {/* Install to Home Screen Card (Web only, hidden inside native APK) */}
-          {!isNativeCapacitorApp() && (
             <button
-              onClick={() => setShowInstallModal(true)}
-              className="w-full p-3.5 bg-white border border-slate-200/80 rounded-2xl shadow-xs flex items-center justify-between text-left hover:bg-slate-50 transition-colors"
+              type="button"
+              onClick={() => setShowAccountPopover((v) => !v)}
+              aria-label="Account details"
+              title={currentUser.name}
+              className="w-9 h-9 rounded-full bg-[#0F4C5C] hover:bg-[#0A3743] text-white flex items-center justify-center font-extrabold text-sm shrink-0 transition-colors"
+            >
+              {currentUser.name[0]?.toUpperCase() || <User className="w-4 h-4" />}
+            </button>
+
+            {showAccountPopover && (
+              <div className="absolute right-4 top-14 z-30 w-64 bg-white border border-[#DFDDD4] rounded-2xl p-3.5 shadow-[0_14px_32px_-8px_rgba(15,76,92,0.2)] space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-sm font-extrabold text-[#142429] truncate">{currentUser.name}</div>
+                    <div className="text-xs text-[#4B5D63] truncate">{currentUser.email}</div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#15803D] text-[10px] font-extrabold shrink-0">
+                    DPDP
+                  </span>
+                </div>
+                <div className="pt-2 border-t border-[#EFECE4] flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setShowAccountPopover(false)}
+                    className="text-xs font-bold text-[#4B5D63] hover:text-[#142429]"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowAccountPopover(false);
+                      handleLogout();
+                    }}
+                    className="text-xs font-bold text-[#BE123C] hover:underline flex items-center gap-1"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sign Out</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="px-4 pt-2 pb-6 space-y-4 flex-1">
+
+          {/* Grouped System & Offline Rows */}
+          <div className="bg-white border border-[#DFDDD4] rounded-3xl overflow-hidden divide-y divide-[#EFECE4]">
+            <button
+              onClick={() => setShowStorageModal(true)}
+              className="w-full p-4 hover:bg-[#F7F6F2] flex items-center justify-between text-left transition-colors"
             >
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#2E9E6B] flex items-center justify-center">
-                  <Download className="w-4 h-4" />
+                <div className="w-10 h-10 rounded-xl bg-[#E6F2F3] text-[#0F4C5C] flex items-center justify-center shrink-0">
+                  <HardDrive className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="text-xs font-bold text-slate-900 block">
-                    Install to Home Screen
+                  <span className="text-sm font-bold text-[#142429] block">
+                    Storage &amp; Offline Health
                   </span>
-                  <span className="text-[11px] text-slate-500">
-                    Step-by-step guidance for Android and iOS
+                  <span className="text-xs text-[#4B5D63]">
+                    {isOnline ? 'Online · Storage usage & offline queue' : "You're offline · Data safe locally"}
                   </span>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-slate-400" />
+              <ChevronRight className="w-4 h-4 text-[#76858A]" />
             </button>
-          )}
+
+            {!isNativeCapacitorApp() && (
+              <button
+                onClick={() => setShowInstallModal(true)}
+                className="w-full p-4 hover:bg-[#F7F6F2] flex items-center justify-between text-left transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-[#ECFDF5] text-[#15803D] flex items-center justify-center shrink-0">
+                    <Download className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-sm font-bold text-[#142429] block">
+                      Install to Home Screen
+                    </span>
+                    <span className="text-xs text-[#4B5D63]">
+                      Step-by-step guidance for Android and iOS
+                    </span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-[#76858A]" />
+              </button>
+            )}
+          </div>
 
           {/* Default Language Selection */}
-          <div className="p-3.5 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-2">
+          <div className="p-4 bg-white border border-[#DFDDD4] rounded-2xl space-y-3">
             <div className="flex items-center justify-between">
-              <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <Globe className="w-4 h-4 text-[#1E88E5]" />
-                <span>Preferred Default Language</span>
+              <div className="text-sm font-bold text-[#142429] flex items-center gap-2">
+                <Globe className="w-4 h-4 text-[#0F4C5C]" />
+                <span>Preferred Language</span>
               </div>
-              <span className="text-xs font-bold text-blue-600">
-                {activeLanguage.nativeName} ({activeLanguage.englishName})
+              <span className="text-xs font-bold text-[#0F4C5C]">
+                {activeLanguage.nativeName}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5 pt-1">
+            <div className="grid grid-cols-2 gap-2">
               {SUPPORTED_LANGUAGES.map((lang) => (
                 <button
                   key={lang.code}
@@ -2929,10 +3277,10 @@ export const RealPillSyncApp: React.FC = () => {
                       await dbService.saveUser(updatedUser);
                     }
                   }}
-                  className={`p-2 rounded-xl text-xs font-semibold text-left border transition-all ${
+                  className={`px-3 py-2.5 rounded-xl text-xs font-bold text-left border transition-colors ${
                     activeLanguage.code === lang.code
-                      ? 'bg-blue-50 border-[#1E88E5] text-[#1E88E5]'
-                      : 'bg-slate-50 border-slate-100 text-slate-700 hover:bg-slate-100'
+                      ? 'bg-[#E6F2F3] border-[#0F4C5C] text-[#0F4C5C]'
+                      : 'bg-[#F7F6F2] border-[#DFDDD4] text-[#142429] hover:border-[#C9C5B9]'
                   }`}
                 >
                   {lang.nativeName}
@@ -2942,20 +3290,20 @@ export const RealPillSyncApp: React.FC = () => {
           </div>
 
           {/* Meal & Sleep Times (Auto-reminder anchor times) */}
-          <div className="p-3.5 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-2.5">
+          <div className="p-4 bg-white border border-[#DFDDD4] rounded-2xl space-y-3">
             <div className="flex items-center justify-between">
-              <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <AlarmClock className="w-4 h-4 text-[#2E9E6B]" />
+              <div className="text-sm font-bold text-[#142429] flex items-center gap-2">
+                <AlarmClock className="w-4 h-4 text-[#15803D]" />
                 <span>Meal &amp; Sleep Times</span>
               </div>
               {mealTimesSavedToast && (
-                <span className="text-[10px] font-bold text-[#2E9E6B]">Saved &amp; rebuilt</span>
+                <span className="text-xs font-bold text-[#15803D]">Saved &amp; rebuilt</span>
               )}
             </div>
-            <p className="text-[11px] text-slate-500 leading-relaxed">
+            <p className="text-xs text-[#4B5D63] leading-relaxed">
               Before food runs 30m earlier, after food 30m later, and empty stomach 60m earlier.
             </p>
-            <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
               {(
                 [
                   { key: 'wake', label: 'Wake up' },
@@ -2966,7 +3314,7 @@ export const RealPillSyncApp: React.FC = () => {
                 ] as { key: keyof MealTimesConfig; label: string }[]
               ).map((slot) => (
                 <div key={slot.key}>
-                  <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+                  <label className="block text-[11px] font-bold text-[#4B5D63] mb-1">
                     {slot.label}
                   </label>
                   <input
@@ -2975,7 +3323,7 @@ export const RealPillSyncApp: React.FC = () => {
                     onChange={(e) =>
                       setMealTimesDraft((prev) => ({ ...prev, [slot.key]: e.target.value }))
                     }
-                    className="w-full h-9 px-2 border border-slate-300 rounded-xl text-xs bg-slate-50"
+                    className="w-full h-10 px-2.5 border border-[#DFDDD4] rounded-xl text-xs font-semibold tabular-nums bg-[#F7F6F2] focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
                   />
                 </div>
               ))}
@@ -2983,28 +3331,28 @@ export const RealPillSyncApp: React.FC = () => {
             <button
               type="button"
               onClick={() => handleSaveMealTimesAndRebuild(mealTimesDraft)}
-              className="w-full h-10 bg-[#1E88E5] hover:bg-blue-700 text-white rounded-xl text-xs font-bold"
+              className="w-full h-11 bg-[#0F4C5C] hover:bg-[#0A3743] text-white rounded-xl text-xs font-bold transition-colors"
             >
               Save &amp; Update Meal-Based Reminders
             </button>
           </div>
 
           {/* AI & Server Connection (Mobile & Standalone OCR) */}
-          <div className="p-3.5 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-2.5">
+          <div className="p-4 bg-white border border-[#DFDDD4] rounded-2xl space-y-3">
             <div className="flex items-center justify-between">
-              <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-[#1E88E5]" />
+              <div className="text-sm font-bold text-[#142429] flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[#0F4C5C]" />
                 <span>AI Handwriting OCR &amp; Server</span>
               </div>
               {aiSettingsSaved && (
-                <span className="text-[10px] font-bold text-[#2E9E6B]">Saved</span>
+                <span className="text-xs font-bold text-[#15803D]">Saved</span>
               )}
             </div>
-            <p className="text-[11px] text-slate-500 leading-relaxed">
+            <p className="text-xs text-[#4B5D63] leading-relaxed">
               Add your Gemini API key to read prescriptions directly on your phone, or set a PillSync server URL. Keys stay locally on your device.
             </p>
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+              <label className="block text-[11px] font-bold text-[#4B5D63] mb-1">
                 Gemini API Key (optional for direct mobile OCR)
               </label>
               <div className="relative flex items-center">
@@ -3013,20 +3361,20 @@ export const RealPillSyncApp: React.FC = () => {
                   placeholder="AIza..."
                   value={geminiKeyInput}
                   onChange={(e) => setGeminiKeyInput(e.target.value)}
-                  className="w-full h-9 pl-3 pr-9 border border-slate-300 rounded-xl text-xs bg-slate-50"
+                  className="w-full h-10 pl-3 pr-9 border border-[#DFDDD4] rounded-xl text-xs bg-[#F7F6F2] focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowGeminiKey((v) => !v)}
-                  className="absolute right-2.5 text-slate-400 hover:text-slate-600"
+                  className="absolute right-2.5 text-[#4B5D63] hover:text-[#142429]"
                   aria-label="Toggle Gemini API key visibility"
                 >
-                  {showGeminiKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  {showGeminiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+              <label className="block text-[11px] font-bold text-[#4B5D63] mb-1">
                 PillSync Backend URL (optional)
               </label>
               <input
@@ -3034,7 +3382,7 @@ export const RealPillSyncApp: React.FC = () => {
                 placeholder="https://your-pillsync-server.example.com"
                 value={serverUrlInput}
                 onChange={(e) => setServerUrlInput(e.target.value)}
-                className="w-full h-9 px-3 border border-slate-300 rounded-xl text-xs bg-slate-50"
+                className="w-full h-10 px-3 border border-[#DFDDD4] rounded-xl text-xs bg-[#F7F6F2] focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
               />
             </div>
             <button
@@ -3045,38 +3393,38 @@ export const RealPillSyncApp: React.FC = () => {
                 setAiSettingsSaved(true);
                 setTimeout(() => setAiSettingsSaved(false), 2500);
               }}
-              className="w-full h-9 bg-[#1E88E5] hover:bg-blue-700 text-white rounded-xl text-xs font-bold"
+              className="w-full h-10 bg-[#0F4C5C] hover:bg-[#0A3743] text-white rounded-xl text-xs font-bold transition-colors"
             >
               Save AI &amp; Server Settings
             </button>
           </div>
 
           {/* Security & PIN Lock */}
-          <div className="p-3.5 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-2">
+          <div className="p-4 bg-white border border-[#DFDDD4] rounded-2xl space-y-2.5">
             <div className="flex items-center justify-between">
-              <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <Lock className="w-4 h-4 text-[#1E88E5]" />
+              <div className="text-sm font-bold text-[#142429] flex items-center gap-2">
+                <Lock className="w-4 h-4 text-[#0F4C5C]" />
                 <span>PIN Lock Protection</span>
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 bg-slate-100 rounded text-slate-700">
+              <span className="text-[11px] font-bold px-2.5 py-0.5 bg-[#EFECE4] rounded-md text-[#142429]">
                 {currentUser.pinHash ? 'Configured' : 'Not Set'}
               </span>
             </div>
-            <p className="text-[11px] text-slate-500 leading-relaxed">
+            <p className="text-xs text-[#4B5D63] leading-relaxed">
               Auto-locks the app when left in the background for 1 minute to prevent unauthorized access.
             </p>
             <button
               onClick={() => setShowPinModal(true)}
-              className="w-full h-9 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-semibold"
+              className="w-full h-10 bg-[#F7F6F2] hover:bg-[#EFECE4] border border-[#DFDDD4] text-[#142429] rounded-xl text-xs font-bold transition-colors"
             >
               {currentUser.pinHash ? 'Change 4-Digit PIN' : 'Set Up Security PIN'}
             </button>
           </div>
 
           {/* Data Export & Account Deletion (DPDP Act) */}
-          <div className="p-3.5 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-2">
-            <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-              <Shield className="w-4 h-4 text-[#2E9E6B]" />
+          <div className="p-4 bg-white border border-[#DFDDD4] rounded-2xl space-y-3">
+            <div className="text-sm font-bold text-[#142429] flex items-center gap-2">
+              <Shield className="w-4 h-4 text-[#15803D]" />
               <span>DPDP Act 2023 Data Rights</span>
             </div>
 
@@ -3097,29 +3445,31 @@ export const RealPillSyncApp: React.FC = () => {
                 a.click();
                 URL.revokeObjectURL(url);
               }}
-              className="w-full h-9 bg-blue-50 text-[#1E88E5] hover:bg-blue-100 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5"
+              className="w-full h-10 bg-[#E6F2F3] text-[#0F4C5C] hover:bg-[#D7EBED] rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors"
             >
-              <Download className="w-3.5 h-3.5" />
+              <Download className="w-4 h-4" />
               <span>Download My Health Records (JSON)</span>
             </button>
 
-            <button
-              onClick={() => setShowDeleteAccountModal(true)}
-              className="w-full h-9 bg-red-50 text-red-600 hover:bg-red-100 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Delete My Account and Data</span>
-            </button>
+            <div className="pt-3 mt-2 border-t border-[#EFECE4]">
+              <button
+                onClick={() => setShowDeleteAccountModal(true)}
+                className="w-full h-10 bg-white border border-[#FECDD3] text-[#BE123C] hover:bg-[#FFF1F2] rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>Delete My Account and Data</span>
+              </button>
+            </div>
           </div>
 
           {/* About & Translation Quality Feedback */}
-          <div className="p-3.5 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-2">
-            <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-              <Info className="w-4 h-4 text-[#1E88E5]" />
+          <div className="p-4 bg-white border border-[#DFDDD4] rounded-2xl space-y-2.5">
+            <div className="text-sm font-bold text-[#142429] flex items-center gap-2">
+              <Info className="w-4 h-4 text-[#0F4C5C]" />
               <span>About PillSync</span>
             </div>
-            <p className="text-[11px] text-slate-500 leading-relaxed">
-              Version 1.0 • Built-in medical glossaries in 7 languages.
+            <p className="text-xs text-[#4B5D63] leading-relaxed">
+              Version 1.0 · Built-in medical glossaries in 7 languages.
             </p>
             <button
               onClick={() => {
@@ -3127,9 +3477,9 @@ export const RealPillSyncApp: React.FC = () => {
                 setReportTransSubmitted(false);
                 setShowReportTransModal(true);
               }}
-              className="w-full h-9 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5"
+              className="w-full h-10 bg-[#F7F6F2] hover:bg-[#EFECE4] border border-[#DFDDD4] text-[#142429] rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors"
             >
-              <MessageSquare className="w-3.5 h-3.5 text-[#1E88E5]" />
+              <MessageSquare className="w-4 h-4 text-[#0F4C5C]" />
               <span>Report a translation error</span>
             </button>
           </div>
@@ -3137,9 +3487,9 @@ export const RealPillSyncApp: React.FC = () => {
           {/* Sign Out Button */}
           <button
             onClick={handleLogout}
-            className="w-full h-11 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-2xl text-xs flex items-center justify-center gap-2"
+            className="w-full h-11 bg-white border border-[#DFDDD4] hover:bg-[#EFECE4] text-[#142429] font-bold rounded-2xl text-xs flex items-center justify-center gap-2 transition-colors"
           >
-            <LogOut className="w-4 h-4 text-red-500" />
+            <LogOut className="w-4 h-4 text-[#BE123C]" />
             <span>Sign Out</span>
           </button>
           </div>
@@ -3148,103 +3498,112 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* ---------------- 10. PRESCRIPTION DETAILS SCREEN (REAL + ADD BUTTON) ---------------- */}
       {currentScreen === 'capture-metadata' && currentUser && (
-        <div className="flex-1 flex flex-col p-4 bg-[#F9FAFB] justify-between overflow-y-auto">
-          <div className="space-y-4 pt-1">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">Prescription Details</h3>
+        <div className="flex-1 flex flex-col bg-[#F7F6F2] justify-between overflow-y-auto">
+          <div>
+            <div className="bg-[#0F4C5C] text-white px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-4 flex items-center justify-between">
+              <div>
+                <h3 className="text-lg font-extrabold tracking-tight">Prescription Details</h3>
+                <p className="text-xs text-[#CBE4EA]">Assign family profile before AI reading</p>
+              </div>
               <button
                 onClick={() => setCurrentScreen('home')}
-                className="text-xs text-slate-500 hover:text-slate-700 font-semibold"
+                className="text-xs text-[#CBE4EA] hover:text-white font-bold px-2.5 py-1.5 rounded-lg hover:bg-white/10 transition-colors"
               >
                 Cancel
               </button>
             </div>
 
-            {/* Thumbnail Preview */}
-            {capturedBase64 && (
-              <div className="h-32 bg-slate-900 rounded-2xl overflow-hidden flex items-center justify-center relative border border-slate-800">
-                <img
-                  src={capturedBase64}
-                  alt="Captured"
-                  className="max-h-full max-w-full object-contain"
-                />
+            <div className="p-4 space-y-4">
+              {/* Thumbnail Preview */}
+              {capturedBase64 && (
+                <div className="h-36 bg-[#142429] rounded-2xl overflow-hidden flex items-center justify-center relative border border-[#DFDDD4]">
+                  <img
+                    src={capturedBase64}
+                    alt="Captured"
+                    className="max-h-full max-w-full object-contain"
+                  />
+                </div>
+              )}
+
+              {/* "Who is this for?" Profile Selector with working "+ Add" button */}
+              <div className="bg-white border border-[#DFDDD4] rounded-2xl p-4 space-y-4">
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-xs font-bold text-[#142429]">
+                      Who is this prescription for? *
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingProfile(null);
+                        setShowAddProfileModal(true);
+                      }}
+                      className="text-xs font-bold text-[#0F4C5C] flex items-center gap-1 hover:underline"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add profile</span>
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {profiles.map((prof) => (
+                      <button
+                        type="button"
+                        key={prof.id}
+                        onClick={() => setSelectedProfileId(prof.id)}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors ${
+                          selectedProfileId === prof.id
+                            ? 'bg-[#E6F2F3] border-[#0F4C5C] text-[#0F4C5C]'
+                            : 'bg-[#F7F6F2] border-[#DFDDD4] text-[#4B5D63] hover:border-[#C9C5B9]'
+                        }`}
+                      >
+                        {prof.name} {prof.isDefault && '(Me)'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Doctor Name Field (EMPTY by default) */}
+                <div>
+                  <label className="block text-xs font-bold text-[#142429] mb-1.5">
+                    Doctor Name (optional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Leave blank or enter doctor's name"
+                    value={rxDoctorName}
+                    onChange={(e) => setRxDoctorName(e.target.value)}
+                    className="w-full h-12 px-3.5 bg-[#F7F6F2] border border-[#DFDDD4] rounded-xl text-sm font-medium text-[#142429] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
+                  />
+                </div>
+
+                {/* Prescription Date Field (defaults to today) */}
+                <div>
+                  <label className="block text-xs font-bold text-[#142429] mb-1.5">
+                    Prescription Date
+                  </label>
+                  <input
+                    type="date"
+                    value={rxDate}
+                    onChange={(e) => setRxDate(e.target.value)}
+                    className="w-full h-12 px-3.5 bg-[#F7F6F2] border border-[#DFDDD4] rounded-xl text-sm font-medium text-[#142429] tabular-nums focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
+                  />
+                </div>
               </div>
-            )}
-
-            {/* "Who is this for?" Profile Selector with working "+ Add" button */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-bold text-slate-800">
-                  Who is this prescription for? *
-                </label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingProfile(null);
-                    setShowAddProfileModal(true);
-                  }}
-                  className="text-xs font-bold text-[#1E88E5] flex items-center gap-1 hover:underline"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>+ Add</span>
-                </button>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {profiles.map((prof) => (
-                  <button
-                    type="button"
-                    key={prof.id}
-                    onClick={() => setSelectedProfileId(prof.id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
-                      selectedProfileId === prof.id
-                        ? 'bg-blue-50 border-[#1E88E5] text-[#1E88E5] ring-2 ring-blue-100'
-                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                    }`}
-                  >
-                    {prof.name} {prof.isDefault && '(Me)'}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Doctor Name Field (EMPTY by default) */}
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Doctor Name (optional)
-              </label>
-              <input
-                type="text"
-                placeholder="Leave blank or enter doctor's name"
-                value={rxDoctorName}
-                onChange={(e) => setRxDoctorName(e.target.value)}
-                className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-[#1E88E5] focus:outline-none"
-              />
-            </div>
-
-            {/* Prescription Date Field (defaults to today) */}
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Prescription Date
-              </label>
-              <input
-                type="date"
-                value={rxDate}
-                onChange={(e) => setRxDate(e.target.value)}
-                className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-[#1E88E5] focus:outline-none"
-              />
             </div>
           </div>
 
-          <button
-            type="button"
-            disabled={isStartingRead}
-            onClick={handleStartGeminiReading}
-            className="w-full h-12 bg-[#2E9E6B] hover:bg-emerald-700 disabled:opacity-60 text-white font-bold rounded-xl text-xs shadow-md transition-all flex items-center justify-center gap-2 mt-4"
-          >
-            <span>{isOnline ? 'Read Prescription with Gemini AI' : 'Save & Queue Offline'}</span>
-            <ChevronRight className="w-4 h-4" />
-          </button>
+          <div className="p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+            <button
+              type="button"
+              disabled={isStartingRead}
+              onClick={handleStartGeminiReading}
+              className="w-full h-12 bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 text-white font-bold rounded-xl text-sm transition-colors flex items-center justify-center gap-2"
+            >
+              <span>{isOnline ? 'Read Prescription with Gemini AI' : 'Save & Queue Offline'}</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -3392,45 +3751,46 @@ export const RealPillSyncApp: React.FC = () => {
         />
       )}
 
-      {/* ---------------- BOTTOM NAVIGATION BAR (Prominent center green Scan button) ---------------- */}
+      {/* ---------------- BOTTOM NAVIGATION BAR (Frosted Dock + Elevated Scan Button) ---------------- */}
       {['home', 'prescriptions', 'reminders', 'settings'].includes(currentScreen) && currentUser && (
-        <div className="relative w-full bg-white border-t border-slate-200/80 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(15,23,42,0.05)] z-30 shrink-0">
+        <div className="relative w-full bg-white/95 backdrop-blur-md border-t border-[#DFDDD4] pb-[env(safe-area-inset-bottom)] z-30 shrink-0">
           <div className="h-16 flex items-center justify-around px-2">
           {/* Home */}
           <button
             onClick={() => setCurrentScreen('home')}
             className={`flex flex-col items-center justify-center flex-1 py-1 transition-colors ${
-              currentScreen === 'home' ? 'text-[#1E88E5]' : 'text-slate-400'
+              currentScreen === 'home' ? 'text-[#0F4C5C]' : 'text-[#64748B]'
             }`}
           >
-            <div className={`px-3 py-1 rounded-full transition-colors ${currentScreen === 'home' ? 'bg-blue-50' : ''}`}>
+            <div className={`px-3.5 py-1 rounded-full transition-colors ${currentScreen === 'home' ? 'bg-[#E6F2F3]' : ''}`}>
               <Home className="w-5 h-5" />
             </div>
-            <span className="text-[10px] font-bold mt-0.5">{t('navHome')}</span>
+            <span className="text-[11px] font-bold mt-0.5">{t('navHome')}</span>
           </button>
 
           {/* Medicines */}
           <button
             onClick={() => setCurrentScreen('prescriptions')}
             className={`flex flex-col items-center justify-center flex-1 py-1 transition-colors ${
-              currentScreen === 'prescriptions' ? 'text-[#1E88E5]' : 'text-slate-400'
+              currentScreen === 'prescriptions' ? 'text-[#0F4C5C]' : 'text-[#64748B]'
             }`}
           >
-            <div className={`px-3 py-1 rounded-full transition-colors ${currentScreen === 'prescriptions' ? 'bg-blue-50' : ''}`}>
+            <div className={`px-3.5 py-1 rounded-full transition-colors ${currentScreen === 'prescriptions' ? 'bg-[#E6F2F3]' : ''}`}>
               <Pill className="w-5 h-5" />
             </div>
-            <span className="text-[10px] font-bold mt-0.5">{t('navMedicines')}</span>
+            <span className="text-[11px] font-bold mt-0.5">{t('navMedicines')}</span>
           </button>
 
-          {/* Prominent Center Green Scan Button */}
+          {/* Prominent Center Scan Button */}
           <div className="flex-1 flex justify-center -translate-y-4">
             <button
               onClick={() => {
                 setCapturedBase64(null);
                 setShowCaptureModal(true);
               }}
-              className="w-14 h-14 bg-gradient-to-br from-[#2E9E6B] to-[#1E88E5] hover:opacity-95 text-white rounded-full flex items-center justify-center shadow-lg shadow-emerald-600/35 border-4 border-white transition-transform active:scale-95"
+              className="w-14 h-14 bg-[#0F4C5C] hover:bg-[#0A3743] text-white rounded-full flex items-center justify-center shadow-[0_8px_20px_-4px_rgba(15,76,92,0.45)] border-4 border-[#F7F6F2] transition-transform active:scale-95"
               title="Scan Prescription"
+              aria-label="Scan Prescription"
             >
               <Camera className="w-6 h-6 text-white" />
             </button>
@@ -3440,26 +3800,26 @@ export const RealPillSyncApp: React.FC = () => {
           <button
             onClick={() => setCurrentScreen('reminders')}
             className={`flex flex-col items-center justify-center flex-1 py-1 transition-colors ${
-              currentScreen === 'reminders' ? 'text-[#1E88E5]' : 'text-slate-400'
+              currentScreen === 'reminders' ? 'text-[#0F4C5C]' : 'text-[#64748B]'
             }`}
           >
-            <div className={`px-3 py-1 rounded-full transition-colors ${currentScreen === 'reminders' ? 'bg-blue-50' : ''}`}>
+            <div className={`px-3.5 py-1 rounded-full transition-colors ${currentScreen === 'reminders' ? 'bg-[#E6F2F3]' : ''}`}>
               <AlarmClock className="w-5 h-5" />
             </div>
-            <span className="text-[10px] font-bold mt-0.5">{t('navReminders')}</span>
+            <span className="text-[11px] font-bold mt-0.5">{t('navReminders')}</span>
           </button>
 
           {/* Settings */}
           <button
             onClick={() => setCurrentScreen('settings')}
             className={`flex flex-col items-center justify-center flex-1 py-1 transition-colors ${
-              currentScreen === 'settings' ? 'text-[#1E88E5]' : 'text-slate-400'
+              currentScreen === 'settings' ? 'text-[#0F4C5C]' : 'text-[#64748B]'
             }`}
           >
-            <div className={`px-3 py-1 rounded-full transition-colors ${currentScreen === 'settings' ? 'bg-blue-50' : ''}`}>
+            <div className={`px-3.5 py-1 rounded-full transition-colors ${currentScreen === 'settings' ? 'bg-[#E6F2F3]' : ''}`}>
               <Settings className="w-5 h-5" />
             </div>
-            <span className="text-[10px] font-bold mt-0.5">{t('navSettings')}</span>
+            <span className="text-[11px] font-bold mt-0.5">{t('navSettings')}</span>
           </button>
           </div>
         </div>

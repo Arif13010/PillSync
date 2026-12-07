@@ -209,21 +209,21 @@ export const PrescriptionCaptureModal: React.FC<PrescriptionCaptureModalProps> =
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs animate-in fade-in">
-      <div className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl text-slate-800 max-h-[92vh] overflow-y-auto flex flex-col">
+      <div className="w-full max-w-md bg-[#F7F6F2] border border-[#DFDDD4] rounded-2xl p-5 shadow-2xl text-[#142429] max-h-[92vh] overflow-y-auto flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div className="flex items-center justify-between pb-3 border-b border-[#DFDDD4]">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-emerald-100 text-[#2E9E6B] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#E6F2F3] text-[#0F4C5C] flex items-center justify-center">
               <Camera className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-900">Import Prescription</h3>
-              <p className="text-[11px] text-slate-500">Camera, Gallery, PDF, or HEIC photo</p>
+              <h3 className="text-sm font-extrabold text-[#142429]">Import Prescription</h3>
+              <p className="text-[11px] text-[#4B5D63]">Camera, Gallery, PDF, or HEIC photo</p>
             </div>
           </div>
           <button
             onClick={handleModalClose}
-            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center"
+            className="w-8 h-8 rounded-full bg-[#EFECE4] hover:bg-[#DFDDD4] text-[#4B5D63] flex items-center justify-center"
           >
             <X className="w-4 h-4" />
           </button>

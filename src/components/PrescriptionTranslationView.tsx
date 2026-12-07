@@ -407,29 +407,29 @@ export const PrescriptionTranslationView: React.FC<PrescriptionTranslationViewPr
   return (
     <div
       dir={isUrdu ? 'rtl' : 'ltr'}
-      className="flex-1 flex flex-col bg-[#F9FAFB] overflow-y-auto min-h-full"
+      className="flex-1 flex flex-col bg-[#F7F6F2] overflow-y-auto min-h-full"
       style={{ fontFamily: selectedLanguage.fontFamily }}
     >
-      {/* Top Header */}
-      <div className="p-4 bg-white border-b border-slate-200 sticky top-0 z-20 shrink-0 flex items-center justify-between shadow-xs">
+      {/* Committed Teal Top Header */}
+      <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3.5 bg-[#0F4C5C] text-white sticky top-0 z-20 shrink-0 flex items-center justify-between">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             onClick={onBack}
-            className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors shrink-0"
+            className="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white flex items-center justify-center transition-colors shrink-0"
             title="Back"
           >
             <ArrowLeft className={`w-4 h-4 ${isUrdu ? 'rotate-180' : ''}`} />
           </button>
           <div className="min-w-0">
-            <h2 className="text-base font-bold text-slate-900 leading-tight truncate">
+            <h2 className="text-base font-extrabold text-white leading-tight truncate">
               {ui.headerTitle}
             </h2>
-            <div className="text-[11px] text-slate-500 flex items-center gap-1.5 font-sans">
+            <div className="text-[11px] text-[#CBE4EA] flex items-center gap-1.5 font-sans tabular-nums">
               <span>{prescription.prescriptionDate}</span>
               {prescription.doctorName && (
                 <>
-                  <span>•</span>
-                  <span className="font-medium text-slate-700 truncate">
+                  <span>·</span>
+                  <span className="font-semibold text-white truncate">
                     {prescription.doctorName}
                   </span>
                 </>
@@ -442,25 +442,25 @@ export const PrescriptionTranslationView: React.FC<PrescriptionTranslationViewPr
         <div className="flex items-center gap-1.5 relative shrink-0 font-sans">
           <button
             onClick={() => setIsLargeText(!isLargeText)}
-            className={`p-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1 ${
+            className={`h-9 px-2.5 rounded-xl text-xs font-bold border transition-colors flex items-center gap-1 ${
               isLargeText
-                ? 'bg-[#1E88E5] text-white border-[#1E88E5] shadow-xs'
-                : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
+                ? 'bg-white text-[#0F4C5C] border-white'
+                : 'bg-white/15 text-white border-white/20 hover:bg-white/25'
             }`}
             title="A+"
           >
             <Type className="w-3.5 h-3.5" />
-            <span className="text-[10px]">A+</span>
+            <span className="text-[11px]">A+</span>
           </button>
 
           <button
             onClick={() => setShowShareMenu(!showShareMenu)}
             disabled={isExportingPdf}
-            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors flex items-center gap-1"
+            className="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 transition-colors flex items-center justify-center"
             title={ui.shareText}
           >
             {isExportingPdf ? (
-              <RefreshCw className="w-4 h-4 animate-spin text-[#1E88E5]" />
+              <RefreshCw className="w-4 h-4 animate-spin text-white" />
             ) : (
               <Share2 className="w-4 h-4" />
             )}

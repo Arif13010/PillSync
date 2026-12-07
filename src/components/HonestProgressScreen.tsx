@@ -124,8 +124,8 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
       style={{ fontFamily: language.fontFamily }}
       className={
         compact
-          ? 'w-full bg-white border border-slate-200 rounded-3xl p-5 shadow-xs space-y-4'
-          : 'flex-1 min-h-full bg-[#F4F7FB] flex flex-col items-center justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 overflow-y-auto'
+          ? 'w-full bg-white border border-[#DFDDD4] rounded-2xl p-5 space-y-4'
+          : 'flex-1 min-h-full bg-[#F7F6F2] flex flex-col items-center justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 overflow-y-auto'
       }
     >
       {/* Screen reader polite region: announces step & state transitions only */}
@@ -137,7 +137,7 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
         className={
           compact
             ? 'w-full space-y-4'
-            : 'w-full max-w-md bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-5'
+            : 'w-full max-w-md bg-white border border-[#DFDDD4] rounded-2xl p-6 space-y-5'
         }
       >
         {/* Top Visual: 96px captured prescription thumbnail with soft green scan line, or translation emblem */}
@@ -175,10 +175,10 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
             <div
               className={`w-14 h-14 rounded-2xl flex items-center justify-center ${
                 isError
-                  ? 'bg-amber-50 text-amber-600 border border-amber-200'
+                  ? 'bg-[#FEF3C7] text-[#B45309] border border-[#FCD34D]'
                   : isComplete
-                  ? 'bg-emerald-50 text-[#2E9E6B] border border-emerald-200'
-                  : 'bg-blue-50 text-[#1E88E5] border border-blue-200'
+                  ? 'bg-[#ECFDF5] text-[#15803D] border border-[#A7F3D0]'
+                  : 'bg-[#E6F2F3] text-[#0F4C5C] border border-[#C6E0E3]'
               }`}
             >
               {isError ? (
@@ -241,8 +241,8 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
                 isError
                   ? 'bg-amber-500'
                   : isRtl
-                  ? 'bg-gradient-to-l from-[#1E88E5] to-[#2E9E6B]'
-                  : 'bg-gradient-to-r from-[#1E88E5] to-[#2E9E6B]'
+                  ? 'bg-gradient-to-l from-[#0F4C5C] to-[#15803D]'
+                  : 'bg-gradient-to-r from-[#0F4C5C] to-[#15803D]'
               }`}
               style={{
                 transform: `translateX(${fillTranslatePercent}%)`,
