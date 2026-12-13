@@ -5,12 +5,14 @@
 # For more details, see
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Preserve Capacitor plugins, @PluginMethod reflective calls, and PillSync native classes
+-keep class com.getcapacitor.** { *; }
+-keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
+-keepclassmembers class * extends com.getcapacitor.Plugin {
+    @com.getcapacitor.PluginMethod <methods>;
+}
+-keep class com.pillsync.app.** { *; }
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 
 # Uncomment this to preserve the line number information for
 # debugging stack traces.

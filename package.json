@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx src/translations/__tests__/translation.test.ts && tsx src/utils/__tests__/reviewMedicine.test.ts && tsx src/utils/__tests__/briefGenerator.test.ts && tsx src/utils/__tests__/v19Features.test.ts && tsx src/services/__tests__/formInference.test.ts && tsx src/services/__tests__/reminderScheduler.test.ts && tsx src/services/__tests__/localOcr.test.ts && tsx src/services/__tests__/assistant.test.ts"
+    "test": "tsx src/translations/__tests__/translation.test.ts && tsx src/utils/__tests__/reviewMedicine.test.ts && tsx src/utils/__tests__/briefGenerator.test.ts && tsx src/utils/__tests__/v19Features.test.ts && tsx src/utils/__tests__/v20Features.test.ts && tsx src/services/__tests__/formInference.test.ts && tsx src/services/__tests__/reminderScheduler.test.ts && tsx src/services/__tests__/localOcr.test.ts && tsx src/services/__tests__/assistant.test.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",

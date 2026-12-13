@@ -62,10 +62,10 @@ export class FileImportService {
       };
     }
 
-    // 3. Handle PDF documents (render page 1)
+    // 3. Handle PDF documents (render up to 4 pages stitched vertically for OCR)
     if (mimeType === 'application/pdf' || extension === 'pdf') {
       try {
-        const base64 = await this.renderPdfPageOne(file);
+        const base64 = await this.renderPdfDocument(file);
         return {
           success: true,
           base64,
@@ -221,9 +221,9 @@ export class FileImportService {
   }
 
   /**
-   * Render Page 1 of a PDF onto HTML5 canvas and return high-res image
+   * Render up to 4 pages of a PDF onto a vertically stitched HTML5 canvas for complete OCR
    */
-  private async renderPdfPageOne(file: File | Blob): Promise<string> {
+  private async renderPdfDocument(file: File | Blob, maxPages = 4): Promise<string> {
     const pdfjsLib = await loadPdfJs();
     const arrayBuffer = await file.arrayBuffer();
     const loadingTask = pdfjsLib.getDocument({
@@ -233,27 +233,56 @@ export class FileImportService {
     });
 
     const pdfDocument = await loadingTask.promise;
-    const page = await pdfDocument.getPage(1);
+    const pageCount = Math.min(Math.max(1, pdfDocument.numPages || 1), maxPages);
+    const scale = pageCount > 1 ? 1.5 : 2.0;
 
-    // Render at scale 2.0 for crisp medical OCR
-    const viewport = page.getViewport({ scale: 2.0 });
-    const canvas = document.createElement('canvas');
-    canvas.width = viewport.width;
-    canvas.height = viewport.height;
+    const renderedPages: HTMLCanvasElement[] = [];
+    let maxWidth = 0;
+    let totalHeight = 0;
 
-    const canvasContext = canvas.getContext('2d');
-    if (!canvasContext) throw new Error('Canvas 2D context unavailable');
+    for (let pageNum = 1; pageNum <= pageCount; pageNum++) {
+      const page = await pdfDocument.getPage(pageNum);
+      const viewport = page.getViewport({ scale });
+      const pageCanvas = document.createElement('canvas');
+      pageCanvas.width = viewport.width;
+      pageCanvas.height = viewport.height;
 
-    canvasContext.fillStyle = '#FFFFFF';
-    canvasContext.fillRect(0, 0, canvas.width, canvas.height);
+      const ctx = pageCanvas.getContext('2d');
+      if (!ctx) throw new Error('Canvas 2D context unavailable');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
 
-    await (page.render as any)({
-      canvasContext,
-      viewport,
-      canvas,
-    }).promise;
+      await (page.render as any)({
+        canvasContext: ctx,
+        viewport,
+        canvas: pageCanvas,
+      }).promise;
 
-    return canvas.toDataURL('image/jpeg', 0.92);
+      renderedPages.push(pageCanvas);
+      maxWidth = Math.max(maxWidth, pageCanvas.width);
+      totalHeight += pageCanvas.height;
+    }
+
+    if (renderedPages.length === 1) {
+      return renderedPages[0].toDataURL('image/jpeg', 0.92);
+    }
+
+    const gapPx = 12;
+    const stitched = document.createElement('canvas');
+    stitched.width = maxWidth;
+    stitched.height = totalHeight + gapPx * (renderedPages.length - 1);
+    const sCtx = stitched.getContext('2d');
+    if (!sCtx) throw new Error('Canvas 2D context unavailable');
+    sCtx.fillStyle = '#E3E7E4';
+    sCtx.fillRect(0, 0, stitched.width, stitched.height);
+
+    let yOffset = 0;
+    for (const pCanvas of renderedPages) {
+      sCtx.drawImage(pCanvas, 0, yOffset);
+      yOffset += pCanvas.height + gapPx;
+    }
+
+    return stitched.toDataURL('image/jpeg', 0.9);
   }
 
   /**

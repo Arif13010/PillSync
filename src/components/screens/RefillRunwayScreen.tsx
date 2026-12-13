@@ -1,14 +1,22 @@
 import React from 'react';
 import { Camera, FileText, Plus, Settings, Trash2 } from 'lucide-react';
-import type { StoredMedicine, StoredPrescription } from '../../services/db';
+import type {
+  PatientProfile,
+  StoredMedicine,
+  StoredPrescription,
+} from '../../services/db';
 import {
   buildRefillBrief,
   summarizeBottleSupply,
 } from '../../utils/briefGenerator';
 import { RefillRunwayGauge } from '../ui/RefillRunwayGauge';
+import { ProfileSwitcherBar } from '../ui/ProfileSwitcherBar';
 
 export interface RefillRunwayScreenProps {
   langCode: string;
+  profiles: PatientProfile[];
+  selectedProfileId: string;
+  onSelectProfile: (profileId: string) => void;
   medicines: StoredMedicine[];
   prescriptions: StoredPrescription[];
   t: (key: string) => string;
@@ -25,6 +33,9 @@ export interface RefillRunwayScreenProps {
  */
 export const RefillRunwayScreen: React.FC<RefillRunwayScreenProps> = ({
   langCode,
+  profiles,
+  selectedProfileId,
+  onSelectProfile,
   medicines,
   prescriptions,
   t,
@@ -34,7 +45,12 @@ export const RefillRunwayScreen: React.FC<RefillRunwayScreenProps> = ({
   onViewPrescription,
   onDeletePrescription,
 }) => {
-  const confirmedMeds = medicines.filter((m) => m.confirmed);
+  const scopedPrescriptions = selectedProfileId
+    ? prescriptions.filter((p) => p.profileId === selectedProfileId)
+    : prescriptions;
+  const confirmedMeds = medicines.filter(
+    (m) => m.confirmed && (!selectedProfileId || m.profileId === selectedProfileId)
+  );
   const bottleSummaries = confirmedMeds
     .map((m) => summarizeBottleSupply(m, langCode))
     .sort((a, b) => a.daysRemaining - b.daysRemaining);
@@ -67,7 +83,13 @@ export const RefillRunwayScreen: React.FC<RefillRunwayScreenProps> = ({
       </div>
 
       <div className="p-4 space-y-4 flex-1">
-        {bottleSummaries.length === 0 && prescriptions.length === 0 ? (
+        <ProfileSwitcherBar
+          profiles={profiles}
+          selectedProfileId={selectedProfileId}
+          onSelectProfile={onSelectProfile}
+        />
+
+        {bottleSummaries.length === 0 && scopedPrescriptions.length === 0 ? (
           <div className="bg-[#FFFFFF] border border-[#E3E7E4] rounded-[16px] p-6 text-center space-y-6">
             <div className="flex justify-center">
               <RefillRunwayGauge
@@ -164,12 +186,12 @@ export const RefillRunwayScreen: React.FC<RefillRunwayScreenProps> = ({
             )}
 
             {/* Saved Prescriptions List */}
-            {prescriptions.length > 0 && (
+            {scopedPrescriptions.length > 0 && (
               <div className="space-y-2">
                 <h2 className="ps-metric-label text-[#5F6B64] px-1">
                   {t('savedPrescriptionsTitle')}
                 </h2>
-                {prescriptions.map((rx) => {
+                {scopedPrescriptions.map((rx) => {
                   const rxMeds = medicines.filter((m) => m.prescriptionId === rx.id);
                   return (
                     <div

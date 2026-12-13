@@ -25,6 +25,7 @@ import {
   toSupportedLang,
 } from '../translations/glossary';
 import { generateTranslatedPrescriptionPdf } from '../services/pdfExport';
+import { ensureLanguageFontsLoaded } from '../utils/fontLoader';
 import { MedicineTranslationCard } from './MedicineTranslationCard';
 import { ManualMedicineModal } from './ManualMedicineModal';
 import { HonestProgressScreen, HonestProgressStatus } from './HonestProgressScreen';
@@ -87,6 +88,10 @@ export const PrescriptionTranslationView: React.FC<PrescriptionTranslationViewPr
 
   const activeLangRef = useRef(selectedLanguage);
   activeLangRef.current = selectedLanguage;
+
+  useEffect(() => {
+    ensureLanguageFontsLoaded(selectedLanguage.code);
+  }, [selectedLanguage.code]);
 
   // Detect installed SpeechSynthesis voices so Listen button is hidden when language voice is absent
   useEffect(() => {
@@ -407,11 +412,11 @@ export const PrescriptionTranslationView: React.FC<PrescriptionTranslationViewPr
   return (
     <div
       dir={isUrdu ? 'rtl' : 'ltr'}
-      className="flex-1 flex flex-col bg-[#F7F6F2] overflow-y-auto min-h-full"
+      className="flex-1 flex flex-col bg-[#F6F7F5] overflow-y-auto min-h-full"
       style={{ fontFamily: selectedLanguage.fontFamily }}
     >
       {/* Committed Teal Top Header */}
-      <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3.5 bg-[#0F4C5C] text-white sticky top-0 z-20 shrink-0 flex items-center justify-between">
+      <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3.5 bg-[#0F766E] text-white sticky top-0 z-20 shrink-0 flex items-center justify-between">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             onClick={onBack}
@@ -444,7 +449,7 @@ export const PrescriptionTranslationView: React.FC<PrescriptionTranslationViewPr
             onClick={() => setIsLargeText(!isLargeText)}
             className={`h-9 px-2.5 rounded-xl text-xs font-bold border transition-colors flex items-center gap-1 ${
               isLargeText
-                ? 'bg-white text-[#0F4C5C] border-white'
+                ? 'bg-white text-[#0F766E] border-white'
                 : 'bg-white/15 text-white border-white/20 hover:bg-white/25'
             }`}
             title="A+"
@@ -470,14 +475,14 @@ export const PrescriptionTranslationView: React.FC<PrescriptionTranslationViewPr
             <div
               className={`absolute top-11 ${
                 isUrdu ? 'left-0' : 'right-0'
-              } w-48 bg-white rounded-2xl shadow-xl border border-slate-200 p-1.5 z-30`}
+              } w-48 bg-white rounded-2xl border border-[#E3E7E4] border border-slate-200 p-1.5 z-30`}
               style={{ fontFamily: selectedLanguage.fontFamily }}
             >
               <button
                 onClick={handleShareText}
                 className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl flex items-center gap-2"
               >
-                <FileText className="w-4 h-4 text-[#1E88E5] shrink-0" />
+                <FileText className="w-4 h-4 text-[#0F766E] shrink-0" />
                 <span>{ui.shareText}</span>
               </button>
               <button
@@ -497,7 +502,7 @@ export const PrescriptionTranslationView: React.FC<PrescriptionTranslationViewPr
         <div className="text-[11px] font-bold text-slate-600 mb-2 flex items-center justify-between">
           <span>{ui.viewInLabel}</span>
           {isLoading && (
-            <span className="text-[#1E88E5] font-semibold flex items-center gap-1 text-[10px]">
+            <span className="text-[#0F766E] font-semibold flex items-center gap-1 text-[10px]">
               <RefreshCw className="w-3 h-3 animate-spin" />
               <span>{ui.translating}</span>
             </span>
@@ -513,7 +518,7 @@ export const PrescriptionTranslationView: React.FC<PrescriptionTranslationViewPr
                 onClick={() => handleSelectLanguage(lang)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 border cursor-pointer ${
                   isSelected
-                    ? 'bg-[#1E88E5] text-white border-[#1E88E5] shadow-xs'
+                    ? 'bg-[#0F766E] text-white border-[#0F766E] shadow-xs'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                 }`}
                 style={{ fontFamily: lang.fontFamily }}
@@ -707,7 +712,7 @@ export const PrescriptionTranslationView: React.FC<PrescriptionTranslationViewPr
       {/* Localized Statutory Medical Footer */}
       <div className="p-3 bg-white border-t border-slate-200 shrink-0">
         <div className="p-2.5 bg-blue-50/70 border border-blue-200/60 rounded-xl flex items-start gap-2 text-[11px] text-slate-700">
-          <Info className="w-3.5 h-3.5 text-[#1E88E5] shrink-0 mt-0.5" />
+          <Info className="w-3.5 h-3.5 text-[#0F766E] shrink-0 mt-0.5" />
           <span>{ui.disclaimer}</span>
         </div>
       </div>

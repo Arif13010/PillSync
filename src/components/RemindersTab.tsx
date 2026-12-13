@@ -11,6 +11,7 @@ import {
   Clock,
   Coffee,
   Download,
+  FileText,
   Moon,
   MoreHorizontal,
   PauseCircle,
@@ -77,6 +78,7 @@ interface RemindersTabProps {
   capabilityStatus: NotificationCapabilityStatus;
   nativeAlarmPerms?: NativeAlarmPermissions;
   onOpenAlarmSettings?: () => void;
+  onExportAdherenceReport?: () => void;
   completedCourses: CompletedCourseAlert[];
   undoBanner: UndoBannerState | null;
   resolveLanguageForPrescription: (rxId?: string, profId?: string) => string;
@@ -162,6 +164,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
   capabilityStatus,
   nativeAlarmPerms,
   onOpenAlarmSettings,
+  onExportAdherenceReport,
   completedCourses,
   undoBanner,
   resolveLanguageForPrescription,
@@ -278,12 +281,12 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-[#F7F6F2] overflow-y-auto">
+    <div className="flex-1 flex flex-col bg-[#F6F7F5] overflow-y-auto">
       {/* Seamless Consumer Header */}
-      <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 bg-[#F7F6F2] flex items-center justify-between gap-2 shrink-0">
+      <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 bg-[#F6F7F5] flex items-center justify-between gap-2 shrink-0">
         <div>
-          <h2 className="text-2xl font-extrabold tracking-tight text-[#142429]">Reminders</h2>
-          <p className="text-xs text-[#4B5D63] font-medium tabular-nums mt-0.5">
+          <h2 className="text-2xl font-extrabold tracking-tight text-[#111613]">Reminders</h2>
+          <p className="text-xs text-[#5F6B64] font-medium tabular-nums mt-0.5">
             {dayReminders.length > 0
               ? `${takenCount} of ${dayReminders.length} doses completed`
               : 'Home screen & lock screen dose alarms'}
@@ -291,6 +294,23 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
+          {onExportAdherenceReport && (
+            <button
+              type="button"
+              onClick={onExportAdherenceReport}
+              disabled={reminders.length === 0}
+              aria-label="Export 30-day adherence report"
+              title="Export 30-Day Adherence Report"
+              className={`w-9 h-9 rounded-[12px] flex items-center justify-center border transition-colors ${
+                reminders.length === 0
+                  ? 'border-[#E3E7E4] text-[#5F6B64]/50 bg-[#FFFFFF]/50 cursor-not-allowed'
+                  : 'bg-[#FFFFFF] border-[#E3E7E4] text-[#111613] hover:border-[#0F766E]'
+              }`}
+            >
+              <FileText className="w-4 h-4" strokeWidth={1.75} />
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => reminderService.downloadIcsFile(reminders)}
@@ -299,8 +319,8 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
             title="Export to Calendar (.ics)"
             className={`w-9 h-9 rounded-full flex items-center justify-center border transition-colors ${
               reminders.filter((r) => r.isActive).length === 0
-                ? 'border-[#DFDDD4] text-[#9CA3AF] bg-white/50 cursor-not-allowed'
-                : 'bg-white border-[#DFDDD4] text-[#142429] hover:border-[#0F4C5C]'
+                ? 'border-[#E3E7E4] text-[#9CA3AF] bg-white/50 cursor-not-allowed'
+                : 'bg-white border-[#E3E7E4] text-[#111613] hover:border-[#0F766E]'
             }`}
           >
             <Download className="w-4 h-4" />
@@ -310,7 +330,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
             type="button"
             onClick={() => onOpenNewReminderForm(selectedDate)}
             aria-label="Set a new reminder"
-            className="px-3.5 h-9 bg-[#0F4C5C] hover:bg-[#0A3743] text-white rounded-full text-xs font-extrabold flex items-center gap-1.5 transition-colors"
+            className="px-3.5 h-9 bg-[#0F766E] hover:bg-[#0D655E] text-white rounded-full text-xs font-extrabold flex items-center gap-1.5 transition-colors"
           >
             <Plus className="w-4 h-4" />
             <span>New</span>
@@ -322,7 +342,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
               onClick={onOpenSettings}
               aria-label="Settings"
               title="Settings"
-              className="w-9 h-9 rounded-full bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] text-[#4B5D63] hover:text-[#0F4C5C] flex items-center justify-center transition-colors"
+              className="w-9 h-9 rounded-full bg-white border border-[#E3E7E4] hover:border-[#0F766E] text-[#5F6B64] hover:text-[#0F766E] flex items-center justify-center transition-colors"
             >
               <Settings className="w-4 h-4" />
             </button>
@@ -376,7 +396,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
         )}
 
         {/* Compact Alarm Status & Collapsible Preferences Bar */}
-        <div className="bg-white border border-[#DFDDD4] rounded-3xl overflow-hidden">
+        <div className="bg-white border border-[#E3E7E4] rounded-[16px] overflow-hidden">
           <div className="p-3.5 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div
@@ -389,8 +409,8 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                 {isAlarmHealthy ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-extrabold text-[#142429] truncate">{statusText}</div>
-                <div className="text-[11px] text-[#4B5D63] truncate">
+                <div className="text-xs font-extrabold text-[#111613] truncate">{statusText}</div>
+                <div className="text-[11px] text-[#5F6B64] truncate">
                   {settings.masterEnabled
                     ? `${settings.soundEnabled ? 'Sound' : 'Silent'} · ${
                         settings.vibrationEnabled ? 'Vibrate' : 'No vibrate'
@@ -405,7 +425,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                 <button
                   type="button"
                   onClick={onOpenPermissionPrompt}
-                  className="px-3.5 h-8 bg-[#0F4C5C] hover:bg-[#0A3743] text-white rounded-full text-xs font-bold transition-colors"
+                  className="px-3.5 h-8 bg-[#0F766E] hover:bg-[#0D655E] text-white rounded-full text-xs font-bold transition-colors"
                 >
                   Allow
                 </button>
@@ -413,7 +433,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                 <button
                   type="button"
                   onClick={onSendTestReminder}
-                  className="px-3 h-8 bg-[#E6F2F3] hover:bg-[#D7EBED] text-[#0F4C5C] rounded-full text-xs font-bold transition-colors"
+                  className="px-3 h-8 bg-[#E9F7EE] hover:bg-[#D7EBED] text-[#0F766E] rounded-full text-xs font-bold transition-colors"
                 >
                   Test
                 </button>
@@ -425,8 +445,8 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                 aria-label="Toggle alarm preferences"
                 className={`h-8 px-2.5 rounded-full border text-xs font-bold flex items-center gap-1 transition-colors ${
                   showPreferences
-                    ? 'bg-[#142429] text-white border-[#142429]'
-                    : 'bg-[#F7F6F2] text-[#4B5D63] border-[#DFDDD4] hover:border-[#C9C5B9]'
+                    ? 'bg-[#111613] text-white border-[#111613]'
+                    : 'bg-[#F6F7F5] text-[#5F6B64] border-[#E3E7E4] hover:border-[#C9C5B9]'
                 }`}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -461,7 +481,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
               <button
                 type="button"
                 onClick={onOpenInstallModal}
-                className="w-full h-9 px-3 bg-[#E6F2F3] hover:bg-[#D7EBED] text-[#0F4C5C] border border-[#C6E0E3] rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                className="w-full h-9 px-3 bg-[#E9F7EE] hover:bg-[#D7EBED] text-[#0F766E] border border-[#C6E0E3] rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
               >
                 <Smartphone className="w-3.5 h-3.5" />
                 <span>Install to Home Screen for Reliable Alarms</span>
@@ -470,11 +490,11 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
           )}
 
           {showPreferences && (
-            <div className="px-3.5 pb-3.5 pt-3 border-t border-[#EFECE4] space-y-2.5 bg-[#F7F6F2]/60">
+            <div className="px-3.5 pb-3.5 pt-3 border-t border-[#E3E7E4] space-y-2.5 bg-[#F6F7F5]/60">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <AlarmClock className="w-4 h-4 text-[#0F4C5C]" />
-                  <span className="text-xs font-bold text-[#142429]">All Medication Alarms</span>
+                  <AlarmClock className="w-4 h-4 text-[#0F766E]" />
+                  <span className="text-xs font-bold text-[#111613]">All Medication Alarms</span>
                 </div>
                 <button
                   type="button"
@@ -496,8 +516,8 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                   onClick={() => onUpdateSettings({ soundEnabled: !settings.soundEnabled })}
                   className={`min-h-[42px] rounded-xl border font-bold flex flex-col items-center justify-center gap-0.5 ${
                     settings.soundEnabled
-                      ? 'bg-[#E6F2F3] border-[#B5D6DA] text-[#0F4C5C]'
-                      : 'bg-white border-[#DFDDD4] text-[#4B5D63]'
+                      ? 'bg-[#E9F7EE] border-[#B5D6DA] text-[#0F766E]'
+                      : 'bg-white border-[#E3E7E4] text-[#5F6B64]'
                   }`}
                 >
                   {settings.soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
@@ -509,8 +529,8 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                   onClick={() => onUpdateSettings({ vibrationEnabled: !settings.vibrationEnabled })}
                   className={`min-h-[42px] rounded-xl border font-bold flex flex-col items-center justify-center gap-0.5 ${
                     settings.vibrationEnabled
-                      ? 'bg-[#E6F2F3] border-[#B5D6DA] text-[#0F4C5C]'
-                      : 'bg-white border-[#DFDDD4] text-[#4B5D63]'
+                      ? 'bg-[#E9F7EE] border-[#B5D6DA] text-[#0F766E]'
+                      : 'bg-white border-[#E3E7E4] text-[#5F6B64]'
                   }`}
                 >
                   <Vibrate className="w-3.5 h-3.5" />
@@ -528,7 +548,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                         : 5;
                     onUpdateSettings({ snoozeDefaultMinutes: next });
                   }}
-                  className="min-h-[42px] rounded-xl border bg-[#E6F2F3] border-[#B5D6DA] text-[#0F4C5C] font-bold flex flex-col items-center justify-center gap-0.5"
+                  className="min-h-[42px] rounded-xl border bg-[#E9F7EE] border-[#B5D6DA] text-[#0F766E] font-bold flex flex-col items-center justify-center gap-0.5"
                 >
                   <Clock className="w-3.5 h-3.5" />
                   <span>Snooze {settings.snoozeDefaultMinutes}m</span>
@@ -542,8 +562,8 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                   }}
                   className={`min-h-[42px] rounded-xl border font-bold flex flex-col items-center justify-center gap-0.5 ${
                     settings.quietHoursEnabled
-                      ? 'bg-[#E6F2F3] border-[#B5D6DA] text-[#0F4C5C]'
-                      : 'bg-white border-[#DFDDD4] text-[#4B5D63]'
+                      ? 'bg-[#E9F7EE] border-[#B5D6DA] text-[#0F766E]'
+                      : 'bg-white border-[#E3E7E4] text-[#5F6B64]'
                   }`}
                 >
                   <Moon className="w-3.5 h-3.5" />
@@ -634,7 +654,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
               <button
                 type="button"
                 onClick={() => onExtendCourse(alertItem.medicine)}
-                className="flex-1 h-9 bg-[#1E88E5] hover:bg-blue-700 text-white rounded-xl font-bold text-[11px]"
+                className="flex-1 h-9 bg-[#0F766E] hover:bg-blue-700 text-white rounded-xl font-bold text-[11px]"
               >
                 Doctor extended my course
               </button>
@@ -667,11 +687,11 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                 onClick={() => setSelectedDate(d.dateStr)}
                 className={`min-w-[64px] px-3 py-2.5 rounded-2xl border text-center shrink-0 transition-colors flex flex-col items-center ${
                   active
-                    ? 'bg-[#0F4C5C] text-white border-[#0F4C5C]'
-                    : 'bg-white text-[#142429] border-[#DFDDD4] hover:border-[#C9C5B9]'
+                    ? 'bg-[#0F766E] text-white border-[#0F766E]'
+                    : 'bg-white text-[#111613] border-[#E3E7E4] hover:border-[#C9C5B9]'
                 }`}
               >
-                <div className={`text-[10px] font-bold uppercase ${active ? 'text-[#CBE4EA]' : 'text-[#4B5D63]'}`}>
+                <div className={`text-[10px] font-bold uppercase ${active ? 'text-[#CBE4EA]' : 'text-[#5F6B64]'}`}>
                   {d.label === 'TOMORROW' ? 'TMR' : d.label}
                 </div>
                 <div className="text-sm font-extrabold mt-0.5 tabular-nums">{d.dayNum}</div>
@@ -688,20 +708,20 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
         {/* Empty State or Grouped Reminders */}
         {reminders.length === 0 && sosMedicines.length === 0 ? (
           <div className="space-y-4">
-            <div className="p-6 bg-white border border-[#DFDDD4] rounded-3xl text-center space-y-3.5">
-              <div className="w-14 h-14 bg-[#E6F2F3] text-[#0F4C5C] rounded-2xl flex items-center justify-center mx-auto">
+            <div className="p-6 bg-white border border-[#E3E7E4] rounded-[16px] text-center space-y-3.5">
+              <div className="w-14 h-14 bg-[#E9F7EE] text-[#0F766E] rounded-2xl flex items-center justify-center mx-auto">
                 <AlarmClock className="w-7 h-7" />
               </div>
               <div>
-                <h3 className="text-base font-extrabold text-[#142429]">No reminders scheduled</h3>
-                <p className="text-xs text-[#4B5D63] max-w-xs mx-auto leading-relaxed mt-1">
+                <h3 className="text-base font-extrabold text-[#111613]">No reminders scheduled</h3>
+                <p className="text-xs text-[#5F6B64] max-w-xs mx-auto leading-relaxed mt-1">
                   Scan a prescription to sync alarms to your meals automatically, or tap below to set one.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onOpenNewReminderForm(selectedDate)}
-                className="px-5 h-11 bg-[#0F4C5C] hover:bg-[#0A3743] text-white rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors"
+                className="px-5 h-11 bg-[#0F766E] hover:bg-[#0D655E] text-white rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 <span>Set a new reminder</span>
@@ -709,26 +729,26 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
             </div>
 
             {/* Meal-Synced Anchor Preview */}
-            <div className="bg-white border border-[#DFDDD4] rounded-3xl p-4 space-y-2.5">
-              <div className="text-xs font-extrabold uppercase tracking-wider text-[#4B5D63]">
+            <div className="bg-white border border-[#E3E7E4] rounded-[16px] p-4 space-y-2.5">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-[#5F6B64]">
                 Your Meal-Synced Schedule Anchors
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="p-2.5 rounded-xl bg-[#F7F6F2] border border-[#EFECE4] flex items-center justify-between">
-                  <span className="font-bold text-[#142429]">Breakfast</span>
-                  <span className="font-extrabold text-[#0F4C5C] tabular-nums">{settings.mealTimes?.breakfast || '08:00'}</span>
+                <div className="p-2.5 rounded-xl bg-[#F6F7F5] border border-[#E3E7E4] flex items-center justify-between">
+                  <span className="font-bold text-[#111613]">Breakfast</span>
+                  <span className="font-extrabold text-[#0F766E] tabular-nums">{settings.mealTimes?.breakfast || '08:00'}</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-[#F7F6F2] border border-[#EFECE4] flex items-center justify-between">
-                  <span className="font-bold text-[#142429]">Lunch</span>
-                  <span className="font-extrabold text-[#0F4C5C] tabular-nums">{settings.mealTimes?.lunch || '13:00'}</span>
+                <div className="p-2.5 rounded-xl bg-[#F6F7F5] border border-[#E3E7E4] flex items-center justify-between">
+                  <span className="font-bold text-[#111613]">Lunch</span>
+                  <span className="font-extrabold text-[#0F766E] tabular-nums">{settings.mealTimes?.lunch || '13:00'}</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-[#F7F6F2] border border-[#EFECE4] flex items-center justify-between">
-                  <span className="font-bold text-[#142429]">Dinner</span>
-                  <span className="font-extrabold text-[#0F4C5C] tabular-nums">{settings.mealTimes?.dinner || '20:00'}</span>
+                <div className="p-2.5 rounded-xl bg-[#F6F7F5] border border-[#E3E7E4] flex items-center justify-between">
+                  <span className="font-bold text-[#111613]">Dinner</span>
+                  <span className="font-extrabold text-[#0F766E] tabular-nums">{settings.mealTimes?.dinner || '20:00'}</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-[#F7F6F2] border border-[#EFECE4] flex items-center justify-between">
-                  <span className="font-bold text-[#142429]">Bedtime</span>
-                  <span className="font-extrabold text-[#0F4C5C] tabular-nums">{settings.mealTimes?.bedtime || '22:00'}</span>
+                <div className="p-2.5 rounded-xl bg-[#F6F7F5] border border-[#E3E7E4] flex items-center justify-between">
+                  <span className="font-bold text-[#111613]">Bedtime</span>
+                  <span className="font-extrabold text-[#0F766E] tabular-nums">{settings.mealTimes?.bedtime || '22:00'}</span>
                 </div>
               </div>
             </div>
@@ -810,7 +830,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                             }
                           }
                         }}
-                        className={`p-4 bg-white rounded-3xl border space-y-3 transition-all ${
+                        className={`p-4 bg-white rounded-[16px] border space-y-3 transition-all ${
                           status === 'due_now'
                             ? 'border-amber-400 shadow-md shadow-amber-500/10'
                             : 'border-slate-200/80 shadow-xs'
@@ -851,7 +871,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                               type="button"
                               onClick={() => onOpenEditReminderForm(r, selectedDate)}
                               aria-label="Edit reminder"
-                              className="w-8 h-8 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-500 hover:text-[#1E88E5] flex items-center justify-center"
+                              className="w-8 h-8 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-500 hover:text-[#0F766E] flex items-center justify-center"
                             >
                               <Pencil className="w-3.5 h-3.5" />
                             </button>
@@ -915,7 +935,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onResumeMedicine(r.medicineId)}
-                                className="font-bold text-[#1E88E5] underline"
+                                className="font-bold text-[#0F766E] underline"
                               >
                                 Resume
                               </button>
@@ -1062,7 +1082,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                                 );
                                 setDiffTimeVal(r.doseTime || '08:30');
                               }}
-                              className="h-9 px-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-[#1E88E5] text-left"
+                              className="h-9 px-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-[#0F766E] text-left"
                             >
                               Taken at another time
                             </button>
@@ -1104,7 +1124,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                                   `PillSync - ${r.medicineName}`
                                 );
                               }}
-                              className="h-9 px-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-[#1E88E5] flex items-center gap-1"
+                              className="h-9 px-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-[#0F766E] flex items-center gap-1"
                             >
                               <Calendar className="w-3.5 h-3.5" />
                               <span>Export .ics</span>
@@ -1131,14 +1151,14 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
             })}
 
             {dayReminders.length === 0 && reminders.length > 0 && (
-              <div className="p-6 bg-white border border-slate-200/80 rounded-3xl text-center text-xs text-slate-500">
+              <div className="p-6 bg-white border border-slate-200/80 rounded-[16px] text-center text-xs text-slate-500">
                 No scheduled reminders on {selectedDate}.
               </div>
             )}
 
             {/* WHEN NEEDED (SOS / PRN) SECTION */}
             {sosMedicines.length > 0 && (
-              <div className="p-4 bg-white border border-slate-200/80 rounded-3xl shadow-xs space-y-2.5">
+              <div className="p-4 bg-white border border-slate-200/80 rounded-[16px] shadow-xs space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-900">
                     When Needed (SOS / PRN)
@@ -1168,7 +1188,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                         setSosLoggedMedId(med.id);
                         setTimeout(() => setSosLoggedMedId(null), 2500);
                       }}
-                      className="px-3 min-h-[38px] bg-[#1E88E5] hover:bg-blue-700 text-white rounded-xl text-[11px] font-bold shrink-0"
+                      className="px-3 min-h-[38px] bg-[#0F766E] hover:bg-blue-700 text-white rounded-xl text-[11px] font-bold shrink-0"
                     >
                       {sosLoggedMedId === med.id ? 'Logged ✓' : 'Log a dose'}
                     </button>
@@ -1182,8 +1202,8 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
 
       {/* Per-medicine Reset Confirmation Modal */}
       {resetMedConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-3 text-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111613]/40">
+          <div className="w-full max-w-sm bg-white rounded-[16px] p-5 border border-[#E3E7E4] space-y-3 text-slate-800">
             <h3 className="text-sm font-bold text-slate-900">
               Reset to Prescription Schedule?
             </h3>
@@ -1205,7 +1225,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                   setResetMedConfirm(null);
                   await onResetMedicineToRx(targetId);
                 }}
-                className="flex-1 h-11 bg-[#1E88E5] text-white font-bold rounded-xl text-xs"
+                className="flex-1 h-11 bg-[#0F766E] text-white font-bold rounded-xl text-xs"
               >
                 Reset Schedule
               </button>
@@ -1216,8 +1236,8 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
 
       {/* Global Reset All Confirmation Modal */}
       {showGlobalResetModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-3 text-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111613]/40">
+          <div className="w-full max-w-sm bg-white rounded-[16px] p-5 border border-[#E3E7E4] space-y-3 text-slate-800">
             <h3 className="text-sm font-bold text-slate-900">Reset All Reminders?</h3>
             <p className="text-xs text-slate-600 leading-relaxed">
               This rebuilds every Auto reminder from your confirmed prescriptions and meal times. You
@@ -1228,7 +1248,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                 type="checkbox"
                 checked={deleteCustomToo}
                 onChange={(e) => setDeleteCustomToo(e.target.checked)}
-                className="w-4 h-4 accent-[#1E88E5]"
+                className="w-4 h-4 accent-[#0F766E]"
               />
               <span>Delete custom reminders too</span>
             </label>

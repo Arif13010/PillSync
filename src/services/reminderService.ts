@@ -70,6 +70,7 @@ export class ReminderService {
     notifications: true,
     exactAlarm: true,
     fullScreenIntent: true,
+    batteryOptimizationExempt: true,
   };
   private nativeInitialized = false;
   private nativeActionHandler:
@@ -107,6 +108,8 @@ export class ReminderService {
       await PillSyncAlarm.openExactAlarmSettings();
     } else if (!perms.fullScreenIntent) {
       await PillSyncAlarm.openFullScreenIntentSettings();
+    } else if (perms.batteryOptimizationExempt === false) {
+      await PillSyncAlarm.openBatteryOptimizationSettings();
     }
   }
 

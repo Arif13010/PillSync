@@ -21,7 +21,6 @@ import {
   PRESCRIPTION_RESPONSE_SCHEMA,
   isQuotaExceededError,
 } from './geminiPrompts';
-import { runLocalOcrFallback } from './localPrescriptionOcr';
 
 export type PrescriptionFlag =
   | 'name_uncertain'
@@ -235,7 +234,7 @@ async function parseDirectlyWithGemini(
   const cleanEnhanced = options?.enhancedImageBase64
     ? options.enhancedImageBase64.replace(/^data:image\/[a-zA-Z+]+;base64,/, '')
     : null;
-  const ai = createDirectGeminiClient(apiKey);
+  const ai = await createDirectGeminiClient(apiKey);
   let responseText: string | null = null;
   let lastErr: any = null;
 
@@ -365,6 +364,7 @@ export async function parsePrescriptionWithGemini(
   }
 
   if (isNativeCapacitorApp() && !getServerBaseUrl() && !directKey) {
+    const { runLocalOcrFallback } = await import('./localPrescriptionOcr');
     return runLocalOcrFallback(imageBase64, options);
   }
 
@@ -399,6 +399,7 @@ export async function parsePrescriptionWithGemini(
           return directRes;
         }
         if (isNativeCapacitorApp()) {
+          const { runLocalOcrFallback } = await import('./localPrescriptionOcr');
           return runLocalOcrFallback(imageBase64, options);
         }
       }
@@ -448,7 +449,7 @@ export async function suggestFoodTimingWithGemini(
 
   if (shouldUseDirectGemini() && directKey) {
     try {
-      const ai = createDirectGeminiClient(directKey);
+      const ai = await createDirectGeminiClient(directKey);
       const prompt = genericName?.trim()
         ? `Medicine: ${medicineName.trim()} (Generic: ${genericName.trim()})`
         : `Medicine: ${medicineName.trim()}`;

@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.os.PowerManager;
 import android.provider.Settings;
 import androidx.core.app.NotificationManagerCompat;
 import com.getcapacitor.JSArray;
@@ -103,10 +104,17 @@ public class PillSyncAlarmPlugin extends Plugin {
             fullScreen = nm != null && nm.canUseFullScreenIntent();
         }
 
+        boolean batteryExempt = true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+            batteryExempt = pm == null || pm.isIgnoringBatteryOptimizations(ctx.getPackageName());
+        }
+
         JSObject ret = new JSObject();
         ret.put("notifications", notifEnabled);
         ret.put("exactAlarm", exactAlarm);
         ret.put("fullScreenIntent", fullScreen);
+        ret.put("batteryOptimizationExempt", batteryExempt);
         call.resolve(ret);
     }
 
@@ -124,6 +132,26 @@ public class PillSyncAlarmPlugin extends Plugin {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(intent);
         } catch (Exception ignored) {
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void openBatteryOptimizationSettings(PluginCall call) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                intent.setData(Uri.parse("package:" + getContext().getPackageName()));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(intent);
+            }
+        } catch (Exception e) {
+            try {
+                Intent fallback = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(fallback);
+            } catch (Exception ignored) {
+            }
         }
         call.resolve();
     }

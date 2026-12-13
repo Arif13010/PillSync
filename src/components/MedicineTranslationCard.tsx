@@ -135,7 +135,7 @@ export const MedicineTranslationCard: React.FC<MedicineTranslationCardProps> = (
   return (
     <div
       dir={isUrdu ? 'rtl' : 'ltr'}
-      className="p-4 bg-white border border-slate-200 rounded-3xl shadow-xs transition-all space-y-3"
+      className="p-4 bg-white border border-slate-200 rounded-[16px] shadow-xs transition-all space-y-3"
       style={{ fontFamily: targetLanguage.fontFamily }}
     >
       {/* Card Header: "Paracetamol 500 mg / पैरासिटामोल 500 mg" + Edit / Listen */}
@@ -152,7 +152,7 @@ export const MedicineTranslationCard: React.FC<MedicineTranslationCardProps> = (
                   {baseOriginal}
                 </span>{' '}
                 <span className="text-slate-400 font-normal">/</span>{' '}
-                <span className="text-[#1E88E5]">{fullTranslit}</span>
+                <span className="text-[#0F766E]">{fullTranslit}</span>
               </>
             ) : (
               baseOriginal
@@ -177,7 +177,7 @@ export const MedicineTranslationCard: React.FC<MedicineTranslationCardProps> = (
               onClick={() => onSpeak(speechText, langCode, medicine.id)}
               className={`px-2.5 py-2 rounded-xl transition-all flex items-center gap-1 text-xs font-bold ${
                 isSpeakingThis
-                  ? 'bg-[#1E88E5] text-white shadow-sm animate-pulse'
+                  ? 'bg-[#0F766E] text-white shadow-sm animate-pulse'
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
               }`}
               title={ui.listen}
@@ -244,7 +244,7 @@ export const MedicineTranslationCard: React.FC<MedicineTranslationCardProps> = (
             )}
             <span>{translateMedicalTerm(timing, langCode)}</span>
             {medicine.timingSuggested && (
-              <span className="text-[9px] font-bold px-1.5 py-0.5 bg-white/80 text-[#1E88E5] rounded-md border border-blue-200/80">
+              <span className="text-[9px] font-bold px-1.5 py-0.5 bg-white/80 text-[#0F766E] rounded-md border border-blue-200/80">
                 {reviewUi.suggestedBadge}
               </span>
             )}
@@ -295,7 +295,7 @@ export const MedicineTranslationCard: React.FC<MedicineTranslationCardProps> = (
                 onClick={() => onSelectLanguage(lang)}
                 className={`px-2.5 py-1 rounded-xl text-[10px] font-bold transition-all shrink-0 border cursor-pointer ${
                   isCardActive
-                    ? 'bg-[#1E88E5] text-white border-[#1E88E5] shadow-xs'
+                    ? 'bg-[#0F766E] text-white border-[#0F766E] shadow-xs'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                 }`}
                 style={{ fontFamily: lang.fontFamily }}
@@ -318,7 +318,7 @@ export const MedicineTranslationCard: React.FC<MedicineTranslationCardProps> = (
             {translation?.offlineSentence || ''}
           </span>
           {isPendingTranslation && langCode !== 'en' && (
-            <span className="inline-flex items-center gap-1 text-[10px] text-[#1E88E5] font-semibold shrink-0 font-sans">
+            <span className="inline-flex items-center gap-1 text-[10px] text-[#0F766E] font-semibold shrink-0 font-sans">
               <RefreshCw className="w-3 h-3 animate-spin" />
             </span>
           )}
@@ -329,7 +329,7 @@ export const MedicineTranslationCard: React.FC<MedicineTranslationCardProps> = (
       {medicine.instructions && medicine.instructions.trim() && (
         <div className="space-y-1.5 pt-1">
           <div className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-[#1E88E5]" />
+            <Sparkles className="w-3 h-3 text-[#0F766E]" />
             <span>{ui.doctorInstructionsLabel}</span>
           </div>
 
@@ -359,7 +359,7 @@ export const MedicineTranslationCard: React.FC<MedicineTranslationCardProps> = (
               {translation?.aiInstruction ? (
                 translation.aiInstruction
               ) : isPendingTranslation && !isOfflineNow ? (
-                <span className="text-xs text-[#1E88E5] flex items-center gap-1.5">
+                <span className="text-xs text-[#0F766E] flex items-center gap-1.5">
                   <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                   <span>{ui.translating}</span>
                 </span>
@@ -401,7 +401,7 @@ export const MedicineTranslationCard: React.FC<MedicineTranslationCardProps> = (
       <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
         <button
           onClick={() => setShowOriginalEnglish(!showOriginalEnglish)}
-          className="text-xs text-[#1E88E5] font-bold hover:underline flex items-center gap-1"
+          className="text-xs text-[#0F766E] font-bold hover:underline flex items-center gap-1"
         >
           <span>{showOriginalEnglish ? ui.hideOriginalEnglish : ui.showOriginalEnglish}</span>
           {showOriginalEnglish ? (

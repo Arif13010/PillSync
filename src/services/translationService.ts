@@ -65,7 +65,7 @@ async function translateDirectlyWithGemini(
   apiPayload: Array<{ id: string; name?: string; text: string }>,
   signal?: AbortSignal
 ): Promise<ApiTranslationItem[]> {
-  const ai = createDirectGeminiClient(apiKey);
+  const ai = await createDirectGeminiClient(apiKey);
   const systemInstruction = `Translate patient medication instructions into simple everyday ${targetLanguage}, at about a 6th-grade reading level. Keep every number, dose, strength, and medicine name exactly unchanged. Transliterate medicine names into the target script without translating them. Do not add, remove, or soften any instruction. Do not give medical advice. Return only JSON.`;
   const items = apiPayload.map((item) => ({
     id: item.id,

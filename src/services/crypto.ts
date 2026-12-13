@@ -3,32 +3,42 @@
 
 class PrescriptionCryptoService {
   private static readonly SALT = 'PillSync_Secure_Medical_Storage_Salt_v1';
+  private keyCache = new Map<string, Promise<CryptoKey>>();
 
   /**
-   * Derive a 256-bit AES-GCM CryptoKey from user PIN or account secret
+   * Derive (and memoize) a 256-bit AES-GCM CryptoKey from user PIN or account secret
    */
-  private async deriveKey(secret: string): Promise<CryptoKey> {
-    const enc = new TextEncoder();
-    const keyMaterial = await window.crypto.subtle.importKey(
-      'raw',
-      enc.encode(secret || 'PillSync_Default_Hardware_Seed'),
-      { name: 'PBKDF2' },
-      false,
-      ['deriveKey']
-    );
+  private deriveKey(secret: string): Promise<CryptoKey> {
+    const cacheKey = secret || 'PillSync_Default_Hardware_Seed';
+    const existing = this.keyCache.get(cacheKey);
+    if (existing) return existing;
 
-    return window.crypto.subtle.deriveKey(
-      {
-        name: 'PBKDF2',
-        salt: enc.encode(PrescriptionCryptoService.SALT),
-        iterations: 100000,
-        hash: 'SHA-256',
-      },
-      keyMaterial,
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['encrypt', 'decrypt']
-    );
+    const promise = (async () => {
+      const enc = new TextEncoder();
+      const keyMaterial = await window.crypto.subtle.importKey(
+        'raw',
+        enc.encode(cacheKey),
+        { name: 'PBKDF2' },
+        false,
+        ['deriveKey']
+      );
+
+      return window.crypto.subtle.deriveKey(
+        {
+          name: 'PBKDF2',
+          salt: enc.encode(PrescriptionCryptoService.SALT),
+          iterations: 100000,
+          hash: 'SHA-256',
+        },
+        keyMaterial,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    })();
+
+    this.keyCache.set(cacheKey, promise);
+    return promise;
   }
 
   /**

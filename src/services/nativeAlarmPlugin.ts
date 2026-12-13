@@ -24,6 +24,7 @@ export interface NativeAlarmPermissions {
   notifications: boolean;
   exactAlarm: boolean;
   fullScreenIntent: boolean;
+  batteryOptimizationExempt?: boolean;
 }
 
 export interface NativeGlanceWidgetState {
@@ -57,6 +58,7 @@ export interface PillSyncAlarmPluginInterface {
   checkAlarmPermissions(): Promise<NativeAlarmPermissions>;
   openFullScreenIntentSettings(): Promise<void>;
   openExactAlarmSettings(): Promise<void>;
+  openBatteryOptimizationSettings(): Promise<void>;
   updateGlanceWidget(state: NativeGlanceWidgetState): Promise<void>;
   addListener(
     eventName: 'alarmActionUpdated',

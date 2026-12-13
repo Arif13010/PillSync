@@ -174,7 +174,7 @@ export class OfflineAssistantService {
     prescriptions: StoredPrescription[],
     languageName?: string
   ): Promise<string | null> {
-    const ai = createDirectGeminiClient(apiKey);
+    const ai = await createDirectGeminiClient(apiKey);
     const todayStr = getLocalDateStr();
     const medContext =
       confirmedMeds.length > 0

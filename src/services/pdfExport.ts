@@ -10,6 +10,7 @@ import {
 } from './translationService';
 import { LanguageConfig } from '../data/translations';
 import { PRESCRIPTION_UI_LABELS, toSupportedLang } from '../translations/glossary';
+import { ensureLanguageFontsLoaded } from '../utils/fontLoader';
 
 function wrapCanvasText(
   ctx: CanvasRenderingContext2D,
@@ -43,6 +44,7 @@ export async function generateTranslatedPrescriptionPdf(params: {
 }): Promise<Blob> {
   const { prescription, medicines, patientProfile, language, translations, rxTexts } = params;
   const langCode = toSupportedLang(language.code);
+  await ensureLanguageFontsLoaded(langCode);
   const ui = PRESCRIPTION_UI_LABELS[langCode];
   const isRtl = language.code === 'ur';
 

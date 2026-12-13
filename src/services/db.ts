@@ -393,7 +393,12 @@ class PillSyncDatabase {
     });
   }
 
-  async getPrescriptions(userId: string, decryptionKey?: string): Promise<StoredPrescription[]> {
+  async getPrescriptions(
+    userId: string,
+    decryptionKey?: string,
+    options?: { includeImages?: boolean }
+  ): Promise<StoredPrescription[]> {
+    const includeImages = options?.includeImages !== false;
     const db = await this.getDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction('prescriptions', 'readonly');
@@ -405,11 +410,13 @@ class PillSyncDatabase {
           return;
         }
 
-        // Decrypt images and notes on retrieval
+        // Decrypt notes (and optionally full images) on retrieval
         const decrypted = await Promise.all(
           rawResults.map(async (rx) => {
             if (rx.isEncrypted && decryptionKey) {
-              const decryptedImg = await prescriptionCrypto.decrypt(rx.imageBase64, decryptionKey);
+              const decryptedImg = includeImages
+                ? await prescriptionCrypto.decrypt(rx.imageBase64, decryptionKey)
+                : rx.imageBase64;
               const decryptedNotes = rx.notes
                 ? await prescriptionCrypto.decrypt(rx.notes, decryptionKey)
                 : undefined;
@@ -423,6 +430,35 @@ class PillSyncDatabase {
           })
         );
         resolve(decrypted);
+      };
+      req.onerror = () => reject(tx.error);
+    });
+  }
+
+  async getPrescriptionById(
+    userId: string,
+    rxId: string,
+    decryptionKey?: string
+  ): Promise<StoredPrescription | null> {
+    const db = await this.getDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('prescriptions', 'readonly');
+      const req = tx.objectStore('prescriptions').get(rxId);
+      req.onsuccess = async () => {
+        const rx = req.result as StoredPrescription | undefined;
+        if (!rx || rx.userId !== userId) {
+          resolve(null);
+          return;
+        }
+        if (rx.isEncrypted && decryptionKey) {
+          const decryptedImg = await prescriptionCrypto.decrypt(rx.imageBase64, decryptionKey);
+          const decryptedNotes = rx.notes
+            ? await prescriptionCrypto.decrypt(rx.notes, decryptionKey)
+            : undefined;
+          resolve({ ...rx, imageBase64: decryptedImg, notes: decryptedNotes });
+          return;
+        }
+        resolve(rx);
       };
       req.onerror = () => reject(tx.error);
     });

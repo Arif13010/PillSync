@@ -6,7 +6,7 @@ AI-powered handwritten doctor prescription reader, multi-language Indian prescri
 
 ## 📱 Download Android APK
 
-- **Direct Download (Latest Release — v1.9):** [Download PillSync.apk](https://github.com/Arif13010/PillSync/releases/latest/download/PillSync.apk)
+- **Direct Download (Latest Release — v2.0):** [Download PillSync.apk](https://github.com/Arif13010/PillSync/releases/latest/download/PillSync.apk)
 - **All Releases:** [GitHub Releases](https://github.com/Arif13010/PillSync/releases)
 
 > **Install note:** Enable *Install unknown apps* on your Android device if prompted when opening `PillSync.apk`.
@@ -15,12 +15,12 @@ AI-powered handwritten doctor prescription reader, multi-language Indian prescri
 
 ## ✨ Key Features
 
-- **Prescription Capture & Quality Checks:** Camera capture, image upload, HEIC & PDF import, and pre-OCR blur/lighting checks.
-- **Prescription OCR & Review:** Server-side Gemini prescription parsing (`server.ts`) with local Tesseract.js OCR fallback (`src/services/localPrescriptionOcr.ts`), duplicate medicine & active-ingredient safety guard (`src/utils/duplicateGuard.ts`), and medicine review workflow.
-- **7 Supported Languages:** English (`en`), Hindi (`hi`), Urdu (`ur` with RTL layout), Telugu (`te`), Bengali (`bn`), Marathi (`mr`), and Tamil (`ta`).
-- **Clinical Adherence & Refill Gauges:** Spring-animated `AdherenceRing` and `RefillRunwayGauge` with rolling tabular numbers, a 2-second `GlanceWidget` (with live Android home-screen `Chronometer` countdown & one-tap **Mark Taken**), bottle supply tracking, one-tap caregiver schedule sharing (`src/utils/shareSchedule.ts`), and localized adherence & refill briefs across all 7 languages (`src/utils/briefGenerator.ts`).
-- **Medication Reminders & Persistent Alarms:** Smart dosage scheduling, rich bottle-aware dose alerts, 15-minute snooze, and Capacitor Local Notifications (`com.pillsync.app`).
-- **DPDP Act 2023 Privacy, Encrypted Backup & PDF Export:** Consent management, multi-profile family support, passphrase-encrypted `.pillsync.json` backup/restore (`src/utils/backupPayload.ts`), and PDF summary export.
+- **Prescription Capture & Quality Checks:** Camera capture, image upload, HEIC & multi-page PDF stitching (`src/services/fileImport.ts`), and pre-OCR blur/lighting checks.
+- **Prescription OCR & Review:** Server-side Gemini prescription parsing (`server.ts`) with lazy-loaded local Tesseract.js OCR fallback (`src/services/localPrescriptionOcr.ts`), duplicate medicine & active-ingredient safety guard (`src/utils/duplicateGuard.ts`), and medicine review workflow.
+- **7 Supported Languages:** English (`en`), Hindi (`hi`), Urdu (`ur` with RTL layout), Telugu (`te`), Bengali (`bn`), Marathi (`mr`), and Tamil (`ta`) with on-demand font loading (`src/utils/fontLoader.ts`).
+- **Clinical Adherence, Refill Gauges & Family Switching:** Spring-animated `AdherenceRing` and `RefillRunwayGauge` with rolling tabular numbers, family profile switcher (`ProfileSwitcherBar`), a 2-second `GlanceWidget` (with live Android home-screen `Chronometer` countdown & one-tap **Mark Taken**), bottle supply tracking, one-tap caregiver schedule sharing (`src/utils/shareSchedule.ts`), and localized adherence & refill briefs across all 7 languages (`src/utils/briefGenerator.ts`).
+- **Medication Reminders, OEM Battery Exemption & Reports:** Smart dosage scheduling, rich bottle-aware dose alerts, 15-minute snooze, Android battery-optimization exemption check, 30-day doctor adherence report & CSV export (`src/utils/adherenceReport.ts`), and Capacitor Local Notifications (`com.pillsync.app`).
+- **DPDP Act 2023 Privacy, Encrypted Backup & PDF Export:** Consent management, multi-profile family support, lazy-decrypted WebCrypto storage with key caching, passphrase-encrypted `.pillsync.json` backup/restore (`src/utils/backupPayload.ts`), and PDF summary export.
 
 ---
 

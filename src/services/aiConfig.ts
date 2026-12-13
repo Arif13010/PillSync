@@ -1,8 +1,6 @@
 /**
  * AI & Server Configuration for PillSync (supports Web server proxy AND standalone Mobile on-device Gemini API).
  */
-import { GoogleGenAI } from '@google/genai';
-
 const GEMINI_API_KEY_STORAGE = 'pillsync_gemini_api_key';
 const SERVER_URL_STORAGE = 'pillsync_server_url';
 
@@ -95,6 +93,7 @@ export function shouldUseDirectGemini(): boolean {
   return false;
 }
 
-export function createDirectGeminiClient(apiKey: string): GoogleGenAI {
+export async function createDirectGeminiClient(apiKey: string) {
+  const { GoogleGenAI } = await import('@google/genai');
   return new GoogleGenAI({ apiKey });
 }

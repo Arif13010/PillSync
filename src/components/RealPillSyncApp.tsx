@@ -40,6 +40,9 @@ import {
   Check,
 } from 'lucide-react';
 import { computeGlanceWidgetSnapshot } from './GlanceWidget';
+import { buildAdherenceSummaryReport, downloadReportFile } from '../utils/adherenceReport';
+import { shareCaregiverText } from '../utils/shareSchedule';
+import { ensureLanguageFontsLoaded } from '../utils/fontLoader';
 import { TodayScreen } from './screens/TodayScreen';
 import { RefillRunwayScreen } from './screens/RefillRunwayScreen';
 import {
@@ -517,7 +520,7 @@ export const RealPillSyncApp: React.FC = () => {
       const decKey = authService.getEncryptionKey();
       const [userProfiles, userRx, userMeds, loadedReminders, loadedSettings] = await Promise.all([
         dbService.getProfiles(userId),
-        dbService.getPrescriptions(userId, decKey),
+        dbService.getPrescriptions(userId, decKey, { includeImages: false }),
         dbService.getMedicines(userId),
         dbService.getReminders(userId),
         dbService.getReminderSettings(userId),
@@ -578,6 +581,20 @@ export const RealPillSyncApp: React.FC = () => {
     }
   };
 
+  const openPrescriptionForView = async (rx: StoredPrescription) => {
+    if (currentUser && rx.imageBase64?.startsWith('ENC_AES_GCM:')) {
+      const decrypted = await dbService.getPrescriptionById(
+        currentUser.id,
+        rx.id,
+        authService.getEncryptionKey()
+      );
+      setViewingRx(decrypted || rx);
+    } else {
+      setViewingRx(rx);
+    }
+    setCurrentScreen('view-prescription');
+  };
+
   // Helper to resolve effective language for a prescription or reminder:
   // Priority: prescription override -> profile's last chosen language -> user's Settings default
   const resolveLanguageForPrescription = (rxId?: string, profId?: string): string => {
@@ -587,6 +604,10 @@ export const RealPillSyncApp: React.FC = () => {
     if (prof?.language) return prof.language;
     return activeLanguage.code;
   };
+
+  useEffect(() => {
+    ensureLanguageFontsLoaded(activeLanguage.code);
+  }, [activeLanguage.code]);
 
   // Sync native Android home-screen widget whenever today's schedule or language changes
   useEffect(() => {
@@ -1389,8 +1410,7 @@ export const RealPillSyncApp: React.FC = () => {
 
       await loadUserData(currentUser.id);
       if (targetRx) {
-        setViewingRx(targetRx);
-        setCurrentScreen('view-prescription');
+        await openPrescriptionForView(targetRx);
       } else {
         setCurrentScreen('home');
       }
@@ -1921,6 +1941,16 @@ export const RealPillSyncApp: React.FC = () => {
     const status = reminderService.getCapabilityStatus();
     if (status === 'denied' || status === 'needs_permission') {
       setShowPermissionModal(true);
+    } else if (
+      isNativeCapacitorApp() &&
+      nativeAlarmPerms &&
+      (!nativeAlarmPerms.exactAlarm ||
+        !nativeAlarmPerms.fullScreenIntent ||
+        nativeAlarmPerms.batteryOptimizationExempt === false)
+    ) {
+      await reminderService.openFullScreenOrExactAlarmSettings();
+      const refreshed = await reminderService.refreshNativeAlarmPermissions();
+      setNativeAlarmPerms(refreshed);
     } else {
       await reminderService.sendTestReminder(
         activeLanguage.code,
@@ -2432,10 +2462,12 @@ export const RealPillSyncApp: React.FC = () => {
           currentUser={currentUser}
           activeLanguage={activeLanguage}
           isOnline={isOnline}
+          profiles={profiles}
           selectedProfileId={selectedProfileId}
           selectedProfileName={
             profiles.find((p) => p.id === selectedProfileId)?.name || currentUser.name
           }
+          onSelectProfile={setSelectedProfileId}
           medicines={medicines}
           reminders={reminders}
           reminderSettings={reminderSettings}
@@ -2468,6 +2500,9 @@ export const RealPillSyncApp: React.FC = () => {
       {currentScreen === 'prescriptions' && currentUser && (
         <RefillRunwayScreen
           langCode={activeLanguage.code}
+          profiles={profiles}
+          selectedProfileId={selectedProfileId}
+          onSelectProfile={setSelectedProfileId}
           medicines={medicines}
           prescriptions={prescriptions}
           t={t}
@@ -2484,8 +2519,7 @@ export const RealPillSyncApp: React.FC = () => {
             await loadUserData(currentUser.id);
           }}
           onViewPrescription={(rx) => {
-            setViewingRx(rx);
-            setCurrentScreen('view-prescription');
+            openPrescriptionForView(rx);
           }}
           onDeletePrescription={(rxId) => setShowDeleteRxId(rxId)}
         />
@@ -2506,6 +2540,24 @@ export const RealPillSyncApp: React.FC = () => {
             await reminderService.openFullScreenOrExactAlarmSettings();
             const perms = await reminderService.refreshNativeAlarmPermissions();
             setNativeAlarmPerms(perms);
+          }}
+          onExportAdherenceReport={async () => {
+            const logs = await dbService.getDoseLogs(currentUser.id);
+            const activeProf = profiles.find((p) => p.id === selectedProfileId);
+            const report = buildAdherenceSummaryReport({
+              patientName: activeProf?.name || currentUser.name,
+              reminders,
+              doseLogs: logs,
+              settings: reminderSettings,
+              days: 30,
+            });
+            await shareCaregiverText('PillSync 30-Day Adherence Report', report.textReport);
+            if (logs.length > 0) {
+              downloadReportFile(
+                `pillsync-adherence-${getLocalDateStr()}.csv`,
+                report.csvContent
+              );
+            }
           }}
           completedCourses={completedCourseAlerts}
           undoBanner={undoBanner}
@@ -3742,8 +3794,11 @@ export const RealPillSyncApp: React.FC = () => {
         onContinueToPrescription={() => {
           const rx = createdSummary?.rx || null;
           setCreatedSummary(null);
-          if (rx) setViewingRx(rx);
-          setCurrentScreen('view-prescription');
+          if (rx) {
+            openPrescriptionForView(rx);
+          } else {
+            setCurrentScreen('view-prescription');
+          }
         }}
       />
 

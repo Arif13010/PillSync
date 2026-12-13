@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type {
+  PatientProfile,
   ReminderSettings,
   StoredMedicine,
   StoredReminder,
@@ -37,13 +38,16 @@ import {
 } from '../../utils/shareSchedule';
 import { AdherenceRing } from '../ui/AdherenceRing';
 import { GlanceWidget } from '../GlanceWidget';
+import { ProfileSwitcherBar } from '../ui/ProfileSwitcherBar';
 
 export interface TodayScreenProps {
   currentUser: UserAccount;
   activeLanguage: LanguageConfig;
   isOnline: boolean;
+  profiles: PatientProfile[];
   selectedProfileId: string;
   selectedProfileName?: string;
+  onSelectProfile: (profileId: string) => void;
   medicines: StoredMedicine[];
   reminders: StoredReminder[];
   reminderSettings: ReminderSettings;
@@ -67,8 +71,10 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
   currentUser,
   activeLanguage,
   isOnline,
+  profiles,
   selectedProfileId,
   selectedProfileName,
+  onSelectProfile,
   medicines,
   reminders,
   reminderSettings,
@@ -85,7 +91,9 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
 }) => {
   const [shareCopied, setShareCopied] = useState(false);
   const todayDateStr = getLocalDateStr();
-  const confirmedMeds = medicines.filter((m) => m.confirmed);
+  const confirmedMeds = medicines.filter(
+    (m) => m.confirmed && (!selectedProfileId || m.profileId === selectedProfileId)
+  );
   const profileReminders = selectedProfileId
     ? reminders.filter((r) => r.profileId === selectedProfileId)
     : reminders;
@@ -117,7 +125,9 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
     capabilityStatus === 'denied' ||
     (isNativeCapacitorApp() &&
       nativeAlarmPerms &&
-      (!nativeAlarmPerms.exactAlarm || !nativeAlarmPerms.fullScreenIntent));
+      (!nativeAlarmPerms.exactAlarm ||
+        !nativeAlarmPerms.fullScreenIntent ||
+        nativeAlarmPerms.batteryOptimizationExempt === false));
 
   return (
     <div className="flex-1 flex flex-col bg-[#F6F7F5] overflow-y-auto">
@@ -192,6 +202,12 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
       </div>
 
       <div className="p-4 space-y-4 flex-1">
+        <ProfileSwitcherBar
+          profiles={profiles}
+          selectedProfileId={selectedProfileId}
+          onSelectProfile={onSelectProfile}
+        />
+
         {/* Battery-Saver Block State (DESIGN.md exact copy) */}
         {showBatteryBlock && (
           <div className="p-4 bg-[#FEF5E6] border border-[#D97706]/30 rounded-[16px] space-y-2">
