@@ -18,7 +18,7 @@ export const DpdpComplianceModal: React.FC<DpdpComplianceModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200 text-slate-800">
         {/* Header */}
-        <div className="px-6 py-4 bg-gradient-to-r from-blue-600 to-emerald-600 text-white flex items-center justify-between">
+        <div className="px-6 py-4 bg-[#FFFFFF] border-b border-[#E3E7E4] text-[#111613] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-6 h-6 text-emerald-200" />
             <div>

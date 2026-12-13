@@ -124,8 +124,8 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
       style={{ fontFamily: language.fontFamily }}
       className={
         compact
-          ? 'w-full bg-white border border-[#DFDDD4] rounded-2xl p-5 space-y-4'
-          : 'flex-1 min-h-full bg-[#F7F6F2] flex flex-col items-center justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 overflow-y-auto'
+          ? 'w-full bg-[#FFFFFF] border border-[#E3E7E4] rounded-[16px] p-4 space-y-4'
+          : 'flex-1 min-h-full bg-[#F6F7F5] flex flex-col items-center justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 overflow-y-auto'
       }
     >
       {/* Screen reader polite region: announces step & state transitions only */}
@@ -153,7 +153,7 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
               {!isError && !isComplete && !reducedMotion && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-transparent via-[#2E9E6B] to-transparent shadow-[0_0_10px_rgba(46,158,107,0.85)] animate-ps-scan"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[#0F766E] animate-ps-scan"
                 />
               )}
               {isComplete && (
@@ -175,10 +175,10 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
             <div
               className={`w-14 h-14 rounded-2xl flex items-center justify-center ${
                 isError
-                  ? 'bg-[#FEF3C7] text-[#B45309] border border-[#FCD34D]'
+                  ? 'bg-[#FDECEC] text-[#DC2626] border border-[#DC2626]/30'
                   : isComplete
-                  ? 'bg-[#ECFDF5] text-[#15803D] border border-[#A7F3D0]'
-                  : 'bg-[#E6F2F3] text-[#0F4C5C] border border-[#C6E0E3]'
+                  ? 'bg-[#E9F7EE] text-[#16A34A] border border-[#16A34A]/30'
+                  : 'bg-[#F6F7F5] text-[#0F766E] border border-[#E3E7E4]'
               }`}
             >
               {isError ? (
@@ -239,21 +239,21 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
                 reducedMotion ? '' : 'transition-transform duration-150 ease-out'
               } ${
                 isError
-                  ? 'bg-amber-500'
-                  : isRtl
-                  ? 'bg-gradient-to-l from-[#0F4C5C] to-[#15803D]'
-                  : 'bg-gradient-to-r from-[#0F4C5C] to-[#15803D]'
+                  ? 'bg-[#DC2626]'
+                  : isComplete
+                  ? 'bg-[#16A34A]'
+                  : 'bg-[#0F766E]'
               }`}
               style={{
                 transform: `translateX(${fillTranslatePercent}%)`,
                 willChange: 'transform',
               }}
             >
-              {/* Subtle moving shimmer on filled portion; paused on retry, error, complete, or reduced motion */}
+              {/* Subtle progress highlight paused on retry, error, complete, or reduced motion */}
               {!isError && !isComplete && !isRetrying && !reducedMotion && (
                 <div
                   aria-hidden="true"
-                  className={`absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/35 to-transparent ${
+                  className={`absolute inset-y-0 w-1/3 bg-white/25 ${
                     isRtl ? 'animate-ps-shimmer-rtl' : 'animate-ps-shimmer-ltr'
                   }`}
                 />

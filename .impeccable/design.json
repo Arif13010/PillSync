@@ -1,0 +1,22 @@
+{
+  "world": "Swadeshi Strip-Pack & Foil",
+  "mode": "operate",
+  "tokens": {
+    "ground": "#F7F6F2",
+    "surface": "#FFFFFF",
+    "surfaceMuted": "#EFECE4",
+    "border": "#DFDDD4",
+    "teal": "#0F4C5C",
+    "tealHover": "#0A3743",
+    "tealSoft": "#E6F2F3",
+    "ink": "#142429",
+    "inkMuted": "#4B5D63",
+    "emerald": "#15803D",
+    "amber": "#B45309",
+    "crimson": "#BE123C"
+  },
+  "fonts": {
+    "sans": "Public Sans",
+    "scripts": ["Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Nastaliq Urdu"]
+  }
+}

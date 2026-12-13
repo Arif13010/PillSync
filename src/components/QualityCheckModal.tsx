@@ -55,13 +55,15 @@ export const QualityCheckModal: React.FC<QualityCheckModalProps> = ({
           </button>
         </div>
 
-        {/* Warning banner if issues found */}
+        {/* Warning banner if issues found (DESIGN.md exact copy) */}
         {hasIssues && (
-          <div className="my-2.5 p-2.5 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-900 space-y-1">
+          <div className="my-2 p-4 bg-[#FEF5E6] border border-[#D97706]/30 rounded-[12px] text-[15px] text-[#111613] space-y-2">
+            <p className="font-semibold text-[#D97706]">
+              The dosage line was too blurry to trust. Hold the bottle steady under light — we won&apos;t guess on milligrams.
+            </p>
             {analysis.warnings.map((w, idx) => (
-              <div key={idx} className="flex items-start gap-1.5">
-                <span className="text-amber-600 font-bold">•</span>
-                <span className="leading-snug">{w}</span>
+              <div key={idx} className="text-[13px] text-[#5F6B64]">
+                {w}
               </div>
             ))}
           </div>

@@ -413,8 +413,8 @@ export class ReminderService {
             requireInteraction: true,
             actions: meta?.reminderId
               ? [
-                  { action: 'taken', title: 'Taken' },
-                  { action: 'snooze', title: 'Snooze 10 min' },
+                  { action: 'taken', title: 'Mark Taken' },
+                  { action: 'snooze', title: 'Snooze 15m' },
                   { action: 'skip', title: 'Skip' },
                 ]
               : undefined,
@@ -540,11 +540,23 @@ export class ReminderService {
               langCode,
               settings.hideMedicineNamesInNotifications
             );
+            const timeLabel12h = formatAlarmTimeLabel12h(r.doseTime);
+            const richBody =
+              !settings.hideMedicineNamesInNotifications &&
+              langCode === 'en' &&
+              med &&
+              typeof med.remainingPills === 'number'
+                ? `${timeLabel12h} ${r.medicineName}${med.strength ? ` (${med.strength})` : ''} is waiting. ${
+                    r.foodTiming && r.foodTiming !== 'unspecified'
+                      ? `Take ${r.foodTiming.replace(/_/g, ' ')}`
+                      : 'Ready to log'
+                  } — ${med.remainingPills} pills left in this bottle.`
+                : payload.body;
             const alarmTitle = settings.hideMedicineNamesInNotifications
               ? 'Time for your medicine'
               : r.medicineName;
             const alarmSound = r.soundEnabled ?? settings.soundEnabled;
-            const snoozeMins = settings.snoozeDefaultMinutes || 10;
+            const snoozeMins = settings.snoozeDefaultMinutes || 15;
 
             // Handle active snooze on today's reminder
             if (dayOffset === 0 && r.snoozedUntil) {
@@ -556,7 +568,7 @@ export class ReminderService {
                   reminderId: r.id,
                   dateStr,
                   title: alarmTitle,
-                  body: payload.body,
+                  body: richBody,
                   timeLabel: formatAlarmTimeLabel12h(getLocalTimeStr(snoozeDate)),
                   soundEnabled: alarmSound,
                   vibrationEnabled: settings.vibrationEnabled,
@@ -577,8 +589,8 @@ export class ReminderService {
               reminderId: r.id,
               dateStr,
               title: alarmTitle,
-              body: payload.body,
-              timeLabel: formatAlarmTimeLabel12h(r.doseTime),
+              body: richBody,
+              timeLabel: timeLabel12h,
               soundEnabled: alarmSound,
               vibrationEnabled: settings.vibrationEnabled,
               snoozeMinutes: snoozeMins,

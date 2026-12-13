@@ -1,40 +1,81 @@
-# Design System: PillSync (Swadeshi Strip-Pack & Foil)
+# DESIGN.md — PillSync Design System & Governance
 
 <!-- impeccable:design-schema 1 -->
 
-## Visual World
+## 1. Locked Genre & Visual Point of View
 
-**Swadeshi Strip-Pack & Foil** — Daylight-first clinical clarity inspired by Indian pharmacy dispensing envelopes and medicine blister packs. Designed for patients and family caregivers in India managing prescriptions and daily doses across 7 languages (including Urdu RTL).
+- **Locked Genre:** **Data** (strictly one genre; never mix with Character, Atmosphere, Quiet, or Loud).
+- **Visual Point of View:** PillSync turns prescription adherence and pill supply into calm, clinical-grade gauges paired with plain-English guidance that tells the patient what the numbers mean at a glance.
 
-## Color Tokens
+---
 
-| Token | Value | Role |
+## 2. Color Tokens (1 Background, 1 Accent, Strict Semantic Colors Only)
+
+| Token | Hex | Role |
 |---|---|---|
-| `--ps-ground` | `#F7F6F2` | Porcelain paper canvas |
-| `--ps-surface` | `#FFFFFF` | Elevated sheet surface |
-| `--ps-surface-muted` | `#EFECE4` | Subtle divider/footer surface |
-| `--ps-border` | `#DFDDD4` | 1px hairline border |
-| `--ps-border-strong` | `#C9C5B9` | Hover/interactive border |
-| `--ps-teal` | `#0F4C5C` | Committed header, primary navigation & scan CTA |
-| `--ps-teal-hover` | `#0A3743` | Pressed/hover teal |
-| `--ps-teal-soft` | `#E6F2F3` | Active selection & translated instruction tint |
-| `--ps-ink` | `#142429` | Primary body & heading ink |
-| `--ps-ink-muted` | `#4B5D63` | Secondary labels & metadata |
-| `--ps-emerald` | `#15803D` | Taken / verified / DPDP consent |
-| `--ps-emerald-soft` | `#ECFDF5` | Taken pill & consent background |
-| `--ps-amber` | `#B45309` | Due dose / quality warning / offline queue |
-| `--ps-amber-soft` | `#FEF3C7` | Due & warning badge fill |
-| `--ps-crimson` | `#BE123C` | Destructive actions & error alerts |
-| `--ps-crimson-soft` | `#FFF1F2` | Error banner & isolated delete hover |
+| Background Canvas | `#F6F7F5` | Primary app canvas |
+| Surface (Cards / Sheets) | `#FFFFFF` | Cards & sheets with `1px solid #E3E7E4` hairline border (no heavy drop shadows) |
+| Primary Ink | `#111613` | Primary text, hero metrics, headings |
+| Muted Ink | `#5F6B64` | Secondary labels, timestamps, supporting text |
+| Primary Action Accent | `#0F766E` | Primary buttons, active OCR scan reticle, focus states only |
+| Semantic — On Track / Taken | `#16A34A` | On-track adherence, logged/taken state (soft tint `#E9F7EE`) |
+| Semantic — Due Soon / Refill Approaching | `#D97706` | Due soon, snoozed, refill approaching (soft tint `#FEF5E6`) |
+| Semantic — Missed / Overdue / Critical Low Stock | `#DC2626` | Missed, overdue, critical low stock, destructive errors (soft tint `#FDECEC`) |
 
-## Typography
+### Hard Bans
+- **Zero decorative emojis** anywhere in the UI.
+- **Zero unmotivated gradients** (no indigo/purple AI gradients or decorative gradient fills).
+- **Zero decorative color** — every colored element must encode adherence status, refill urgency, or the single primary action (`#0F766E`).
 
-- **Primary UI & Display:** Self-hosted `Public Sans` variable font (`100–900`) in `assets/fonts/public-sans-latin*.woff2`.
-- **Multilingual Indian Scripts:** Bundled `@fontsource/noto-sans-devanagari`, `@fontsource/noto-sans-bengali`, `@fontsource/noto-sans-tamil`, `@fontsource/noto-sans-telugu`, and `@fontsource/noto-nastaliq-urdu` (with full `dir="rtl"` support).
-- **Numerals:** `tabular-nums` on all dose times, counts, and PIN inputs.
+---
 
-## Layout & Component Grammar
+## 3. Single System Lock (Zero Exceptions)
 
-- **Mobile-First Shell:** `sm:max-w-md` (`448px`) centered frame on desktop over `#ECEAE2` mat, full `100dvh` on mobile PWA and Capacitor Android.
-- **Sheets over Cards:** `1px solid #DFDDD4` hairline-bordered sheets (`rounded-2xl`) with `divide-y divide-[#EFECE4]` row lists rather than nested drop-shadow cards.
-- **Safety Isolation:** Destructive actions (delete prescription, delete account, sign out) are separated by hairline dividers or generous spacing and use outline-until-hovered `#BE123C` styling.
+- **Font Family:** `Inter` (or `Plus Jakarta Sans` if already installed) across the entire app, with mandatory tabular numerals (`tabular-nums` / `FontFeature.tabularFigures()`) on every counter, timer, dosage, and percentage.
+- **Type Scale:**
+  - **Hero Metric:** `48px` / weight `700` / tracking `-0.03em`
+  - **Screen Title:** `24px` / weight `700` / tracking `-0.02em`
+  - **Section Header:** `17px` / weight `600`
+  - **Body & Plain-English Brief:** `15px` / weight `400` / line-height `1.45`
+  - **Metric Label:** `12px` / weight `600` / tracking `+0.04em` / `uppercase`
+- **Icon Set:** `Lucide` icons only, `1.75px` stroke width, uniform sizing (`20px` inline, `24px` navigation).
+- **Spacing Scale:** Strictly `4 / 8 / 16 / 24 / 32` px everywhere.
+- **Corner Radius:**
+  - `16px` for cards and containers
+  - `12px` for buttons and inputs
+  - `999px` for status pills and progress rings
+
+---
+
+## 4. Motion Physics
+
+- All transitions, progress rings, and rolling numbers must settle with spring physics: **`stiffness: 280`, `damping: 24`, `mass: 1`** (slight overshoot and settle).
+- Numbers must **roll smoothly** when doses are logged or inventory decrements.
+- **Hard ban** on linear slides, instant snaps, and elements popping in from nowhere.
+
+---
+
+## 5. Surface Specs (Strict Build Priority Order)
+
+1. **The Widget (2-Second Glance):**
+   - Displays exactly **1 hero number** (next dose countdown e.g. `14m` or today's adherence ring `3/4`) and **1 primary action** (`Mark Taken` button) that logs the dose and decrements pill inventory without opening the full app.
+2. **The Persistent Notification (Core Screen):**
+   - Specific, well-timed, human copy for battery-bypass persistent dose reminders and refill alerts. Ban generic reminders like *"Don't forget to take your meds!"*.
+   - *Persistent Dose Alert:* `"8:00 AM Metformin (500 mg) is waiting. Take with breakfast — 14 pills left in this bottle."` `[Mark Taken]` `[Snooze 15m]`
+   - *Predictive Refill Alert:* `"At 2 pills a day, Lisinopril hits zero Thursday morning (6 left). Queue your refill by Tuesday."`
+3. **The App & Signature Moment (Delete Test):**
+   - Every main screen pairs its **1 huge hero ring/gauge** (never tables or 3 equal stat cards) with a **Plain-English Adherence & Refill Brief** directly underneath that interprets the number in one human sentence (e.g., *"You've logged 94% on time this week, but your 9 PM dose slipped twice — shifting it 30 minutes later matches when you actually take it."*).
+   - On-device OCR scanning animates extracted dosage lines directly into a verified schedule ring.
+
+---
+
+## 6. Designed Edge States (Exact Human Copy)
+
+- **Empty State (No Prescriptions Yet):**
+  - `"No bottles on your shelf yet. Point your camera at a prescription label and we'll pull the schedule and count for you."` + single `#0F766E` `Scan Prescription` button.
+- **Error / Block State (Battery Optimization Blocking Persistent Alerts):**
+  - `"Your phone's battery saver will silence tonight's 9:00 PM reminder. You set persistent alerts so doses don't slip — allow background priority to keep them on."`
+- **Error State (Blurry OCR Scan):**
+  - `"The dosage line was too blurry to trust. Hold the bottle steady under light — we won't guess on milligrams."`
+- **Win State (100% Daily Adherence):**
+  - `"4 of 4 taken today. Every bottle count is synced — nothing left until 8:00 AM tomorrow."` *(Paired with the adherence ring completing with a spring settle and rolling counter tick.)*

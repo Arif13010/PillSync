@@ -164,7 +164,7 @@ export const MedicineFormSelect: React.FC<MedicineFormSelectProps> = ({
             className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 max-h-[82vh] flex flex-col overflow-hidden"
           >
             {/* Header */}
-            <div className="px-4 py-3.5 bg-gradient-to-r from-[#1E88E5] to-[#2E9E6B] text-white flex items-center justify-between shrink-0">
+            <div className="px-4 py-4 bg-[#FFFFFF] border-b border-[#E3E7E4] text-[#111613] flex items-center justify-between shrink-0">
               <div className="min-w-0">
                 <h4 className="text-sm font-extrabold tracking-tight">{labels.formLabel}</h4>
                 <p className="text-[11px] text-white/90">{labels.selectFormPlaceholder}</p>

@@ -38,7 +38,16 @@ import {
   X,
   Languages,
   ArrowLeft,
+  Check,
 } from 'lucide-react';
+import { AdherenceRing } from './ui/AdherenceRing';
+import { RefillRunwayGauge } from './ui/RefillRunwayGauge';
+import { GlanceWidget } from './GlanceWidget';
+import {
+  buildAdherenceBrief,
+  buildRefillBrief,
+  summarizeBottleSupply,
+} from '../utils/briefGenerator';
 import {
   UserAccount,
   PatientProfile,
@@ -1420,11 +1429,20 @@ export const RealPillSyncApp: React.FC = () => {
     const prevSnapshot = { ...reminder };
     const isAlreadyTaken = Boolean(reminder.takenDates?.[dateStr]);
     const targetStatus = isAlreadyTaken && !actualTime ? 'pending' : 'taken';
+    const med = medicines.find((m) => m.id === reminder.medicineId);
+    const doseUnits =
+      typeof med?.pillsPerDose === 'number' && med.pillsPerDose > 0 ? med.pillsPerDose : 1;
 
     await dbService.updateReminderStatus(currentUser.id, reminder.id, targetStatus, {
       dateStr,
       actualTime,
     });
+    if (reminder.medicineId) {
+      const delta = targetStatus === 'taken' ? (isAlreadyTaken ? 0 : -doseUnits) : doseUnits;
+      if (delta !== 0) {
+        await dbService.adjustMedicineSupply(currentUser.id, reminder.medicineId, delta);
+      }
+    }
     await loadUserData(currentUser.id);
 
     if (targetStatus === 'taken') {
@@ -1432,6 +1450,9 @@ export const RealPillSyncApp: React.FC = () => {
         `Marked ${reminder.medicineName} as taken${actualTime ? ` at ${actualTime}` : ''}`,
         async () => {
           await dbService.saveReminders([prevSnapshot]);
+          if (reminder.medicineId && !isAlreadyTaken) {
+            await dbService.adjustMedicineSupply(currentUser.id, reminder.medicineId, doseUnits);
+          }
           setUndoBanner(null);
           await loadUserData(currentUser.id);
         }
@@ -2328,38 +2349,52 @@ export const RealPillSyncApp: React.FC = () => {
         </div>
       )}
 
-      {/* ---------------- 6. HOME DASHBOARD (HEADSPACE / SPOTIFY CONSUMER POLISH) ---------------- */}
-      {currentScreen === 'home' && currentUser && (
-        <div className="flex-1 flex flex-col bg-[#F7F6F2] overflow-y-auto">
-          {/* Seamless Consumer Header */}
-          <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 bg-[#F7F6F2] shrink-0">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-full bg-[#0F4C5C] text-white font-extrabold text-sm flex items-center justify-center shrink-0">
-                  {currentUser.name[0]?.toUpperCase() || 'U'}
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[11px] font-semibold text-[#4B5D63] flex items-center gap-1.5">
-                    <span>{greeting}</span>
-                    {!isOnline && (
-                      <span className="px-1.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[10px] font-bold">
-                        Offline
-                      </span>
-                    )}
-                  </div>
-                  <h2 className="text-lg font-extrabold tracking-tight text-[#142429] truncate leading-tight">
-                    {currentUser.name}
-                  </h2>
-                </div>
+      {/* ---------------- 6. TODAY SCREEN (DESIGN.md: 1 HERO GAUGE + PLAIN-ENGLISH BRIEF) ---------------- */}
+      {currentScreen === 'home' && currentUser && (() => {
+        const totalToday = todayScheduledReminders.length;
+        const takenToday = todayScheduledReminders.filter(
+          (r) => getReminderStatusForDate(r, todayDateStr, reminderSettings) === 'taken'
+        ).length;
+        const nextDue =
+          todayScheduledReminders.find(
+            (r) => getReminderStatusForDate(r, todayDateStr, reminderSettings) === 'due_now'
+          ) ||
+          todayScheduledReminders.find((r) => {
+            const st = getReminderStatusForDate(r, todayDateStr, reminderSettings);
+            return st === 'upcoming' || st === 'snoozed';
+          }) ||
+          null;
+        const adherenceBrief = buildAdherenceBrief({
+          todayReminders: todayScheduledReminders,
+          todayDateStr,
+          settings: reminderSettings,
+          nextDue,
+        });
+        const allDoneToday = totalToday > 0 && takenToday === totalToday;
+        const showBatteryBlock =
+          capabilityStatus === 'denied' ||
+          (isNativeCapacitorApp() &&
+            nativeAlarmPerms &&
+            (!nativeAlarmPerms.exactAlarm || !nativeAlarmPerms.fullScreenIntent));
+
+        return (
+          <div className="flex-1 flex flex-col bg-[#F6F7F5] overflow-y-auto">
+            {/* Header */}
+            <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 bg-[#F6F7F5] shrink-0 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <span className="ps-metric-label text-[#5F6B64] block">
+                  {activeLanguage.nativeName}{!isOnline ? ' · OFFLINE' : ''}
+                </span>
+                <h1 className="ps-screen-title text-[#111613] truncate">Today</h1>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={() => setShowAssistantModal(true)}
-                  className="h-9 px-3.5 rounded-full bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] text-[#0F4C5C] transition-colors flex items-center gap-1.5 text-xs font-bold shadow-[0_2px_8px_rgba(15,76,92,0.06)]"
+                  className="h-10 px-3 rounded-[12px] bg-[#FFFFFF] border border-[#E3E7E4] text-[#0F766E] flex items-center gap-1.5 text-[13px] font-semibold"
                   title="Ask Health Assistant"
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Sparkles className="w-5 h-5" strokeWidth={1.75} />
                   <span>Ask AI</span>
                 </button>
 
@@ -2371,11 +2406,11 @@ export const RealPillSyncApp: React.FC = () => {
                       setShowPinModal(true);
                     }
                   }}
-                  className="w-9 h-9 rounded-full bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] text-[#4B5D63] hover:text-[#142429] flex items-center justify-center transition-colors shadow-[0_2px_8px_rgba(15,76,92,0.06)]"
+                  className="w-10 h-10 rounded-[12px] bg-[#FFFFFF] border border-[#E3E7E4] text-[#5F6B64] hover:text-[#111613] flex items-center justify-center"
                   title="PIN Lock"
                   aria-label="PIN Lock"
                 >
-                  <Lock className="w-4 h-4" />
+                  <Lock className="w-5 h-5" strokeWidth={1.75} />
                 </button>
 
                 <button
@@ -2383,740 +2418,334 @@ export const RealPillSyncApp: React.FC = () => {
                     setSettingsReturnScreen('home');
                     setCurrentScreen('settings');
                   }}
-                  className="w-9 h-9 rounded-full bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] text-[#4B5D63] hover:text-[#0F4C5C] flex items-center justify-center transition-colors shadow-[0_2px_8px_rgba(15,76,92,0.06)]"
+                  className="w-10 h-10 rounded-[12px] bg-[#FFFFFF] border border-[#E3E7E4] text-[#5F6B64] hover:text-[#0F766E] flex items-center justify-center"
                   title="Settings"
                   aria-label="Settings"
                 >
-                  <Settings className="w-4 h-4" />
+                  <Settings className="w-5 h-5" strokeWidth={1.75} />
                 </button>
               </div>
             </div>
 
-            {/* Horizontal Family Profile Chips (Spotify-style quick switcher) */}
-            <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pt-3 pb-1">
-              {profiles.map((prof) => {
-                const isSelected = selectedProfileId === prof.id;
-                return (
+            <div className="p-4 space-y-4 flex-1">
+              {/* Battery-Saver Block State (DESIGN.md exact copy) */}
+              {showBatteryBlock && (
+                <div className="p-4 bg-[#FEF5E6] border border-[#D97706]/30 rounded-[16px] space-y-2">
+                  <div className="flex items-center gap-2 text-[#D97706]">
+                    <BellOff className="w-5 h-5 shrink-0" strokeWidth={1.75} />
+                    <span className="ps-metric-label">BACKGROUND ALERTS PAUSED</span>
+                  </div>
+                  <p className="ps-body-brief text-[#111613]">
+                    Your phone&apos;s battery saver will silence tonight&apos;s 9:00 PM reminder. You set
+                    persistent alerts so doses don&apos;t slip — allow background priority to keep them on.
+                  </p>
                   <button
-                    key={prof.id}
                     type="button"
-                    onClick={() => setSelectedProfileId(prof.id)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors shrink-0 ${
-                      isSelected
-                        ? 'bg-[#0F4C5C] text-white'
-                        : 'bg-white border border-[#DFDDD4] text-[#4B5D63] hover:border-[#C9C5B9]'
-                    }`}
+                    onClick={handleRequestNotificationWithExplanation}
+                    className="h-10 px-4 bg-[#0F766E] text-white rounded-[12px] text-[14px] font-semibold"
                   >
-                    {prof.name} {prof.isDefault ? '(Me)' : ''}
+                    Allow Background Priority
                   </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingProfile(null);
-                  setShowAddProfileModal(true);
-                }}
-                className="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap bg-[#EFECE4] hover:bg-[#DFDDD4] text-[#142429] transition-colors shrink-0 flex items-center gap-1"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Family</span>
-              </button>
+                </div>
+              )}
+
+              {/* Empty State (No Prescriptions Yet — DESIGN.md exact copy) */}
+              {confirmedMeds.length === 0 ? (
+                <div className="bg-[#FFFFFF] border border-[#E3E7E4] rounded-[16px] p-6 text-center space-y-6">
+                  <div className="flex justify-center">
+                    <AdherenceRing taken={0} total={0} label="NO DOSES YET" />
+                  </div>
+                  <p className="ps-body-brief text-[#5F6B64] max-w-xs mx-auto">
+                    No bottles on your shelf yet. Point your camera at a prescription label and
+                    we&apos;ll pull the schedule and count for you.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCapturedBase64(null);
+                      setShowCaptureModal(true);
+                    }}
+                    className="w-full h-12 bg-[#0F766E] hover:bg-[#0D655E] text-white rounded-[12px] text-[15px] font-semibold inline-flex items-center justify-center gap-2"
+                  >
+                    <Camera className="w-5 h-5" strokeWidth={1.75} />
+                    <span>Scan Prescription</span>
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {/* 1 Hero Gauge + Plain-English Adherence Brief */}
+                  <section className="bg-[#FFFFFF] border border-[#E3E7E4] rounded-[16px] p-6 flex flex-col items-center text-center space-y-4">
+                    <AdherenceRing taken={takenToday} total={totalToday} />
+                    <p className="ps-body-brief text-[#111613] max-w-sm">
+                      {allDoneToday
+                        ? `${takenToday} of ${totalToday} taken today. Every bottle count is synced — nothing left until 8:00 AM tomorrow.`
+                        : adherenceBrief}
+                    </p>
+                  </section>
+
+                  {/* 100% Daily Win State OR Focused Next Dose Action Card */}
+                  {allDoneToday ? (
+                    <div className="p-4 bg-[#E9F7EE] border border-[#16A34A]/30 rounded-[16px] flex items-center gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-[#16A34A] shrink-0" strokeWidth={1.75} />
+                      <span className="ps-body-brief text-[#111613]">
+                        {takenToday} of {totalToday} taken today. Every bottle count is synced — nothing left until 8:00 AM tomorrow.
+                      </span>
+                    </div>
+                  ) : (
+                    nextDue && (() => {
+                      const nMed = medicines.find((m) => m.id === nextDue.medicineId);
+                      const supply = nMed ? summarizeBottleSupply(nMed) : null;
+                      return (
+                        <div className="bg-[#FFFFFF] border border-[#E3E7E4] rounded-[16px] p-4 space-y-4">
+                          <div className="flex items-center justify-between">
+                            <span className="ps-metric-label text-[#D97706] bg-[#FEF5E6] px-2.5 py-1 rounded-[999px]">
+                              DUE {nextDue.doseTime}
+                            </span>
+                            {supply && (
+                              <span className="text-[12px] font-semibold text-[#5F6B64] tabular-nums">
+                                {supply.remainingPills} pills left
+                              </span>
+                            )}
+                          </div>
+                          <div>
+                            <h2 className="ps-section-header text-[#111613]">
+                              {nextDue.medicineName}
+                            </h2>
+                            <p className="ps-body-brief text-[#5F6B64] mt-1">
+                              {nextDue.foodTiming && nextDue.foodTiming !== 'unspecified'
+                                ? `Take ${nextDue.foodTiming.replace(/_/g, ' ')}`
+                                : 'Scheduled dose'}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleMarkTaken(nextDue, todayDateStr)}
+                              className="flex-1 h-12 bg-[#0F766E] hover:bg-[#0D655E] text-white rounded-[12px] text-[15px] font-semibold inline-flex items-center justify-center gap-2"
+                            >
+                              <Check className="w-5 h-5" strokeWidth={1.75} />
+                              <span>Mark Taken</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleSkipOneDose(nextDue, todayDateStr)}
+                              className="h-12 px-4 bg-[#F6F7F5] border border-[#E3E7E4] text-[#5F6B64] hover:text-[#111613] rounded-[12px] text-[15px] font-semibold"
+                            >
+                              Skip
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()
+                  )}
+
+                  {/* Stage 2 Glanceable Widget Preview */}
+                  <GlanceWidget
+                    nextDue={nextDue}
+                    takenCount={takenToday}
+                    totalCount={totalToday}
+                    onMarkTaken={(r) => handleMarkTaken(r, todayDateStr)}
+                  />
+                </>
+              )}
+            </div>
+
+            <div className="px-4 py-3 bg-[#F6F7F5] border-t border-[#E3E7E4] shrink-0">
+              <div className="flex items-start gap-2 text-[12px] text-[#5F6B64]">
+                <Info className="w-5 h-5 text-[#5F6B64] shrink-0" strokeWidth={1.75} />
+                <span>{t('medicalDisclaimer')}</span>
+              </div>
             </div>
           </div>
+        );
+      })()}
 
-          <div className="px-4 pt-2 pb-5 space-y-4 flex-1">
-            {/* NEXT DUE DOSE HERO SHEET (when a pending dose exists today) */}
-            {(() => {
-              const nextDue =
-                todayScheduledReminders.find(
-                  (r) => getReminderStatusForDate(r, todayDateStr, reminderSettings) === 'due_now'
-                ) ||
-                todayScheduledReminders.find((r) => {
-                  const st = getReminderStatusForDate(r, todayDateStr, reminderSettings);
-                  return st === 'upcoming' || st === 'snoozed';
-                });
-              if (!nextDue) return null;
-              const nLang = resolveLanguageForPrescription(nextDue.prescriptionId, nextDue.profileId);
-              const nMed = medicines.find((m) => m.id === nextDue.medicineId);
-              const nSentence = nMed
-                ? translationService.getInstantMedicineSentence(nMed, nLang)
-                : buildFormAwareReminderAlertText(
-                    nextDue.medicineName,
-                    nextDue.medicineForm,
-                    nextDue.applicationArea,
-                    nLang
-                  );
-              const nTopical = isTopicalForm(nMed?.form || nextDue.medicineForm);
-              const nDisplayName =
-                nLang !== 'en'
-                  ? `${nextDue.medicineName} / ${getOfflineTransliteratedName(nextDue.medicineName, nLang)}`
-                  : nextDue.medicineName;
-              return (
-                <div className="bg-white border border-[#DFDDD4] rounded-3xl p-4 space-y-3 shadow-[0_8px_24px_-8px_rgba(15,76,92,0.12)]">
-                  <div className="flex items-center justify-between">
-                    <span className="px-2.5 py-1 rounded-full bg-[#FEF3C7] text-[#92400E] text-[11px] font-extrabold tracking-wide uppercase">
-                      Next Due Dose
-                    </span>
-                    <span className="text-sm font-extrabold text-[#0F4C5C] tabular-nums">
-                      {nextDue.doseTime}
-                    </span>
-                  </div>
-                  <div>
-                    <h3
-                      dir={nLang === 'ur' ? 'rtl' : 'ltr'}
-                      className="text-lg font-extrabold text-[#142429] leading-snug"
-                    >
-                      {nDisplayName}
-                    </h3>
-                    <div
-                      dir={nLang === 'ur' ? 'rtl' : 'ltr'}
-                      className="mt-2 px-3.5 py-2.5 rounded-2xl bg-[#E6F2F3] text-[#0F4C5C] text-sm font-semibold leading-snug"
-                    >
-                      {nSentence}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 pt-0.5">
-                    <button
-                      onClick={() => handleMarkTaken(nextDue, todayDateStr)}
-                      className="flex-1 h-11 bg-[#15803D] hover:bg-[#166534] text-white font-bold rounded-full text-sm transition-colors flex items-center justify-center gap-1.5"
-                    >
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>{nTopical ? 'Mark Applied' : 'Mark Taken'}</span>
-                    </button>
-                    <button
-                      onClick={() => handleSkipOneDose(nextDue, todayDateStr)}
-                      className="h-11 px-5 bg-[#F7F6F2] hover:bg-[#EFECE4] border border-[#DFDDD4] text-[#4B5D63] font-bold rounded-full text-xs transition-colors"
-                    >
-                      Skip
-                    </button>
-                  </div>
-                </div>
-              );
-            })()}
+      {/* ---------------- 7. REFILL RUNWAY & PRESCRIPTIONS SCREEN ---------------- */}
+      {currentScreen === 'prescriptions' && currentUser && (() => {
+        const bottleSummaries = confirmedMeds
+          .map((m) => summarizeBottleSupply(m))
+          .sort((a, b) => a.daysRemaining - b.daysRemaining);
+        const lowestSupply = bottleSummaries[0] || null;
 
-            {/* HEADSPACE-STYLE HERO STUDIO CARD: DECODE PRESCRIPTION */}
-            <div
-              className="rounded-3xl p-5 text-white relative overflow-hidden shadow-[0_18px_36px_-14px_rgba(15,76,92,0.45)]"
-              style={{
-                background: 'radial-gradient(120% 100% at 92% 10%, #1F7A8C 0%, #0F4C5C 58%, #093540 100%)',
-              }}
-            >
-              <div className="flex items-start justify-between gap-3 relative z-10">
-                <div className="space-y-1.5 max-w-[230px]">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-bold text-[#D9EEF2]">
-                    <Languages className="w-3 h-3" />
-                    <span>7 Indian Languages</span>
-                  </span>
-                  <h3 className="text-xl font-extrabold tracking-tight leading-snug">
-                    Decode Any Prescription
-                  </h3>
-                  <p className="text-xs text-[#CBE4EA] leading-relaxed">
-                    Turn handwritten doctor notes into clear meal-time doses in {activeLanguage.nativeName}.
-                  </p>
-                </div>
-
-                {/* Custom Blister & Rx SVG Illustration */}
-                <svg width="68" height="68" viewBox="0 0 68 68" fill="none" className="shrink-0 opacity-95" aria-hidden="true">
-                  <rect x="6" y="8" width="44" height="52" rx="10" fill="white" fillOpacity="0.14" stroke="white" strokeOpacity="0.3" strokeWidth="1.5" />
-                  <path d="M15 22H36M15 30H41M15 38H31" stroke="white" strokeOpacity="0.8" strokeWidth="2.5" strokeLinecap="round" />
-                  <circle cx="48" cy="46" r="14" fill="#15803D" stroke="#F7F6F2" strokeWidth="2.5" />
-                  <path d="M42.5 46L46 49.5L53.5 42" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+        return (
+          <div className="flex-1 flex flex-col bg-[#F6F7F5] overflow-y-auto">
+            <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 bg-[#F6F7F5] flex items-center justify-between gap-2 shrink-0">
+              <div>
+                <span className="ps-metric-label text-[#5F6B64] block">SUPPLY &amp; BOTTLES</span>
+                <h1 className="ps-screen-title text-[#111613]">Refill Runway</h1>
               </div>
-
-              <div className="mt-4 flex items-center gap-2.5 relative z-10">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={() => {
                     setCapturedBase64(null);
                     setShowCaptureModal(true);
                   }}
-                  className="flex-1 h-11 bg-white hover:bg-[#F7F6F2] text-[#0F4C5C] font-extrabold rounded-full text-xs flex items-center justify-center gap-2 transition-colors shadow-sm"
+                  className="h-10 px-4 bg-[#0F766E] hover:bg-[#0D655E] text-white rounded-[12px] flex items-center gap-1.5 text-[14px] font-semibold"
                 >
-                  <Camera className="w-4 h-4" />
-                  <span>{t('scanPrescriptionBtn')}</span>
+                  <Plus className="w-5 h-5" strokeWidth={1.75} />
+                  <span>Scan</span>
                 </button>
                 <button
-                  onClick={() => setShowManualEntryModal(true)}
-                  className="h-11 px-4 bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold rounded-full text-xs flex items-center justify-center gap-1.5 transition-colors"
+                  onClick={() => {
+                    setSettingsReturnScreen('prescriptions');
+                    setCurrentScreen('settings');
+                  }}
+                  className="w-10 h-10 rounded-[12px] bg-[#FFFFFF] border border-[#E3E7E4] text-[#5F6B64] hover:text-[#0F766E] flex items-center justify-center"
+                  title="Settings"
+                  aria-label="Settings"
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>Manual</span>
+                  <Settings className="w-5 h-5" strokeWidth={1.75} />
                 </button>
               </div>
             </div>
 
-            {/* QUEUED SCANS CLOCK BADGE CARD */}
-            {queuedScans.length > 0 && (
-              <div className="p-3.5 bg-[#FEF3C7] border border-[#FCD34D] rounded-2xl flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Clock className="w-5 h-5 text-[#B45309] shrink-0" />
-                  <div className="min-w-0">
-                    <span className="text-xs font-bold text-[#78350F] block">
-                      {queuedScans.length} Prescription{queuedScans.length > 1 ? 's' : ''} Waiting to be read
-                    </span>
-                    <span className="text-[11px] text-[#92400E] block truncate">
-                      Captured offline · Will auto-read when internet reconnects
-                    </span>
+            <div className="p-4 space-y-4 flex-1">
+              {bottleSummaries.length === 0 && prescriptions.length === 0 ? (
+                <div className="bg-[#FFFFFF] border border-[#E3E7E4] rounded-[16px] p-6 text-center space-y-6">
+                  <div className="flex justify-center">
+                    <RefillRunwayGauge daysRemaining={0} totalDays={30} size={140} strokeWidth={12} hero />
                   </div>
-                </div>
-
-                {isOnline && (
+                  <p className="ps-body-brief text-[#5F6B64] max-w-xs mx-auto">
+                    No bottles on your shelf yet. Point your camera at a prescription label and
+                    we&apos;ll pull the schedule and count for you.
+                  </p>
                   <button
-                    onClick={syncQueuedScans}
-                    className="px-3 py-1.5 bg-[#B45309] hover:bg-[#92400E] text-white rounded-full text-xs font-bold flex items-center gap-1 shrink-0"
+                    type="button"
+                    onClick={() => setShowCaptureModal(true)}
+                    className="w-full h-12 bg-[#0F766E] hover:bg-[#0D655E] text-white rounded-[12px] text-[15px] font-semibold inline-flex items-center justify-center gap-2"
                   >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Read</span>
+                    <Camera className="w-5 h-5" strokeWidth={1.75} />
+                    <span>Scan Prescription</span>
                   </button>
-                )}
-              </div>
-            )}
-
-            {/* EXPIRED COURSE / DOCTOR REVISIT ALERT CARD */}
-            {completedCourseAlerts.length > 0 && (
-              <div className="p-4 bg-[#FEF3C7] border border-[#F59E0B] rounded-2xl space-y-2 text-[#78350F]">
-                <div className="flex items-center gap-2 font-bold text-xs text-[#92400E]">
-                  <AlertCircle className="w-4 h-4 text-[#B45309]" />
-                  <span>Course Complete · Doctor Advisory</span>
                 </div>
-                {completedCourseAlerts.map((alertItem) => (
-                  <div key={alertItem.medicine.id} className="space-y-1">
-                    <div className="text-sm font-bold text-[#142429]">{alertItem.medicine.name}</div>
-                    <p className="text-xs leading-relaxed">{alertItem.message}</p>
-                    <button
-                      type="button"
-                      onClick={() => setExtendingMedicine(alertItem.medicine)}
-                      className="text-xs font-bold text-[#0F4C5C] hover:underline"
-                    >
-                      Doctor extended my course &rarr;
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
+              ) : (
+                <>
+                  {/* Hero Supply Gauge + Plain-English Refill Brief */}
+                  {lowestSupply && (
+                    <section className="bg-[#FFFFFF] border border-[#E3E7E4] rounded-[16px] p-6 flex flex-col items-center text-center space-y-4">
+                      <RefillRunwayGauge
+                        daysRemaining={lowestSupply.daysRemaining}
+                        totalDays={Math.max(14, Math.ceil(lowestSupply.totalPills / lowestSupply.pillsPerDay))}
+                        size={172}
+                        strokeWidth={14}
+                        hero
+                      />
+                      <p className="ps-body-brief text-[#111613] max-w-sm">
+                        {buildRefillBrief(lowestSupply)}
+                      </p>
+                    </section>
+                  )}
 
-            {/* GUIDED CARE JOURNEY FOR NEW USERS (NO DEAD EMPTY BOX) */}
-            {confirmedMeds.length === 0 ? (
-              <div className="space-y-4">
-                <div className="bg-white border border-[#DFDDD4] rounded-3xl overflow-hidden">
-                  <div className="px-4 py-3.5 border-b border-[#EFECE4] flex items-center justify-between">
-                    <h3 className="text-sm font-extrabold text-[#142429]">Start your care routine</h3>
-                    <span className="text-[11px] font-bold text-[#0F4C5C] bg-[#E6F2F3] px-2.5 py-0.5 rounded-full">
-                      3 quick steps
-                    </span>
-                  </div>
-                  <div className="divide-y divide-[#EFECE4]">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCapturedBase64(null);
-                        setShowCaptureModal(true);
-                      }}
-                      className="w-full px-4 py-3.5 flex items-center gap-3.5 text-left hover:bg-[#F7F6F2] transition-colors"
-                    >
-                      <div className="w-10 h-10 rounded-2xl bg-[#E6F2F3] text-[#0F4C5C] flex items-center justify-center shrink-0">
-                        <Camera className="w-5 h-5" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-bold text-[#142429]">1. Snap or upload prescription</div>
-                        <div className="text-xs text-[#4B5D63] mt-0.5">Supports handwritten notes, HEIC &amp; PDFs</div>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-[#76858A] shrink-0" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowManualEntryModal(true)}
-                      className="w-full px-4 py-3.5 flex items-center gap-3.5 text-left hover:bg-[#F7F6F2] transition-colors"
-                    >
-                      <div className="w-10 h-10 rounded-2xl bg-[#ECFDF5] text-[#15803D] flex items-center justify-center shrink-0">
-                        <Pill className="w-5 h-5" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-bold text-[#142429]">2. Or add a daily medicine directly</div>
-                        <div className="text-xs text-[#4B5D63] mt-0.5">Type medicine name, dose &amp; meal timing</div>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-[#76858A] shrink-0" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setCurrentScreen('settings')}
-                      className="w-full px-4 py-3.5 flex items-center gap-3.5 text-left hover:bg-[#F7F6F2] transition-colors"
-                    >
-                      <div className="w-10 h-10 rounded-2xl bg-[#FEF3C7] text-[#B45309] flex items-center justify-center shrink-0">
-                        <AlarmClock className="w-5 h-5" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-bold text-[#142429]">3. Customize your meal anchors</div>
-                        <div className="text-xs text-[#4B5D63] mt-0.5">Alarms sync to your breakfast, lunch &amp; dinner</div>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-[#76858A] shrink-0" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Live 7-Language Quick Switcher Card */}
-                <div className="bg-white border border-[#DFDDD4] rounded-3xl p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Globe className="w-4 h-4 text-[#0F4C5C]" />
-                      <h4 className="text-sm font-extrabold text-[#142429]">Instant Language Mode</h4>
-                    </div>
-                    <span className="text-xs font-bold text-[#0F4C5C]">{activeLanguage.nativeName}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
-                    {SUPPORTED_LANGUAGES.map((lang) => (
-                      <button
-                        key={lang.code}
-                        type="button"
-                        onClick={async () => {
-                          setActiveLanguage(lang);
-                          if (currentUser) {
-                            const updatedUser = { ...currentUser, preferredLanguage: lang.code };
-                            setCurrentUser(updatedUser);
-                            await dbService.saveUser(updatedUser);
-                          }
-                        }}
-                        style={{ fontFamily: lang.fontFamily }}
-                        className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors shrink-0 ${
-                          activeLanguage.code === lang.code
-                            ? 'bg-[#0F4C5C] text-white'
-                            : 'bg-[#F7F6F2] border border-[#DFDDD4] text-[#142429] hover:border-[#C9C5B9]'
-                        }`}
-                      >
-                        {lang.nativeName}
-                      </button>
-                    ))}
-                  </div>
-                  <div
-                    dir={activeLanguage.isRtl ? 'rtl' : 'ltr'}
-                    style={{ fontFamily: activeLanguage.fontFamily }}
-                    className="px-3.5 py-2.5 rounded-2xl bg-[#E6F2F3] text-[#0F4C5C] text-xs font-semibold"
-                  >
-                    {activeLanguage.code === 'hi'
-                      ? 'उदाहरण: नाश्ते के बाद 1 गोली लें · 5 दिन तक'
-                      : activeLanguage.code === 'ur'
-                      ? 'مثال: ناشتے کے بعد 1 گولی لیں · 5 دن تک'
-                      : activeLanguage.code === 'te'
-                      ? 'ఉదాహరణ: అల్పాహారం తర్వాత 1 మాత్ర వేసుకోండి · 5 రోజులు'
-                      : activeLanguage.code === 'bn'
-                      ? 'উদাহরণ: সকালের নাস্তার পর ১টি ট্যাবলেট নিন · ৫ দিন'
-                      : activeLanguage.code === 'mr'
-                      ? 'उदाहरण: नाश्त्यानंतर १ गोळी घ्या · ५ दिवस'
-                      : activeLanguage.code === 'ta'
-                      ? 'உதாரணம்: காலை உணவுக்குப் பின் 1 மாத்திரை · 5 நாட்கள்'
-                      : 'Example: Take 1 tablet after breakfast · for 5 days'}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              /* DYNAMIC POPULATED SHEETS (ONLY SHOWN AFTER A REAL CONFIRMED PRESCRIPTION) */
-              <div className="space-y-4">
-                {/* 1. Today's Blister Strip */}
-                <div className="bg-white border border-[#DFDDD4] rounded-2xl overflow-hidden">
-                  <div className="px-4 py-3 border-b border-[#EFECE4] flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-[#0F4C5C]" />
-                      <h4 className="text-sm font-extrabold text-[#142429]">{t('todaysMedicinesTitle')}</h4>
-                    </div>
-                    <span className="text-xs font-bold px-2.5 py-0.5 bg-[#E6F2F3] text-[#0F4C5C] rounded-full tabular-nums">
-                      {
-                        todayScheduledReminders.filter(
-                          (r) =>
-                            getReminderStatusForDate(r, todayDateStr, reminderSettings) === 'taken'
-                        ).length
-                      }{' '}
-                      / {todayScheduledReminders.length} taken
-                    </span>
-                  </div>
-
-                  <div className="divide-y divide-[#EFECE4]">
-                    {todayScheduledReminders.slice(0, 5).map((r) => {
-                      const rLang = resolveLanguageForPrescription(r.prescriptionId, r.profileId);
-                      const med = medicines.find((m) => m.id === r.medicineId);
-                      const statusToday = getReminderStatusForDate(
-                        r,
-                        todayDateStr,
-                        reminderSettings
-                      );
-                      const displayMedName =
-                        rLang !== 'en'
-                          ? `${r.medicineName} / ${getOfflineTransliteratedName(r.medicineName, rLang)}`
-                          : r.medicineName;
-                      const sentence = med
-                        ? translationService.getInstantMedicineSentence(med, rLang)
-                        : buildFormAwareReminderAlertText(
-                            r.medicineName,
-                            r.medicineForm,
-                            r.applicationArea,
-                            rLang
-                          );
-                      const topicalReminder = isTopicalForm(med?.form || r.medicineForm);
-                      return (
-                        <div
-                          key={r.id}
-                          className="px-4 py-3 flex items-center justify-between gap-3 min-h-[58px]"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div
-                              dir={rLang === 'ur' ? 'rtl' : 'ltr'}
-                              className={`text-sm font-bold truncate ${
-                                statusToday === 'taken' || statusToday === 'skipped'
-                                  ? 'line-through text-[#76858A]'
-                                  : 'text-[#142429]'
-                              }`}
-                            >
-                              {displayMedName}
+                  {/* Bottle Supply Gauges */}
+                  {bottleSummaries.length > 0 && (
+                    <div className="space-y-2">
+                      <h2 className="ps-metric-label text-[#5F6B64] px-1">ACTIVE BOTTLES</h2>
+                      {bottleSummaries.map((item) => {
+                        const badgeCls =
+                          item.urgency === 'on_track'
+                            ? 'bg-[#E9F7EE] text-[#16A34A]'
+                            : item.urgency === 'approaching'
+                            ? 'bg-[#FEF5E6] text-[#D97706]'
+                            : 'bg-[#FDECEC] text-[#DC2626]';
+                        return (
+                          <div
+                            key={item.medicine.id}
+                            className="bg-[#FFFFFF] border border-[#E3E7E4] rounded-[16px] p-4 flex items-center justify-between gap-4"
+                          >
+                            <div className="flex items-center gap-4 min-w-0">
+                              <RefillRunwayGauge
+                                daysRemaining={item.daysRemaining}
+                                totalDays={Math.max(14, Math.ceil(item.totalPills / item.pillsPerDay))}
+                              />
+                              <div className="min-w-0">
+                                <div className="ps-section-header text-[#111613] truncate">
+                                  {item.medicine.name}
+                                </div>
+                                <div className="text-[13px] text-[#5F6B64] tabular-nums mt-0.5">
+                                  {item.remainingPills} of {item.totalPills} pills left
+                                </div>
+                                <span className={`inline-block mt-1 px-2 py-0.5 rounded-[999px] text-[12px] font-semibold ${badgeCls}`}>
+                                  {item.urgency === 'on_track'
+                                    ? 'On track'
+                                    : item.urgency === 'approaching'
+                                    ? 'Refill approaching'
+                                    : 'Refill critical'}
+                                </span>
+                              </div>
                             </div>
-                            <div className="text-xs text-[#4B5D63] truncate mt-0.5 tabular-nums">
-                              <span className="font-semibold text-[#0F4C5C]">{r.doseTime}</span> · {sentence}
-                            </div>
-                          </div>
 
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {statusToday !== 'taken' && statusToday !== 'skipped' && (
-                              <button
-                                onClick={() => handleSkipOneDose(r, todayDateStr)}
-                                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#4B5D63] hover:bg-[#EFECE4]"
-                              >
-                                Skip
-                              </button>
-                            )}
                             <button
-                              onClick={() => handleMarkTaken(r, todayDateStr)}
-                              className={`min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
-                                statusToday === 'taken'
-                                  ? 'bg-[#ECFDF5] border border-[#A7F3D0] text-[#15803D]'
-                                  : 'bg-[#15803D] text-white hover:bg-[#166534]'
-                              }`}
+                              type="button"
+                              onClick={async () => {
+                                await dbService.adjustMedicineSupply(
+                                  currentUser.id,
+                                  item.medicine.id,
+                                  item.totalPills
+                                );
+                                await loadUserData(currentUser.id);
+                              }}
+                              className="h-10 px-3 bg-[#F6F7F5] border border-[#E3E7E4] hover:border-[#0F766E] text-[#0F766E] rounded-[12px] text-[13px] font-semibold shrink-0"
                             >
-                              {statusToday === 'taken'
-                                ? topicalReminder
-                                  ? 'Applied ✓'
-                                  : 'Taken ✓'
-                                : topicalReminder
-                                ? 'Apply'
-                                : 'Take'}
+                              Refill
                             </button>
                           </div>
-                        </div>
-                      );
-                    })}
-
-                    {todayScheduledReminders.length === 0 && (
-                      <div className="text-xs text-[#4B5D63] text-center py-4 px-4">
-                        No scheduled doses remaining for today.
-                      </div>
-                    )}
-                  </div>
-
-                  <button
-                    onClick={() => setCurrentScreen('reminders')}
-                    className="w-full py-2.5 px-4 bg-[#F7F6F2] border-t border-[#EFECE4] text-xs text-[#0F4C5C] font-bold flex items-center justify-center gap-1 hover:bg-[#EFECE4] transition-colors"
-                  >
-                    <span>View all reminders &amp; meal times</span>
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-
-                {/* 2. Active Courses Sheet */}
-                <div className="bg-white border border-[#DFDDD4] rounded-2xl overflow-hidden">
-                  <div className="px-4 py-3 border-b border-[#EFECE4] flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-[#B45309]" />
-                      <h4 className="text-sm font-extrabold text-[#142429]">{t('activeCoursesTitle')}</h4>
+                        );
+                      })}
                     </div>
-                    <span className="text-xs font-bold px-2.5 py-0.5 bg-[#FEF3C7] text-[#92400E] rounded-full tabular-nums">
-                      {confirmedMeds.length} Active
-                    </span>
-                  </div>
+                  )}
 
-                  <div className="divide-y divide-[#EFECE4]">
-                    {confirmedMeds.map((med) => {
-                      const mLang = resolveLanguageForPrescription(med.prescriptionId, med.profileId);
-                      const localizedLine = translationService.getInstantMedicineSentence(med, mLang);
-                      return (
-                        <div key={med.id} className="px-4 py-3">
-                          <div className="flex justify-between items-center text-sm font-bold text-[#142429]">
-                            <span className="truncate pr-2">
-                              {mLang !== 'en'
-                                ? `${med.name} / ${getOfflineTransliteratedName(med.name, mLang)}`
-                                : med.name}
-                            </span>
-                            <span className="text-xs font-semibold text-[#4B5D63] shrink-0 tabular-nums">
-                              {med.durationDays ? `${med.durationDays} Days` : 'Ongoing'}
-                            </span>
-                          </div>
+                  {/* Saved Prescriptions List */}
+                  {prescriptions.length > 0 && (
+                    <div className="space-y-2">
+                      <h2 className="ps-metric-label text-[#5F6B64] px-1">SAVED PRESCRIPTIONS</h2>
+                      {prescriptions.map((rx) => {
+                        const rxMeds = medicines.filter((m) => m.prescriptionId === rx.id);
+                        return (
                           <div
-                            dir={mLang === 'ur' ? 'rtl' : 'ltr'}
-                            className="text-xs text-[#4B5D63] mt-1 leading-relaxed"
+                            key={rx.id}
+                            onClick={() => {
+                              setViewingRx(rx);
+                              setCurrentScreen('view-prescription');
+                            }}
+                            className="p-4 bg-[#FFFFFF] border border-[#E3E7E4] hover:border-[#0F766E] rounded-[16px] flex items-center gap-4 cursor-pointer"
                           >
-                            {localizedLine}
+                            <div className="w-12 h-12 rounded-[12px] bg-[#F6F7F5] border border-[#E3E7E4] text-[#0F766E] flex items-center justify-center shrink-0">
+                              <FileText className="w-5 h-5" strokeWidth={1.75} />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="ps-section-header text-[#111613] truncate">
+                                {rx.doctorName || 'Doctor Prescription'}
+                              </div>
+                              <div className="text-[13px] text-[#5F6B64] tabular-nums">
+                                {rx.prescriptionDate} · {rxMeds.length} {rxMeds.length === 1 ? 'bottle' : 'bottles'}
+                              </div>
+                            </div>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setShowDeleteRxId(rx.id);
+                              }}
+                              className="p-2 text-[#5F6B64] hover:text-[#DC2626] rounded-[12px]"
+                              title="Delete Prescription"
+                              aria-label="Delete Prescription"
+                            >
+                              <Trash2 className="w-5 h-5" strokeWidth={1.75} />
+                            </button>
                           </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* 3. Prescription & 7-Language Translation Card */}
-                {activePrescriptions.length > 0 && (
-                  <button
-                    onClick={() => {
-                      setViewingRx(activePrescriptions[0]);
-                      setCurrentScreen('view-prescription');
-                    }}
-                    className="w-full text-left p-4 bg-[#E6F2F3] hover:bg-[#D7EBED] border border-[#B5D6DA] rounded-2xl transition-colors flex items-center justify-between group cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-[#0F4C5C] text-white flex items-center justify-center shrink-0">
-                        <Languages className="w-5 h-5" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-sm font-extrabold text-[#142429] flex items-center gap-2">
-                          <span>View in 7 Indian Languages</span>
-                          <span className="text-[10px] bg-[#15803D] text-white px-2 py-0.5 rounded font-bold uppercase">
-                            Instant
-                          </span>
-                        </div>
-                        <div className="text-xs text-[#4B5D63] mt-0.5 truncate">
-                          {activePrescriptions[0].doctorName ? `Dr. ${activePrescriptions[0].doctorName} · ` : ''}
-                          Hindi, Urdu, Telugu, Bengali, Marathi, Tamil
-                        </div>
-                      </div>
+                        );
+                      })}
                     </div>
-                    <ChevronRight className="w-5 h-5 text-[#0F4C5C] shrink-0" />
-                  </button>
-                )}
+                  )}
+                </>
+              )}
+            </div>
 
-                {/* 4. Doctor Visit Card (Only if real prescription with doctor exists) */}
-                {activePrescriptions[0]?.doctorName && (
-                  <div
-                    onClick={() => {
-                      setViewingRx(activePrescriptions[0]);
-                      setCurrentScreen('view-prescription');
-                    }}
-                    className="p-3.5 bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] rounded-2xl flex items-center justify-between cursor-pointer transition-colors"
-                  >
-                    <div>
-                      <div className="text-[11px] font-semibold text-[#4B5D63]">Prescribing Doctor</div>
-                      <div className="text-sm font-bold text-[#142429]">
-                        {activePrescriptions[0].doctorName}
-                      </div>
-                      {activePrescriptions[0].clinic && (
-                        <div className="text-xs text-[#4B5D63]">
-                          {activePrescriptions[0].clinic}
-                        </div>
-                      )}
-                    </div>
-                    <div className="text-xs font-bold text-[#0F4C5C] bg-[#E6F2F3] px-2.5 py-1 rounded-lg tabular-nums">
-                      {activePrescriptions[0].prescriptionDate}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* PERMANENT STATUTORY MEDICAL DISCLAIMER FOOTER */}
-          <div className="px-4 py-3 bg-[#EFECE4] border-t border-[#DFDDD4] shrink-0">
-            <div className="flex items-start gap-2 text-[11px] text-[#4B5D63] leading-snug">
-              <Info className="w-3.5 h-3.5 text-[#0F4C5C] shrink-0 mt-0.5" />
-              <span>{t('medicalDisclaimer')}</span>
+            <div className="px-4 py-3 bg-[#F6F7F5] border-t border-[#E3E7E4] shrink-0 text-[12px] text-[#5F6B64] text-center">
+              {t('medicalDisclaimer')}
             </div>
           </div>
-        </div>
-      )}
-
-      {/* ---------------- 7. PRESCRIPTIONS VAULT TAB ---------------- */}
-      {currentScreen === 'prescriptions' && currentUser && (
-        <div className="flex-1 flex flex-col bg-[#F7F6F2] overflow-y-auto">
-          <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 bg-[#F7F6F2] flex items-center justify-between gap-2 shrink-0">
-            <div>
-              <h2 className="text-2xl font-extrabold tracking-tight text-[#142429]">Medicines</h2>
-              <p className="text-xs text-[#4B5D63] font-medium mt-0.5 flex items-center gap-1.5">
-                <Shield className="w-3.5 h-3.5 text-[#15803D]" />
-                <span>
-                  {prescriptions.length} {prescriptions.length === 1 ? 'prescription' : 'prescriptions'} · encrypted locally
-                </span>
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                onClick={() => setShowManualEntryModal(true)}
-                className="px-3.5 h-9 bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] text-[#142429] rounded-full text-xs font-bold transition-colors"
-              >
-                + Manual
-              </button>
-              <button
-                onClick={() => {
-                  setCapturedBase64(null);
-                  setShowCaptureModal(true);
-                }}
-                className="px-3.5 h-9 bg-[#0F4C5C] hover:bg-[#0A3743] text-white rounded-full flex items-center gap-1 text-xs font-extrabold transition-colors"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Scan</span>
-              </button>
-              <button
-                onClick={() => {
-                  setSettingsReturnScreen('prescriptions');
-                  setCurrentScreen('settings');
-                }}
-                className="w-9 h-9 rounded-full bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] text-[#4B5D63] hover:text-[#0F4C5C] flex items-center justify-center transition-colors"
-                title="Settings"
-                aria-label="Settings"
-              >
-                <Settings className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          <div className="px-4 pt-1 pb-5 flex-1">
-            {prescriptions.length === 0 ? (
-              <div className="space-y-4">
-                <div className="p-5 bg-white border border-[#DFDDD4] rounded-3xl space-y-4 shadow-[0_8px_24px_-8px_rgba(15,76,92,0.08)]">
-                  <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-[#E6F2F3] text-[#0F4C5C] flex items-center justify-center shrink-0">
-                      <FileText className="w-7 h-7" />
-                    </div>
-                    <div>
-                      <h3 className="text-base font-extrabold text-[#142429]">Your Prescription Vault</h3>
-                      <p className="text-xs text-[#4B5D63] mt-0.5 leading-relaxed">
-                        Every scan is stored encrypted on your device and translated into 7 Indian languages.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <button
-                      onClick={() => setShowCaptureModal(true)}
-                      className="flex-1 h-11 bg-[#0F4C5C] hover:bg-[#0A3743] text-white rounded-full text-xs font-extrabold flex items-center justify-center gap-2 transition-colors"
-                    >
-                      <Camera className="w-4 h-4" />
-                      <span>Scan First Prescription</span>
-                    </button>
-                    <button
-                      onClick={() => setShowManualEntryModal(true)}
-                      className="h-11 px-4 bg-[#F7F6F2] hover:bg-[#EFECE4] border border-[#DFDDD4] text-[#142429] rounded-full text-xs font-bold transition-colors"
-                    >
-                      Type Manually
-                    </button>
-                  </div>
-                </div>
-
-                {/* Supported Formats Bento Grid */}
-                <div>
-                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#4B5D63] mb-2.5 px-1">
-                    Supported Formats
-                  </h4>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setShowCaptureModal(true)}
-                      className="p-3.5 bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] rounded-2xl text-left transition-colors space-y-1.5"
-                    >
-                      <div className="w-8 h-8 rounded-xl bg-[#E6F2F3] text-[#0F4C5C] flex items-center justify-center">
-                        <Camera className="w-4 h-4" />
-                      </div>
-                      <div className="text-xs font-extrabold text-[#142429]">Handwritten Rx</div>
-                      <div className="text-[11px] text-[#4B5D63] leading-snug">Camera or gallery photo with blur check</div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowCaptureModal(true)}
-                      className="p-3.5 bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] rounded-2xl text-left transition-colors space-y-1.5"
-                    >
-                      <div className="w-8 h-8 rounded-xl bg-[#ECFDF5] text-[#15803D] flex items-center justify-center">
-                        <FileText className="w-4 h-4" />
-                      </div>
-                      <div className="text-xs font-extrabold text-[#142429]">PDF &amp; HEIC</div>
-                      <div className="text-[11px] text-[#4B5D63] leading-snug">Clinic discharge summaries &amp; iPhone photos</div>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {prescriptions.map((rx) => {
-                  const rxMeds = medicines.filter((m) => m.prescriptionId === rx.id);
-                  return (
-                    <div
-                      key={rx.id}
-                      onClick={() => {
-                        setViewingRx(rx);
-                        setCurrentScreen('view-prescription');
-                      }}
-                      className="p-3.5 bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] rounded-2xl flex items-center gap-3 cursor-pointer transition-colors group"
-                    >
-                      {rx.imageBase64 ? (
-                        <img
-                          src={rx.imageBase64}
-                          alt="Prescription"
-                          className="w-16 h-16 rounded-xl object-cover border border-[#DFDDD4] shrink-0"
-                        />
-                      ) : (
-                        <div className="w-16 h-16 rounded-xl bg-[#E6F2F3] border border-[#C6E0E3] text-[#0F4C5C] flex items-center justify-center shrink-0">
-                          <Pill className="w-7 h-7" />
-                        </div>
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <h4 className="text-sm font-extrabold text-[#142429] truncate">
-                            {rx.doctorName || 'Doctor Prescription'}
-                          </h4>
-                          <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase shrink-0 ${
-                              rx.status === 'confirmed'
-                                ? 'bg-[#ECFDF5] text-[#15803D]'
-                                : rx.status === 'waiting_to_read'
-                                ? 'bg-[#FEF3C7] text-[#B45309] flex items-center gap-1'
-                                : 'bg-[#E6F2F3] text-[#0F4C5C]'
-                            }`}
-                          >
-                            {rx.status === 'waiting_to_read' ? '⏱ Queued' : rx.status}
-                          </span>
-                        </div>
-                        <div className="text-xs text-[#4B5D63] mt-0.5 tabular-nums">
-                          {rx.prescriptionDate} · {rxMeds.length} {rxMeds.length === 1 ? 'medicine' : 'medicines'}
-                        </div>
-                        {rx.clinic && (
-                          <div className="text-xs text-[#76858A] truncate">{rx.clinic}</div>
-                        )}
-                        <div className="mt-1.5 flex items-center gap-1.5 text-xs text-[#0F4C5C] font-bold">
-                          <Languages className="w-3.5 h-3.5" />
-                          <span>View in 7 Languages</span>
-                          <ChevronRight className="w-3.5 h-3.5 ml-auto text-[#76858A] group-hover:text-[#0F4C5C]" />
-                        </div>
-                      </div>
-
-                      <div className="pl-2 border-l border-[#EFECE4] shrink-0">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setShowDeleteRxId(rx.id);
-                          }}
-                          className="p-2.5 text-[#76858A] hover:text-[#BE123C] hover:bg-[#FFF1F2] rounded-xl transition-colors"
-                          title="Delete Prescription"
-                          aria-label="Delete Prescription"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          <div className="px-4 py-3 bg-[#EFECE4] border-t border-[#DFDDD4] shrink-0 text-[11px] text-[#4B5D63] text-center">
-            {t('medicalDisclaimer')}
-          </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ---------------- 8. REMINDERS & SCHEDULE TAB ---------------- */}
       {currentScreen === 'reminders' && currentUser && (
@@ -3791,34 +3420,30 @@ export const RealPillSyncApp: React.FC = () => {
         />
       )}
 
-      {/* ---------------- BOTTOM NAVIGATION BAR (Symmetric 4-item Frosted Dock) ---------------- */}
+      {/* ---------------- BOTTOM NAVIGATION BAR (DESIGN.md: 24px Lucide 1.75px stroke, #0F766E active) ---------------- */}
       {['home', 'prescriptions', 'reminders'].includes(currentScreen) && currentUser && (
-        <div className="relative w-full bg-white/95 backdrop-blur-md border-t border-[#DFDDD4] pb-[env(safe-area-inset-bottom)] z-30 shrink-0">
+        <div className="relative w-full bg-[#FFFFFF] border-t border-[#E3E7E4] pb-[env(safe-area-inset-bottom)] z-30 shrink-0">
           <div className="h-16 grid grid-cols-4 items-center px-2">
-            {/* Home */}
+            {/* Today */}
             <button
               onClick={() => setCurrentScreen('home')}
               className={`flex flex-col items-center justify-center py-1 transition-colors ${
-                currentScreen === 'home' ? 'text-[#0F4C5C]' : 'text-[#64748B]'
+                currentScreen === 'home' ? 'text-[#0F766E]' : 'text-[#5F6B64]'
               }`}
             >
-              <div className={`px-3.5 py-1 rounded-full transition-colors ${currentScreen === 'home' ? 'bg-[#E6F2F3]' : ''}`}>
-                <Home className="w-5 h-5" />
-              </div>
-              <span className="text-[11px] font-bold mt-0.5">{t('navHome')}</span>
+              <Home className="w-6 h-6" strokeWidth={1.75} />
+              <span className="text-[12px] font-semibold mt-1">Today</span>
             </button>
 
-            {/* Medicines */}
+            {/* Refill */}
             <button
               onClick={() => setCurrentScreen('prescriptions')}
               className={`flex flex-col items-center justify-center py-1 transition-colors ${
-                currentScreen === 'prescriptions' ? 'text-[#0F4C5C]' : 'text-[#64748B]'
+                currentScreen === 'prescriptions' ? 'text-[#0F766E]' : 'text-[#5F6B64]'
               }`}
             >
-              <div className={`px-3.5 py-1 rounded-full transition-colors ${currentScreen === 'prescriptions' ? 'bg-[#E6F2F3]' : ''}`}>
-                <Pill className="w-5 h-5" />
-              </div>
-              <span className="text-[11px] font-bold mt-0.5">{t('navMedicines')}</span>
+              <Pill className="w-6 h-6" strokeWidth={1.75} />
+              <span className="text-[12px] font-semibold mt-1">Refill</span>
             </button>
 
             {/* Scan */}
@@ -3827,27 +3452,23 @@ export const RealPillSyncApp: React.FC = () => {
                 setCapturedBase64(null);
                 setShowCaptureModal(true);
               }}
-              className="flex flex-col items-center justify-center py-1 text-[#0F4C5C] transition-transform active:scale-95"
+              className="flex flex-col items-center justify-center py-1 text-[#0F766E]"
               title="Scan Prescription"
               aria-label="Scan Prescription"
             >
-              <div className="px-3.5 py-1 rounded-full bg-[#0F4C5C] text-white">
-                <Camera className="w-5 h-5" />
-              </div>
-              <span className="text-[11px] font-extrabold mt-0.5">Scan</span>
+              <Camera className="w-6 h-6" strokeWidth={1.75} />
+              <span className="text-[12px] font-semibold mt-1">Scan</span>
             </button>
 
-            {/* Reminders */}
+            {/* Schedule */}
             <button
               onClick={() => setCurrentScreen('reminders')}
               className={`flex flex-col items-center justify-center py-1 transition-colors ${
-                currentScreen === 'reminders' ? 'text-[#0F4C5C]' : 'text-[#64748B]'
+                currentScreen === 'reminders' ? 'text-[#0F766E]' : 'text-[#5F6B64]'
               }`}
             >
-              <div className={`px-3.5 py-1 rounded-full transition-colors ${currentScreen === 'reminders' ? 'bg-[#E6F2F3]' : ''}`}>
-                <AlarmClock className="w-5 h-5" />
-              </div>
-              <span className="text-[11px] font-bold mt-0.5">{t('navReminders')}</span>
+              <AlarmClock className="w-6 h-6" strokeWidth={1.75} />
+              <span className="text-[12px] font-semibold mt-1">Schedule</span>
             </button>
           </div>
         </div>

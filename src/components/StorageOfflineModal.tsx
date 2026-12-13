@@ -121,7 +121,7 @@ export const StorageOfflineModal: React.FC<StorageOfflineModalProps> = ({
 
           <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-blue-500 to-[#2E9E6B] rounded-full"
+              className="h-full bg-[#0F766E] rounded-[999px]"
               style={{ width: `${Math.max(2, storageInfo.percent)}%` }}
             />
           </div>

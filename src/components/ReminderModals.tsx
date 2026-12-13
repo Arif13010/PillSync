@@ -295,7 +295,7 @@ export const ConfirmScheduleModal: React.FC<ConfirmScheduleModalProps> = ({
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 h-11 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs"
+            className="flex-1 h-11 bg-[#F6F7F5] border border-[#E3E7E4] hover:bg-[#E3E7E4]/40 text-[#111613] font-semibold rounded-[12px] text-[15px]"
           >
             Back
           </button>
@@ -310,9 +310,9 @@ export const ConfirmScheduleModal: React.FC<ConfirmScheduleModalProps> = ({
                 importantByMedicineTempId: importantMap,
               })
             }
-            className="flex-[1.5] h-11 bg-[#2E9E6B] hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow-md flex items-center justify-center gap-1.5"
+            className="flex-[1.5] h-11 bg-[#0F766E] hover:bg-[#0D655E] text-white font-semibold rounded-[12px] text-[15px] flex items-center justify-center gap-2"
           >
-            <Check className="w-4 h-4" />
+            <Check className="w-5 h-5" strokeWidth={1.75} />
             <span>Confirm &amp; Create Reminders</span>
           </button>
         </div>
@@ -363,7 +363,7 @@ export const RemindersCreatedSummaryModal: React.FC<RemindersCreatedSummaryProps
           <button
             type="button"
             onClick={onReviewReminders}
-            className="w-full h-11 bg-[#1E88E5] hover:bg-blue-700 text-white font-bold rounded-xl text-xs shadow-sm"
+            className="w-full h-11 bg-[#0F766E] hover:bg-[#0D655E] text-white font-semibold rounded-[12px] text-[15px]"
           >
             Review reminders
           </button>
@@ -401,99 +401,88 @@ export const FriendlyPermissionModal: React.FC<FriendlyPermissionModalProps> = (
   const isDenied = permissionState === 'denied';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
-      <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl text-slate-800 space-y-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111613]/40">
+      <div className="w-full max-w-sm bg-[#FFFFFF] border border-[#E3E7E4] rounded-[16px] p-6 text-[#111613] space-y-4">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <div
-              className={`w-10 h-10 rounded-2xl flex items-center justify-center ${
-                isDenied ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-[#1E88E5]'
+              className={`w-10 h-10 rounded-[12px] flex items-center justify-center ${
+                isDenied ? 'bg-[#FEF5E6] text-[#D97706]' : 'bg-[#E9F7EE] text-[#16A34A]'
               }`}
             >
-              {isDenied ? <BellOff className="w-5 h-5" /> : <Bell className="w-5 h-5" />}
+              {isDenied ? (
+                <BellOff className="w-5 h-5" strokeWidth={1.75} />
+              ) : (
+                <Bell className="w-5 h-5" strokeWidth={1.75} />
+              )}
             </div>
-            <h3 className="text-sm font-bold text-slate-900">
+            <h3 className="ps-section-header text-[#111613]">
               {isDenied
-                ? isNativeCapacitorApp()
-                  ? 'Turn On Alarms in Phone Settings'
-                  : 'Turn On Notifications in Browser'
-                : 'Never Miss a Dose'}
+                ? 'Battery Saver Blocking Alerts'
+                : 'Keep Persistent Alerts On'}
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close permission dialog"
-            className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center"
+            className="w-8 h-8 rounded-[12px] bg-[#F6F7F5] border border-[#E3E7E4] text-[#5F6B64] flex items-center justify-center"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" strokeWidth={1.75} />
           </button>
         </div>
 
         {isDenied ? (
-          <div className="space-y-2.5 text-xs text-slate-600 leading-relaxed">
-            <p className="font-semibold text-slate-800">
-              {isNativeCapacitorApp()
-                ? 'Notifications are currently blocked for PillSync. Enable them in Android Settings so alarms appear on your home & lock screen:'
-                : 'Notifications are currently blocked by your browser. Here is how to enable them:'}
+          <div className="space-y-4 text-[15px] text-[#5F6B64] leading-[1.45]">
+            <p className="text-[#111613]">
+              Your phone&apos;s battery saver will silence tonight&apos;s 9:00 PM reminder. You set
+              persistent alerts so doses don&apos;t slip — allow background priority to keep them on.
             </p>
             {isNativeCapacitorApp() ? (
-              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-1.5 text-[11px]">
-                <div>
-                  Open <strong>Phone Settings &rarr; Apps &rarr; PillSync &rarr; Notifications</strong> and turn on <strong>Allow notifications</strong> (and <strong>Alarms &amp; reminders</strong>).
-                </div>
+              <div className="p-4 bg-[#F6F7F5] rounded-[12px] border border-[#E3E7E4] text-[13px] text-[#111613]">
+                Open <strong>Phone Settings &rarr; Apps &rarr; PillSync &rarr; Notifications</strong> and
+                turn on <strong>Allow notifications</strong> and <strong>Alarms &amp; reminders</strong>.
               </div>
             ) : (
-              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-1.5 text-[11px]">
+              <div className="p-4 bg-[#F6F7F5] rounded-[12px] border border-[#E3E7E4] space-y-2 text-[13px] text-[#111613]">
                 <div>
-                  <strong>Chrome (Android / Desktop):</strong> Tap the lock or tune icon next to the
-                  address bar &rarr; <strong>Permissions</strong> &rarr; set{' '}
-                  <strong>Notifications</strong> to <strong>Allow</strong>, then reload.
+                  <strong>Chrome:</strong> Tap the site settings icon next to the address bar &rarr;{' '}
+                  <strong>Notifications</strong> &rarr; <strong>Allow</strong>.
                 </div>
                 <div>
-                  <strong>iPhone Safari:</strong> First tap <strong>Share &rarr; Add to Home Screen</strong>,
-                  then open the installed PillSync app and allow notifications.
+                  <strong>iPhone Safari:</strong> Tap <strong>Share &rarr; Add to Home Screen</strong>,
+                  then allow notifications.
                 </div>
               </div>
             )}
             <button
               type="button"
               onClick={onClose}
-              className="w-full h-11 bg-[#1E88E5] text-white font-bold rounded-xl text-xs"
+              className="w-full h-11 bg-[#0F766E] hover:bg-[#0D655E] text-white font-semibold rounded-[12px] text-[15px]"
             >
               Got it
             </button>
           </div>
         ) : (
-          <div className="space-y-3 text-xs text-slate-600 leading-relaxed">
-            <p>
-              PillSync sends gentle local alerts directly from this device when it&rsquo;s time for your
-              medicine &mdash; even when you are offline.
+          <div className="space-y-4 text-[15px] text-[#5F6B64] leading-[1.45]">
+            <p className="text-[#111613]">
+              Your phone&apos;s battery saver will silence tonight&apos;s 9:00 PM reminder. You set
+              persistent alerts so doses don&apos;t slip — allow background priority to keep them on.
             </p>
-            <ul className="space-y-1.5 text-[11px] bg-blue-50/70 p-3 rounded-2xl border border-blue-100 text-slate-700">
-              <li className="flex items-center gap-1.5">
-                <Check className="w-3.5 h-3.5 text-[#2E9E6B] shrink-0" />
-                <span>Action buttons right on notifications: Taken, Snooze, Skip</span>
-              </li>
-              <li className="flex items-center gap-1.5">
-                <Shield className="w-3.5 h-3.5 text-[#1E88E5] shrink-0" />
-                <span>Your schedule stays private on your device</span>
-              </li>
-            </ul>
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 h-11 bg-slate-100 text-slate-700 font-semibold rounded-xl text-xs"
+                className="flex-1 h-11 bg-[#F6F7F5] border border-[#E3E7E4] text-[#111613] font-semibold rounded-[12px] text-[15px]"
               >
                 Not now
               </button>
               <button
                 type="button"
                 onClick={onAllowClick}
-                className="flex-[1.5] h-11 bg-[#2E9E6B] hover:bg-emerald-700 text-white font-bold rounded-xl text-xs"
+                className="flex-[1.5] h-11 bg-[#0F766E] hover:bg-[#0D655E] text-white font-semibold rounded-[12px] text-[15px]"
               >
-                Allow Notifications
+                Allow Priority
               </button>
             </div>
           </div>
@@ -984,49 +973,52 @@ export const ActiveAlarmBanner: React.FC<ActiveAlarmBannerProps> = ({
     <div
       role="alertdialog"
       aria-label="Medication alarm"
-      className="fixed top-[max(0.75rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 w-[94%] max-w-md z-50 p-4 bg-gradient-to-br from-[#1565C0] to-[#1E88E5] text-white rounded-3xl shadow-2xl border border-white/25 animate-in fade-in space-y-3"
+      className="fixed top-4 left-1/2 -translate-x-1/2 w-[94%] max-w-md z-50 p-4 bg-[#FFFFFF] text-[#111613] rounded-[16px] border border-[#E3E7E4] space-y-4"
     >
-      <div className="flex items-start gap-3">
-        <div className="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center shrink-0 animate-bounce">
-          <AlarmClock className="w-5 h-5 text-white" />
+      <div className="flex items-start gap-4">
+        <div className="w-10 h-10 rounded-[12px] bg-[#FEF5E6] text-[#D97706] flex items-center justify-center shrink-0">
+          <AlarmClock className="w-5 h-5" strokeWidth={1.75} />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-blue-100">
-            Medication Alarm &bull; {formatAlarmTime12h(reminder.doseTime)}
+          <div className="ps-metric-label text-[#D97706] tabular-nums">
+            PERSISTENT DOSE ALERT · {formatAlarmTime12h(reminder.doseTime)}
           </div>
-          <div className="text-base font-black truncate mt-0.5">
+          <div className="ps-section-header text-[#111613] truncate mt-1">
             {hideMedicineName ? 'Time for your medicine' : reminder.medicineName}
           </div>
-          {cleanSub && (
-            <div className="text-xs text-blue-50 line-clamp-2 mt-0.5">{cleanSub}</div>
-          )}
+          <div className="ps-body-brief text-[#5F6B64] mt-1">
+            {hideMedicineName
+              ? 'Your scheduled dose is waiting.'
+              : cleanSub ||
+                `${formatAlarmTime12h(reminder.doseTime)} ${reminder.medicineName} is waiting.`}
+          </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={() => onTaken(reminder)}
-          className="h-10 bg-[#2E9E6B] hover:bg-emerald-600 text-white font-bold rounded-2xl text-xs shadow-sm flex items-center justify-center gap-1"
+          className="flex-1 h-11 bg-[#0F766E] hover:bg-[#0D655E] text-white font-semibold rounded-[12px] text-[15px] flex items-center justify-center gap-2"
         >
-          <Check className="w-4 h-4" />
-          <span>Taken</span>
+          <Check className="w-5 h-5" strokeWidth={1.75} />
+          <span>Mark Taken</span>
         </button>
         <button
           type="button"
-          onClick={() => onSnooze(reminder, snoozeMinutes)}
-          className="h-10 bg-white text-[#1E88E5] hover:bg-blue-50 font-bold rounded-2xl text-xs shadow-sm flex items-center justify-center gap-1"
+          onClick={() => onSnooze(reminder, snoozeMinutes || 15)}
+          className="h-11 px-4 bg-[#F6F7F5] border border-[#E3E7E4] text-[#111613] hover:bg-[#E3E7E4]/40 font-semibold rounded-[12px] text-[15px] flex items-center justify-center gap-2"
         >
-          <Clock className="w-3.5 h-3.5" />
-          <span>Snooze {snoozeMinutes}m</span>
+          <Clock className="w-5 h-5 text-[#5F6B64]" strokeWidth={1.75} />
+          <span className="tabular-nums">Snooze {snoozeMinutes || 15}m</span>
         </button>
         <button
           type="button"
           onClick={() => onSkip(reminder)}
-          className="h-10 bg-white/15 hover:bg-white/25 text-white font-bold rounded-2xl text-xs flex items-center justify-center gap-1"
+          className="h-11 px-3 bg-[#FFFFFF] border border-[#E3E7E4] text-[#5F6B64] hover:text-[#111613] font-semibold rounded-[12px] text-[15px] flex items-center justify-center"
+          aria-label="Skip dose"
         >
-          <SkipForward className="w-3.5 h-3.5" />
-          <span>Skip</span>
+          <SkipForward className="w-5 h-5" strokeWidth={1.75} />
         </button>
       </div>
     </div>

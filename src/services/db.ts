@@ -88,6 +88,9 @@ export interface StoredMedicine {
   asNeeded?: boolean;
   durationDays?: number;
   durationText?: string;
+  totalPills?: number;
+  remainingPills?: number;
+  pillsPerDose?: number;
   instructions?: string;
   confidence: number;
   illegible: boolean;
@@ -585,6 +588,30 @@ class PillSyncDatabase {
       const req = tx.objectStore('medicines').index('userId').getAll(userId);
       req.onsuccess = () => resolve(req.result || []);
       req.onerror = () => reject(tx.error);
+    });
+  }
+
+  async adjustMedicineSupply(userId: string, medId: string, delta: number): Promise<StoredMedicine | null> {
+    const db = await this.getDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('medicines', 'readwrite');
+      const store = tx.objectStore('medicines');
+      const req = store.get(medId);
+      let updated: StoredMedicine | null = null;
+      req.onsuccess = () => {
+        const med = req.result as StoredMedicine | undefined;
+        if (med && med.userId === userId) {
+          const perDay = Math.max(1, med.timesPerDay || 1);
+          const fallbackTotal = (med.durationDays && med.durationDays > 0 ? med.durationDays : 14) * perDay;
+          const total = typeof med.totalPills === 'number' && med.totalPills > 0 ? med.totalPills : fallbackTotal;
+          const current = typeof med.remainingPills === 'number' && med.remainingPills >= 0 ? med.remainingPills : total;
+          const nextRemaining = Math.max(0, Math.min(total, current + delta));
+          updated = { ...med, totalPills: total, remainingPills: nextRemaining };
+          store.put(updated);
+        }
+      };
+      tx.oncomplete = () => resolve(updated);
+      tx.onerror = () => reject(tx.error);
     });
   }
 
