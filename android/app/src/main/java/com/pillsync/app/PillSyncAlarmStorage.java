@@ -94,6 +94,7 @@ public class PillSyncAlarmStorage {
                 state.put("heroValue", nextTaken + "/" + total);
                 state.put("subtitle", state.optString("allSyncedLabel", "All doses synced"));
                 state.put("hasAction", false);
+                state.put("nextDoseEpochMillis", 0L);
                 state.put("reminderId", "");
                 saveWidgetState(context, state);
             }

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   BellOff,
   Camera,
@@ -7,6 +7,7 @@ import {
   Info,
   Lock,
   Settings,
+  Share2,
   Sparkles,
 } from 'lucide-react';
 import type {
@@ -30,6 +31,10 @@ import {
   summarizeBottleSupply,
 } from '../../utils/briefGenerator';
 import { LanguageConfig, translateMedicalTerm } from '../../data/translations';
+import {
+  buildCaregiverScheduleShareText,
+  shareCaregiverText,
+} from '../../utils/shareSchedule';
 import { AdherenceRing } from '../ui/AdherenceRing';
 import { GlanceWidget } from '../GlanceWidget';
 
@@ -38,6 +43,7 @@ export interface TodayScreenProps {
   activeLanguage: LanguageConfig;
   isOnline: boolean;
   selectedProfileId: string;
+  selectedProfileName?: string;
   medicines: StoredMedicine[];
   reminders: StoredReminder[];
   reminderSettings: ReminderSettings;
@@ -62,6 +68,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
   activeLanguage,
   isOnline,
   selectedProfileId,
+  selectedProfileName,
   medicines,
   reminders,
   reminderSettings,
@@ -76,6 +83,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
   onMarkTaken,
   onSkipDose,
 }) => {
+  const [shareCopied, setShareCopied] = useState(false);
   const todayDateStr = getLocalDateStr();
   const confirmedMeds = medicines.filter((m) => m.confirmed);
   const profileReminders = selectedProfileId
@@ -124,6 +132,36 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {totalToday > 0 && (
+            <button
+              type="button"
+              onClick={async () => {
+                const text = buildCaregiverScheduleShareText({
+                  patientName: selectedProfileName,
+                  dateStr: todayDateStr,
+                  todayReminders: todayScheduledReminders,
+                  medicines,
+                  settings: reminderSettings,
+                  langCode: activeLanguage.code,
+                });
+                const outcome = await shareCaregiverText('PillSync Schedule', text);
+                if (outcome === 'copied') {
+                  setShareCopied(true);
+                  setTimeout(() => setShareCopied(false), 2200);
+                }
+              }}
+              className="w-10 h-10 rounded-[12px] bg-[#FFFFFF] border border-[#E3E7E4] text-[#0F766E] hover:border-[#0F766E] flex items-center justify-center"
+              title={shareCopied ? 'Schedule copied' : 'Share schedule'}
+              aria-label="Share schedule"
+            >
+              {shareCopied ? (
+                <Check className="w-5 h-5 text-[#16A34A]" strokeWidth={1.75} />
+              ) : (
+                <Share2 className="w-5 h-5" strokeWidth={1.75} />
+              )}
+            </button>
+          )}
+
           <button
             onClick={onOpenAssistant}
             className="h-10 px-3 rounded-[12px] bg-[#FFFFFF] border border-[#E3E7E4] text-[#0F766E] flex items-center gap-1.5 text-[13px] font-semibold"

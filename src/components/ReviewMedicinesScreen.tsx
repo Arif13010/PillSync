@@ -60,6 +60,8 @@ import {
   normalizeFormId,
 } from '../config/medicineForms';
 import { inferFormFromPrescription } from '../services/formInference';
+import type { StoredMedicine } from '../services/db';
+import { findDuplicateWarnings } from '../utils/duplicateGuard';
 import { MedicineFormSelect } from './MedicineFormSelect';
 
 export interface EditableMedicine extends ParsedMedicineItem {
@@ -102,12 +104,18 @@ interface ReviewMedicinesScreenProps {
   followUp?: PrescriptionFollowUp | null;
   notes?: string | null;
   medicines: ParsedMedicineItem[];
+  existingMedicines?: StoredMedicine[];
   readingFailed?: boolean;
   errorMessage?: string;
   language?: LanguageConfig;
   onRetryReading: () => void;
   onConfigureAi?: () => void;
-  onConfirm: (confirmedMedicines: EditableMedicine[], doctorName: string, clinic: string) => void;
+  onConfirm: (
+    confirmedMedicines: EditableMedicine[],
+    doctorName: string,
+    clinic: string,
+    replaceMedicineIds?: string[]
+  ) => void;
   onCancel: () => void;
 }
 
@@ -242,6 +250,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
   followUp,
   notes: initialNotes = '',
   medicines: initialMedicines,
+  existingMedicines = [],
   readingFailed = false,
   errorMessage = '',
   language = SUPPORTED_LANGUAGES[0],
@@ -280,6 +289,8 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
   const [newMedFreq, setNewMedFreq] = useState('1-0-1');
   const [newMedTiming, setNewMedTiming] = useState('unspecified');
   const [newMedDays, setNewMedDays] = useState(5);
+  const [replacedShelfIds, setReplacedShelfIds] = useState<Record<string, boolean>>({});
+  const duplicateWarningsByMed = findDuplicateWarnings(meds, existingMedicines);
 
   // Priority (c) Gemini Fallback: For unknown ORAL medicines not in reference, with confidence >= 0.85
   useEffect(() => {
@@ -1012,6 +1023,82 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                       Generic: <strong className="text-slate-700">{med.genericName}</strong>
                     </div>
                   )}
+
+                  {(duplicateWarningsByMed[med.id] || []).length > 0 && (() => {
+                    const dupList = duplicateWarningsByMed[med.id];
+                    const shelfMatches = dupList.filter((w) => w.source === 'shelf');
+                    const scanMatches = dupList.filter((w) => w.source === 'scan');
+                    const allShelfReplaced =
+                      shelfMatches.length > 0 &&
+                      shelfMatches.every((w) => replacedShelfIds[w.matchedId]);
+
+                    return (
+                      <div
+                        className={`p-3 rounded-[12px] border text-[12px] space-y-2 ${
+                          allShelfReplaced
+                            ? 'bg-[#E9F7EE] border-[#16A34A]/30 text-[#111613]'
+                            : 'bg-[#FEF5E6] border-[#D97706]/30 text-[#111613]'
+                        }`}
+                      >
+                        <div className="flex items-start gap-2">
+                          <AlertTriangle
+                            className={`w-4 h-4 shrink-0 mt-0.5 ${
+                              allShelfReplaced ? 'text-[#16A34A]' : 'text-[#D97706]'
+                            }`}
+                            strokeWidth={1.75}
+                          />
+                          <div className="min-w-0 flex-1 space-y-1">
+                            {shelfMatches.map((w) => (
+                              <div key={`shelf_${w.matchedId}`}>
+                                {w.matchType === 'exact_medicine'
+                                  ? `Already on your shelf: ${w.matchedName}${w.matchedStrength ? ` (${w.matchedStrength})` : ''}.`
+                                  : `Shares active ingredient (${w.sharedIngredient}) with ${w.matchedName}.`}
+                              </div>
+                            ))}
+                            {scanMatches.map((w) => (
+                              <div key={`scan_${w.matchedId}`}>
+                                {w.matchType === 'exact_medicine'
+                                  ? `Listed twice in this scan (${w.matchedName}).`
+                                  : `Shares active ingredient (${w.sharedIngredient}) with another item in this scan (${w.matchedName}).`}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                          {shelfMatches.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setReplacedShelfIds((prev) => {
+                                  const next = { ...prev };
+                                  const targetState = !allShelfReplaced;
+                                  for (const w of shelfMatches) {
+                                    next[w.matchedId] = targetState;
+                                  }
+                                  return next;
+                                })
+                              }
+                              className={`h-8 px-3 rounded-[12px] text-[12px] font-semibold border transition-colors ${
+                                allShelfReplaced
+                                  ? 'bg-[#FFFFFF] border-[#16A34A] text-[#16A34A]'
+                                  : 'bg-[#FFFFFF] border-[#D97706]/40 text-[#111613] hover:border-[#0F766E]'
+                              }`}
+                            >
+                              {allShelfReplaced ? 'Replacing previous bottle' : 'Replace previous'}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => deleteMedicine(med.id)}
+                            className="h-8 px-3 rounded-[12px] text-[12px] font-semibold bg-[#FFFFFF] border border-[#E3E7E4] text-[#DC2626] hover:border-[#DC2626]"
+                          >
+                            Remove duplicate
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* 1b. FORM DROPDOWN (GROUPED BY CATEGORY, NO TABLET DEFAULT) */}
@@ -1439,7 +1526,12 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
         <button
           type="button"
           disabled={!canConfirm}
-          onClick={() => onConfirm(meds, doctorName, clinic)}
+          onClick={() => {
+            const replaceIds = Object.keys(replacedShelfIds).filter(
+              (id) => replacedShelfIds[id]
+            );
+            onConfirm(meds, doctorName, clinic, replaceIds);
+          }}
           className={`w-full h-11 rounded-xl text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-2 ${
             canConfirm
               ? 'bg-[#2E9E6B] hover:bg-emerald-700 text-white shadow-emerald-600/25 active:scale-[0.98]'

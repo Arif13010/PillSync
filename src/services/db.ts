@@ -5,6 +5,7 @@
  */
 import { prescriptionCrypto } from './crypto';
 import { computeAdjustedSupply } from '../utils/supplyMath';
+import type { PillSyncBackupData } from '../utils/backupPayload';
 
 export interface UserAccount {
   id: string;
@@ -890,6 +891,63 @@ class PillSyncDatabase {
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
+  }
+
+  // ---------------- PORTABLE ENCRYPTED BACKUP EXPORT / RESTORE ----------------
+
+  async exportUserSnapshot(userId: string, encryptionKey: string): Promise<PillSyncBackupData> {
+    const [profiles, prescriptions, medicines, reminders, doseLogs, reminderSettings] =
+      await Promise.all([
+        this.getProfiles(userId),
+        this.getPrescriptions(userId, encryptionKey),
+        this.getMedicines(userId),
+        this.getReminders(userId),
+        this.getDoseLogs(userId),
+        this.getReminderSettings(userId),
+      ]);
+
+    return {
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      profiles,
+      prescriptions,
+      medicines,
+      reminders,
+      doseLogs,
+      reminderSettings,
+    };
+  }
+
+  async importUserSnapshot(
+    userId: string,
+    data: PillSyncBackupData,
+    encryptionKey: string
+  ): Promise<{ profiles: number; prescriptions: number; medicines: number; reminders: number }> {
+    for (const profile of data.profiles || []) {
+      await this.saveProfile({ ...profile, userId });
+    }
+    for (const rx of data.prescriptions || []) {
+      await this.savePrescription({ ...rx, userId }, encryptionKey);
+    }
+    if (data.medicines && data.medicines.length > 0) {
+      await this.saveMedicines(data.medicines.map((m) => ({ ...m, userId })));
+    }
+    if (data.reminders && data.reminders.length > 0) {
+      await this.saveReminders(data.reminders.map((r) => ({ ...r, userId })));
+    }
+    for (const log of data.doseLogs || []) {
+      await this.saveDoseLog({ ...log, userId });
+    }
+    if (data.reminderSettings) {
+      await this.saveReminderSettings({ ...data.reminderSettings, userId });
+    }
+
+    return {
+      profiles: data.profiles?.length || 0,
+      prescriptions: data.prescriptions?.length || 0,
+      medicines: data.medicines?.length || 0,
+      reminders: data.reminders?.length || 0,
+    };
   }
 
   // ---------------- STORAGE ESTIMATE & DPDP ACT ERASURE ----------------

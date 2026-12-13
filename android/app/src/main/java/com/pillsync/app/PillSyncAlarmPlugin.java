@@ -142,6 +142,8 @@ public class PillSyncAlarmPlugin extends Plugin {
             state.put("dateStr", call.getString("dateStr", ""));
             state.put("takenCount", call.getInt("takenCount", 0));
             state.put("totalCount", call.getInt("totalCount", 0));
+            Double epochDouble = call.getDouble("nextDoseEpochMillis", 0.0);
+            state.put("nextDoseEpochMillis", epochDouble != null ? epochDouble.longValue() : 0L);
             state.put("hasAction", call.getBoolean("hasAction", false));
             PillSyncAlarmStorage.saveWidgetState(getContext(), state);
             PillSyncGlanceWidgetProvider.updateAllWidgets(getContext());

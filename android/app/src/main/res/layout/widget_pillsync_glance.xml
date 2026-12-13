@@ -37,6 +37,17 @@
             android:textSize="32sp"
             android:textStyle="bold" />
 
+        <Chronometer
+            android:id="@+id/widget_countdown"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFeatureSettings="tnum"
+            android:textColor="#111613"
+            android:textSize="32sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/widget_subtitle"
             android:layout_width="wrap_content"

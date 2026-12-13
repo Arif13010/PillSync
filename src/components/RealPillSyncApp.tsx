@@ -283,6 +283,7 @@ export const RealPillSyncApp: React.FC = () => {
     confirmedMeds: any[];
     confirmedDoc: string;
     confirmedClinic: string;
+    replaceMedicineIds?: string[];
   } | null>(null);
   const [createdSummary, setCreatedSummary] = useState<{
     text: string;
@@ -630,6 +631,7 @@ export const RealPillSyncApp: React.FC = () => {
       dateStr: snap.dateStr,
       takenCount: snap.takenCount,
       totalCount: snap.totalCount,
+      nextDoseEpochMillis: snap.nextDoseEpochMillis,
       hasAction: snap.hasAction,
     });
   }, [currentUser, reminders, reminderSettings, selectedProfileId, activeLanguage]);
@@ -1209,17 +1211,22 @@ export const RealPillSyncApp: React.FC = () => {
   const handleConfirmPrescription = async (
     confirmedMeds: any[],
     confirmedDoc: string,
-    confirmedClinic: string
+    confirmedClinic: string,
+    replaceMedicineIds: string[] = []
   ) => {
     if (!currentUser || !capturedBase64) return;
-    setPendingRxConfirm({ confirmedMeds, confirmedDoc, confirmedClinic });
+    setPendingRxConfirm({ confirmedMeds, confirmedDoc, confirmedClinic, replaceMedicineIds });
   };
 
   const handleFinalizePrescriptionSchedule = async (decision: ConfirmScheduleDecision) => {
     if (!currentUser || !capturedBase64 || !pendingRxConfirm) return;
-    const { confirmedMeds, confirmedDoc, confirmedClinic } = pendingRxConfirm;
+    const { confirmedMeds, confirmedDoc, confirmedClinic, replaceMedicineIds = [] } =
+      pendingRxConfirm;
 
     try {
+      for (const oldMedId of replaceMedicineIds) {
+        await dbService.deleteMedicine(currentUser.id, oldMedId);
+      }
       const rxId = `rx_${Date.now()}`;
       const targetProfileId =
         selectedProfileId || profiles[0]?.id || `prof_me_${currentUser.id}`;
@@ -2036,7 +2043,7 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* ---------------- SERVICE WORKER UPDATE PROMPT ---------------- */}
       {swUpdateAvailable && (
-        <div className="w-full bg-[#1E88E5] text-white text-[11px] px-3 py-1.5 flex items-center justify-between z-40 shrink-0 shadow-sm">
+        <div className="w-full bg-[#0F766E] text-white text-[11px] px-3 py-1.5 flex items-center justify-between z-40 shrink-0 shadow-sm">
           <span>New version available</span>
           <button
             onClick={handleUpdateApp}
@@ -2049,9 +2056,9 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* ---------------- 1. SPLASH SCREEN ---------------- */}
       {currentScreen === 'splash' && (
-        <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[#0F4C5C] text-white text-center relative overflow-hidden">
-          <div className="w-20 h-20 bg-[#F7F6F2] rounded-2xl border border-white/20 shadow-[0_20px_50px_rgba(0,0,0,0.28)] flex items-center justify-center mb-5">
-            <Pill className="w-10 h-10 text-[#0F4C5C]" />
+        <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[#0F766E] text-white text-center relative overflow-hidden">
+          <div className="w-20 h-20 bg-[#F6F7F5] rounded-2xl border border-white/20 shadow-[0_20px_50px_rgba(0,0,0,0.28)] flex items-center justify-center mb-5">
+            <Pill className="w-10 h-10 text-[#0F766E]" />
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight text-white">PillSync</h1>
           <p className="text-sm text-[#CBE4EA] max-w-[260px] mt-2 font-medium leading-relaxed">
@@ -2067,8 +2074,8 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* ---------------- 2. FIRST-LAUNCH LANGUAGE SELECT ---------------- */}
       {currentScreen === 'language-select' && (
-        <div className="flex-1 flex flex-col bg-[#F7F6F2] justify-between overflow-y-auto">
-          <div className="bg-[#0F4C5C] text-white px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-5">
+        <div className="flex-1 flex flex-col bg-[#F6F7F5] justify-between overflow-y-auto">
+          <div className="bg-[#0F766E] text-white px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-5">
             <div className="flex items-center gap-3 mb-2">
               <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
                 <Globe className="w-5 h-5 text-white" />
@@ -2089,18 +2096,18 @@ export const RealPillSyncApp: React.FC = () => {
                   onClick={() => setActiveLanguage(lang)}
                   className={`w-full min-h-[58px] px-4 py-3 rounded-xl border text-left flex items-center justify-between transition-colors ${
                     selected
-                      ? 'bg-[#E6F2F3] border-[#0F4C5C] ring-1 ring-[#0F4C5C] text-[#0F4C5C]'
-                      : 'bg-white border-[#DFDDD4] text-[#142429] hover:border-[#C9C5B9]'
+                      ? 'bg-[#E9F7EE] border-[#0F766E] ring-1 ring-[#0F766E] text-[#0F766E]'
+                      : 'bg-white border-[#E3E7E4] text-[#111613] hover:border-[#C9C5B9]'
                   }`}
                 >
                   <div>
                     <div className="text-base font-bold leading-snug" style={{ fontFamily: lang.fontFamily }}>
                       {lang.nativeName}
                     </div>
-                    <div className="text-xs text-[#4B5D63] font-medium">{lang.englishName}</div>
+                    <div className="text-xs text-[#5F6B64] font-medium">{lang.englishName}</div>
                   </div>
                   {selected ? (
-                    <CheckCircle2 className="w-5 h-5 text-[#0F4C5C] shrink-0" />
+                    <CheckCircle2 className="w-5 h-5 text-[#0F766E] shrink-0" />
                   ) : (
                     <span className="w-5 h-5 rounded-full border-2 border-[#C9C5B9] shrink-0" />
                   )}
@@ -2115,7 +2122,7 @@ export const RealPillSyncApp: React.FC = () => {
                 localStorage.setItem('pillsync_lang_chosen', activeLanguage.code);
                 setCurrentScreen('login');
               }}
-              className="w-full h-12 bg-[#0F4C5C] hover:bg-[#0A3743] text-white font-bold rounded-xl text-sm transition-colors flex items-center justify-center gap-2"
+              className="w-full h-12 bg-[#0F766E] hover:bg-[#0D655E] text-white font-bold rounded-xl text-sm transition-colors flex items-center justify-center gap-2"
             >
               <span>{t('continueButton')}</span>
               <ChevronRight className="w-4 h-4" />
@@ -2126,11 +2133,11 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* ---------------- 3. REAL LOGIN SCREEN ---------------- */}
       {currentScreen === 'login' && (
-        <div className="flex-1 flex flex-col bg-[#F7F6F2] justify-between overflow-y-auto">
+        <div className="flex-1 flex flex-col bg-[#F6F7F5] justify-between overflow-y-auto">
           <div>
-            <div className="bg-[#0F4C5C] text-white px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-6">
+            <div className="bg-[#0F766E] text-white px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-6">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-white text-[#0F4C5C] flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-white text-[#0F766E] flex items-center justify-center shrink-0">
                   <Pill className="w-6 h-6" />
                 </div>
                 <div>
@@ -2148,9 +2155,9 @@ export const RealPillSyncApp: React.FC = () => {
                 </div>
               )}
 
-              <form onSubmit={handleLogin} className="bg-white border border-[#DFDDD4] rounded-2xl p-4 space-y-4">
+              <form onSubmit={handleLogin} className="bg-white border border-[#E3E7E4] rounded-2xl p-4 space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-[#142429] mb-1.5">
+                  <label className="block text-xs font-bold text-[#111613] mb-1.5">
                     {t('emailLabel')}
                   </label>
                   <input
@@ -2159,19 +2166,19 @@ export const RealPillSyncApp: React.FC = () => {
                     placeholder="name@example.com"
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
-                    className="w-full h-12 px-3.5 bg-[#F7F6F2] border border-[#DFDDD4] rounded-xl text-sm font-medium text-[#142429] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
+                    className="w-full h-12 px-3.5 bg-[#F6F7F5] border border-[#E3E7E4] rounded-xl text-sm font-medium text-[#111613] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F766E] focus:outline-none"
                   />
                 </div>
 
                 <div>
                   <div className="flex justify-between items-center mb-1.5">
-                    <label className="text-xs font-bold text-[#142429]">
+                    <label className="text-xs font-bold text-[#111613]">
                       {t('passwordLabel')}
                     </label>
                     <button
                       type="button"
                       onClick={() => setShowForgotModal(true)}
-                      className="text-xs text-[#0F4C5C] font-bold hover:underline"
+                      className="text-xs text-[#0F766E] font-bold hover:underline"
                     >
                       {t('forgotPassword')}
                     </button>
@@ -2183,13 +2190,13 @@ export const RealPillSyncApp: React.FC = () => {
                       placeholder="Enter your password"
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
-                      className="w-full h-12 px-3.5 pr-11 bg-[#F7F6F2] border border-[#DFDDD4] rounded-xl text-sm font-medium text-[#142429] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
+                      className="w-full h-12 px-3.5 pr-11 bg-[#F6F7F5] border border-[#E3E7E4] rounded-xl text-sm font-medium text-[#111613] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F766E] focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#4B5D63] hover:text-[#142429] p-1"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5F6B64] hover:text-[#111613] p-1"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -2199,7 +2206,7 @@ export const RealPillSyncApp: React.FC = () => {
                 <button
                   type="submit"
                   disabled={authLoading}
-                  className="w-full h-12 bg-[#0F4C5C] hover:bg-[#0A3743] text-white font-bold rounded-xl text-sm transition-colors flex items-center justify-center gap-2"
+                  className="w-full h-12 bg-[#0F766E] hover:bg-[#0D655E] text-white font-bold rounded-xl text-sm transition-colors flex items-center justify-center gap-2"
                 >
                   {authLoading ? (
                     <RefreshCw className="w-4 h-4 animate-spin" />
@@ -2212,13 +2219,13 @@ export const RealPillSyncApp: React.FC = () => {
           </div>
 
           <div className="px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 text-center">
-            <span className="text-xs text-[#4B5D63] font-medium">{t('dontHaveAccount')} </span>
+            <span className="text-xs text-[#5F6B64] font-medium">{t('dontHaveAccount')} </span>
             <button
               onClick={() => {
                 setAuthError('');
                 setCurrentScreen('signup');
               }}
-              className="text-xs font-bold text-[#0F4C5C] hover:underline"
+              className="text-xs font-bold text-[#0F766E] hover:underline"
             >
               {t('signUp')}
             </button>
@@ -2228,9 +2235,9 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* ---------------- 4. REAL SIGN-UP SCREEN ---------------- */}
       {currentScreen === 'signup' && (
-        <div className="flex-1 flex flex-col bg-[#F7F6F2] justify-between overflow-y-auto">
+        <div className="flex-1 flex flex-col bg-[#F6F7F5] justify-between overflow-y-auto">
           <div>
-            <div className="bg-[#0F4C5C] text-white px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-5">
+            <div className="bg-[#0F766E] text-white px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-5">
               <button
                 onClick={() => setCurrentScreen('login')}
                 className="text-xs text-[#CBE4EA] hover:text-white flex items-center gap-1 font-bold mb-3"
@@ -2248,9 +2255,9 @@ export const RealPillSyncApp: React.FC = () => {
                 </div>
               )}
 
-              <form onSubmit={handleSignUp} className="bg-white border border-[#DFDDD4] rounded-2xl p-4 space-y-3.5">
+              <form onSubmit={handleSignUp} className="bg-white border border-[#E3E7E4] rounded-2xl p-4 space-y-3.5">
                 <div>
-                  <label className="block text-xs font-bold text-[#142429] mb-1.5">
+                  <label className="block text-xs font-bold text-[#111613] mb-1.5">
                     {t('fullNameLabel')} *
                   </label>
                   <input
@@ -2259,12 +2266,12 @@ export const RealPillSyncApp: React.FC = () => {
                     placeholder="e.g. Priya Sharma"
                     value={signupName}
                     onChange={(e) => setSignupName(e.target.value)}
-                    className="w-full h-12 px-3.5 bg-[#F7F6F2] border border-[#DFDDD4] rounded-xl text-sm font-medium text-[#142429] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
+                    className="w-full h-12 px-3.5 bg-[#F6F7F5] border border-[#E3E7E4] rounded-xl text-sm font-medium text-[#111613] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F766E] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#142429] mb-1.5">
+                  <label className="block text-xs font-bold text-[#111613] mb-1.5">
                     {t('emailLabel')} *
                   </label>
                   <input
@@ -2273,12 +2280,12 @@ export const RealPillSyncApp: React.FC = () => {
                     placeholder="name@example.com"
                     value={signupEmail}
                     onChange={(e) => setSignupEmail(e.target.value)}
-                    className="w-full h-12 px-3.5 bg-[#F7F6F2] border border-[#DFDDD4] rounded-xl text-sm font-medium text-[#142429] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
+                    className="w-full h-12 px-3.5 bg-[#F6F7F5] border border-[#E3E7E4] rounded-xl text-sm font-medium text-[#111613] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F766E] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#142429] mb-1.5">
+                  <label className="block text-xs font-bold text-[#111613] mb-1.5">
                     {t('passwordLabel')} * (min 8 characters)
                   </label>
                   <div className="relative">
@@ -2288,13 +2295,13 @@ export const RealPillSyncApp: React.FC = () => {
                       placeholder="Create a strong password"
                       value={signupPassword}
                       onChange={(e) => setSignupPassword(e.target.value)}
-                      className="w-full h-12 px-3.5 pr-11 bg-[#F7F6F2] border border-[#DFDDD4] rounded-xl text-sm font-medium text-[#142429] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
+                      className="w-full h-12 px-3.5 pr-11 bg-[#F6F7F5] border border-[#E3E7E4] rounded-xl text-sm font-medium text-[#111613] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F766E] focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowSignupPassword((v) => !v)}
                       aria-label={showSignupPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#4B5D63] hover:text-[#142429] p-1"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5F6B64] hover:text-[#111613] p-1"
                     >
                       {showSignupPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -2304,10 +2311,10 @@ export const RealPillSyncApp: React.FC = () => {
                   {signupPassword && (
                     <div className="mt-2 space-y-1">
                       <div className="flex justify-between text-[11px]">
-                        <span className="text-[#4B5D63]">Strength:</span>
-                        <span className="font-bold text-[#142429]">{pwdStrength.label}</span>
+                        <span className="text-[#5F6B64]">Strength:</span>
+                        <span className="font-bold text-[#111613]">{pwdStrength.label}</span>
                       </div>
-                      <div className="w-full h-1.5 bg-[#EFECE4] rounded-full overflow-hidden">
+                      <div className="w-full h-1.5 bg-[#E3E7E4] rounded-full overflow-hidden">
                         <div
                           className={`h-full ${pwdStrength.color} transition-all duration-300`}
                           style={{ width: `${pwdStrength.score}%` }}
@@ -2327,13 +2334,13 @@ export const RealPillSyncApp: React.FC = () => {
                       onChange={(e) => setSignupConsent(e.target.checked)}
                       className="w-4 h-4 text-[#15803D] rounded border-[#C9C5B9] focus:ring-[#15803D] mt-0.5"
                     />
-                    <span className="text-xs text-[#142429] leading-snug">
+                    <span className="text-xs text-[#111613] leading-snug">
                       I consent to PillSync processing my prescription data under India's{' '}
                       <strong>Digital Personal Data Protection (DPDP) Act 2023</strong>.{' '}
                       <button
                         type="button"
                         onClick={() => setModalType('privacy')}
-                        className="text-[#0F4C5C] font-bold underline"
+                        className="text-[#0F766E] font-bold underline"
                       >
                         Read Policy
                       </button>
@@ -2357,13 +2364,13 @@ export const RealPillSyncApp: React.FC = () => {
           </div>
 
           <div className="px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 text-center">
-            <span className="text-xs text-[#4B5D63] font-medium">Already registered? </span>
+            <span className="text-xs text-[#5F6B64] font-medium">Already registered? </span>
             <button
               onClick={() => {
                 setAuthError('');
                 setCurrentScreen('login');
               }}
-              className="text-xs font-bold text-[#0F4C5C] hover:underline"
+              className="text-xs font-bold text-[#0F766E] hover:underline"
             >
               Sign In
             </button>
@@ -2373,15 +2380,15 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* ---------------- 5. APP LOCK SCREEN (1 MINUTE BACKGROUND TIMEOUT) ---------------- */}
       {currentScreen === 'app-lock' && (
-        <div className="flex-1 flex flex-col items-center justify-between p-6 bg-[#F7F6F2] text-center">
+        <div className="flex-1 flex flex-col items-center justify-between p-6 bg-[#F6F7F5] text-center">
           <div />
-          <div className="w-full max-w-xs bg-white border border-[#DFDDD4] rounded-2xl p-6 space-y-4">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#E6F2F3] text-[#0F4C5C] border border-[#C6E0E3] flex items-center justify-center">
+          <div className="w-full max-w-xs bg-white border border-[#E3E7E4] rounded-2xl p-6 space-y-4">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#E9F7EE] text-[#0F766E] border border-[#C6E0E3] flex items-center justify-center">
               <Lock className="w-7 h-7" />
             </div>
             <div>
-              <h3 className="text-xl font-extrabold text-[#142429] tracking-tight">{t('lockedTitle')}</h3>
-              <p className="text-xs text-[#4B5D63] mt-1 leading-relaxed">
+              <h3 className="text-xl font-extrabold text-[#111613] tracking-tight">{t('lockedTitle')}</h3>
+              <p className="text-xs text-[#5F6B64] mt-1 leading-relaxed">
                 {t('lockedSubtitle')}
               </p>
             </div>
@@ -2399,12 +2406,12 @@ export const RealPillSyncApp: React.FC = () => {
               value={unlockPin}
               onChange={(e) => setUnlockPin(e.target.value.replace(/\D/g, ''))}
               placeholder="••••"
-              className="w-44 h-14 mx-auto bg-[#F7F6F2] border border-[#DFDDD4] rounded-xl text-center text-2xl font-bold tracking-[10px] tabular-nums focus:bg-white focus:border-[#0F4C5C] focus:outline-none block"
+              className="w-44 h-14 mx-auto bg-[#F6F7F5] border border-[#E3E7E4] rounded-xl text-center text-2xl font-bold tracking-[10px] tabular-nums focus:bg-white focus:border-[#0F766E] focus:outline-none block"
             />
 
             <button
               onClick={handleUnlockPin}
-              className="w-full h-12 bg-[#0F4C5C] hover:bg-[#0A3743] text-white font-bold rounded-xl text-sm transition-colors"
+              className="w-full h-12 bg-[#0F766E] hover:bg-[#0D655E] text-white font-bold rounded-xl text-sm transition-colors"
             >
               {t('unlockPin')}
             </button>
@@ -2426,6 +2433,9 @@ export const RealPillSyncApp: React.FC = () => {
           activeLanguage={activeLanguage}
           isOnline={isOnline}
           selectedProfileId={selectedProfileId}
+          selectedProfileName={
+            profiles.find((p) => p.id === selectedProfileId)?.name || currentUser.name
+          }
           medicines={medicines}
           reminders={reminders}
           reminderSettings={reminderSettings}
@@ -2548,20 +2558,20 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* ---------------- 9. SETTINGS SCREEN (OPENED FROM TOP CORNER ICON) ---------------- */}
       {currentScreen === 'settings' && currentUser && (
-        <div className="flex-1 flex flex-col bg-[#F7F6F2] overflow-y-auto">
-          <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 bg-[#F7F6F2] shrink-0 flex items-center justify-between gap-3 relative">
+        <div className="flex-1 flex flex-col bg-[#F6F7F5] overflow-y-auto">
+          <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 bg-[#F6F7F5] shrink-0 flex items-center justify-between gap-3 relative">
             <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
                 onClick={() => setCurrentScreen(settingsReturnScreen)}
                 aria-label="Back"
-                className="w-9 h-9 rounded-full bg-white border border-[#DFDDD4] hover:border-[#0F4C5C] text-[#142429] flex items-center justify-center shrink-0 transition-colors"
+                className="w-9 h-9 rounded-full bg-white border border-[#E3E7E4] hover:border-[#0F766E] text-[#111613] flex items-center justify-center shrink-0 transition-colors"
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
               <div className="min-w-0">
-                <h2 className="text-xl font-extrabold tracking-tight text-[#142429] truncate">Settings</h2>
-                <p className="text-xs text-[#4B5D63] font-medium truncate">
+                <h2 className="text-xl font-extrabold tracking-tight text-[#111613] truncate">Settings</h2>
+                <p className="text-xs text-[#5F6B64] font-medium truncate">
                   Language, meal schedule, AI OCR &amp; privacy
                 </p>
               </div>
@@ -2572,27 +2582,27 @@ export const RealPillSyncApp: React.FC = () => {
               onClick={() => setShowAccountPopover((v) => !v)}
               aria-label="Account details"
               title={currentUser.name}
-              className="w-9 h-9 rounded-full bg-[#0F4C5C] hover:bg-[#0A3743] text-white flex items-center justify-center font-extrabold text-sm shrink-0 transition-colors"
+              className="w-9 h-9 rounded-full bg-[#0F766E] hover:bg-[#0D655E] text-white flex items-center justify-center font-extrabold text-sm shrink-0 transition-colors"
             >
               {currentUser.name[0]?.toUpperCase() || <User className="w-4 h-4" />}
             </button>
 
             {showAccountPopover && (
-              <div className="absolute right-4 top-14 z-30 w-64 bg-white border border-[#DFDDD4] rounded-2xl p-3.5 shadow-[0_14px_32px_-8px_rgba(15,76,92,0.2)] space-y-2.5">
+              <div className="absolute right-4 top-14 z-30 w-64 bg-white border border-[#E3E7E4] rounded-2xl p-3.5 shadow-[0_14px_32px_-8px_rgba(15,76,92,0.2)] space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-sm font-extrabold text-[#142429] truncate">{currentUser.name}</div>
-                    <div className="text-xs text-[#4B5D63] truncate">{currentUser.email}</div>
+                    <div className="text-sm font-extrabold text-[#111613] truncate">{currentUser.name}</div>
+                    <div className="text-xs text-[#5F6B64] truncate">{currentUser.email}</div>
                   </div>
                   <span className="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#15803D] text-[10px] font-extrabold shrink-0">
                     DPDP
                   </span>
                 </div>
-                <div className="pt-2 border-t border-[#EFECE4] flex items-center justify-between">
+                <div className="pt-2 border-t border-[#E3E7E4] flex items-center justify-between">
                   <button
                     type="button"
                     onClick={() => setShowAccountPopover(false)}
-                    className="text-xs font-bold text-[#4B5D63] hover:text-[#142429]"
+                    className="text-xs font-bold text-[#5F6B64] hover:text-[#111613]"
                   >
                     Close
                   </button>
@@ -2614,20 +2624,20 @@ export const RealPillSyncApp: React.FC = () => {
           <div className="px-4 pt-2 pb-6 space-y-4 flex-1">
 
           {/* Grouped System & Offline Rows */}
-          <div className="bg-white border border-[#DFDDD4] rounded-3xl overflow-hidden divide-y divide-[#EFECE4]">
+          <div className="bg-white border border-[#E3E7E4] rounded-[16px] overflow-hidden divide-y divide-[#E3E7E4]">
             <button
               onClick={() => setShowStorageModal(true)}
-              className="w-full p-4 hover:bg-[#F7F6F2] flex items-center justify-between text-left transition-colors"
+              className="w-full p-4 hover:bg-[#F6F7F5] flex items-center justify-between text-left transition-colors"
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#E6F2F3] text-[#0F4C5C] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#E9F7EE] text-[#0F766E] flex items-center justify-center shrink-0">
                   <HardDrive className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="text-sm font-bold text-[#142429] block">
+                  <span className="text-sm font-bold text-[#111613] block">
                     Storage &amp; Offline Health
                   </span>
-                  <span className="text-xs text-[#4B5D63]">
+                  <span className="text-xs text-[#5F6B64]">
                     {isOnline ? 'Online · Storage usage & offline queue' : "You're offline · Data safe locally"}
                   </span>
                 </div>
@@ -2638,17 +2648,17 @@ export const RealPillSyncApp: React.FC = () => {
             {!isNativeCapacitorApp() && (
               <button
                 onClick={() => setShowInstallModal(true)}
-                className="w-full p-4 hover:bg-[#F7F6F2] flex items-center justify-between text-left transition-colors"
+                className="w-full p-4 hover:bg-[#F6F7F5] flex items-center justify-between text-left transition-colors"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[#ECFDF5] text-[#15803D] flex items-center justify-center shrink-0">
                     <Download className="w-5 h-5" />
                   </div>
                   <div>
-                    <span className="text-sm font-bold text-[#142429] block">
+                    <span className="text-sm font-bold text-[#111613] block">
                       Install to Home Screen
                     </span>
-                    <span className="text-xs text-[#4B5D63]">
+                    <span className="text-xs text-[#5F6B64]">
                       Step-by-step guidance for Android and iOS
                     </span>
                   </div>
@@ -2659,13 +2669,13 @@ export const RealPillSyncApp: React.FC = () => {
           </div>
 
           {/* Default Language Selection */}
-          <div className="p-4 bg-white border border-[#DFDDD4] rounded-2xl space-y-3">
+          <div className="p-4 bg-white border border-[#E3E7E4] rounded-2xl space-y-3">
             <div className="flex items-center justify-between">
-              <div className="text-sm font-bold text-[#142429] flex items-center gap-2">
-                <Globe className="w-4 h-4 text-[#0F4C5C]" />
+              <div className="text-sm font-bold text-[#111613] flex items-center gap-2">
+                <Globe className="w-4 h-4 text-[#0F766E]" />
                 <span>Preferred Language</span>
               </div>
-              <span className="text-xs font-bold text-[#0F4C5C]">
+              <span className="text-xs font-bold text-[#0F766E]">
                 {activeLanguage.nativeName}
               </span>
             </div>
@@ -2684,8 +2694,8 @@ export const RealPillSyncApp: React.FC = () => {
                   }}
                   className={`px-3 py-2.5 rounded-xl text-xs font-bold text-left border transition-colors ${
                     activeLanguage.code === lang.code
-                      ? 'bg-[#E6F2F3] border-[#0F4C5C] text-[#0F4C5C]'
-                      : 'bg-[#F7F6F2] border-[#DFDDD4] text-[#142429] hover:border-[#C9C5B9]'
+                      ? 'bg-[#E9F7EE] border-[#0F766E] text-[#0F766E]'
+                      : 'bg-[#F6F7F5] border-[#E3E7E4] text-[#111613] hover:border-[#C9C5B9]'
                   }`}
                 >
                   {lang.nativeName}
@@ -2695,9 +2705,9 @@ export const RealPillSyncApp: React.FC = () => {
           </div>
 
           {/* Meal & Sleep Times (Auto-reminder anchor times) */}
-          <div className="p-4 bg-white border border-[#DFDDD4] rounded-2xl space-y-3">
+          <div className="p-4 bg-white border border-[#E3E7E4] rounded-2xl space-y-3">
             <div className="flex items-center justify-between">
-              <div className="text-sm font-bold text-[#142429] flex items-center gap-2">
+              <div className="text-sm font-bold text-[#111613] flex items-center gap-2">
                 <AlarmClock className="w-4 h-4 text-[#15803D]" />
                 <span>Meal &amp; Sleep Times</span>
               </div>
@@ -2705,7 +2715,7 @@ export const RealPillSyncApp: React.FC = () => {
                 <span className="text-xs font-bold text-[#15803D]">Saved &amp; rebuilt</span>
               )}
             </div>
-            <p className="text-xs text-[#4B5D63] leading-relaxed">
+            <p className="text-xs text-[#5F6B64] leading-relaxed">
               Before food runs 30m earlier, after food 30m later, and empty stomach 60m earlier.
             </p>
             <div className="grid grid-cols-2 gap-2.5 text-xs">
@@ -2719,7 +2729,7 @@ export const RealPillSyncApp: React.FC = () => {
                 ] as { key: keyof MealTimesConfig; label: string }[]
               ).map((slot) => (
                 <div key={slot.key}>
-                  <label className="block text-[11px] font-bold text-[#4B5D63] mb-1">
+                  <label className="block text-[11px] font-bold text-[#5F6B64] mb-1">
                     {slot.label}
                   </label>
                   <input
@@ -2728,7 +2738,7 @@ export const RealPillSyncApp: React.FC = () => {
                     onChange={(e) =>
                       setMealTimesDraft((prev) => ({ ...prev, [slot.key]: e.target.value }))
                     }
-                    className="w-full h-10 px-2.5 border border-[#DFDDD4] rounded-xl text-xs font-semibold tabular-nums bg-[#F7F6F2] focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
+                    className="w-full h-10 px-2.5 border border-[#E3E7E4] rounded-xl text-xs font-semibold tabular-nums bg-[#F6F7F5] focus:bg-white focus:border-[#0F766E] focus:outline-none"
                   />
                 </div>
               ))}
@@ -2736,28 +2746,28 @@ export const RealPillSyncApp: React.FC = () => {
             <button
               type="button"
               onClick={() => handleSaveMealTimesAndRebuild(mealTimesDraft)}
-              className="w-full h-11 bg-[#0F4C5C] hover:bg-[#0A3743] text-white rounded-xl text-xs font-bold transition-colors"
+              className="w-full h-11 bg-[#0F766E] hover:bg-[#0D655E] text-white rounded-xl text-xs font-bold transition-colors"
             >
               Save &amp; Update Meal-Based Reminders
             </button>
           </div>
 
           {/* AI & Server Connection (Mobile & Standalone OCR) */}
-          <div className="p-4 bg-white border border-[#DFDDD4] rounded-2xl space-y-3">
+          <div className="p-4 bg-white border border-[#E3E7E4] rounded-2xl space-y-3">
             <div className="flex items-center justify-between">
-              <div className="text-sm font-bold text-[#142429] flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#0F4C5C]" />
+              <div className="text-sm font-bold text-[#111613] flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[#0F766E]" />
                 <span>AI Handwriting OCR &amp; Server</span>
               </div>
               {aiSettingsSaved && (
                 <span className="text-xs font-bold text-[#15803D]">Saved</span>
               )}
             </div>
-            <p className="text-xs text-[#4B5D63] leading-relaxed">
+            <p className="text-xs text-[#5F6B64] leading-relaxed">
               Add your Gemini API key to read prescriptions directly on your phone, or set a PillSync server URL. Keys stay locally on your device.
             </p>
             <div>
-              <label className="block text-[11px] font-bold text-[#4B5D63] mb-1">
+              <label className="block text-[11px] font-bold text-[#5F6B64] mb-1">
                 Gemini API Key (optional for direct mobile OCR)
               </label>
               <div className="relative flex items-center">
@@ -2766,12 +2776,12 @@ export const RealPillSyncApp: React.FC = () => {
                   placeholder="AIza..."
                   value={geminiKeyInput}
                   onChange={(e) => setGeminiKeyInput(e.target.value)}
-                  className="w-full h-10 pl-3 pr-9 border border-[#DFDDD4] rounded-xl text-xs bg-[#F7F6F2] focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
+                  className="w-full h-10 pl-3 pr-9 border border-[#E3E7E4] rounded-xl text-xs bg-[#F6F7F5] focus:bg-white focus:border-[#0F766E] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowGeminiKey((v) => !v)}
-                  className="absolute right-2.5 text-[#4B5D63] hover:text-[#142429]"
+                  className="absolute right-2.5 text-[#5F6B64] hover:text-[#111613]"
                   aria-label="Toggle Gemini API key visibility"
                 >
                   {showGeminiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -2779,7 +2789,7 @@ export const RealPillSyncApp: React.FC = () => {
               </div>
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-[#4B5D63] mb-1">
+              <label className="block text-[11px] font-bold text-[#5F6B64] mb-1">
                 PillSync Backend URL (optional)
               </label>
               <input
@@ -2787,7 +2797,7 @@ export const RealPillSyncApp: React.FC = () => {
                 placeholder="https://your-pillsync-server.example.com"
                 value={serverUrlInput}
                 onChange={(e) => setServerUrlInput(e.target.value)}
-                className="w-full h-10 px-3 border border-[#DFDDD4] rounded-xl text-xs bg-[#F7F6F2] focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
+                className="w-full h-10 px-3 border border-[#E3E7E4] rounded-xl text-xs bg-[#F6F7F5] focus:bg-white focus:border-[#0F766E] focus:outline-none"
               />
             </div>
             <button
@@ -2798,37 +2808,37 @@ export const RealPillSyncApp: React.FC = () => {
                 setAiSettingsSaved(true);
                 setTimeout(() => setAiSettingsSaved(false), 2500);
               }}
-              className="w-full h-10 bg-[#0F4C5C] hover:bg-[#0A3743] text-white rounded-xl text-xs font-bold transition-colors"
+              className="w-full h-10 bg-[#0F766E] hover:bg-[#0D655E] text-white rounded-xl text-xs font-bold transition-colors"
             >
               Save AI &amp; Server Settings
             </button>
           </div>
 
           {/* Security & PIN Lock */}
-          <div className="p-4 bg-white border border-[#DFDDD4] rounded-2xl space-y-2.5">
+          <div className="p-4 bg-white border border-[#E3E7E4] rounded-2xl space-y-2.5">
             <div className="flex items-center justify-between">
-              <div className="text-sm font-bold text-[#142429] flex items-center gap-2">
-                <Lock className="w-4 h-4 text-[#0F4C5C]" />
+              <div className="text-sm font-bold text-[#111613] flex items-center gap-2">
+                <Lock className="w-4 h-4 text-[#0F766E]" />
                 <span>PIN Lock Protection</span>
               </div>
-              <span className="text-[11px] font-bold px-2.5 py-0.5 bg-[#EFECE4] rounded-md text-[#142429]">
+              <span className="text-[11px] font-bold px-2.5 py-0.5 bg-[#E3E7E4] rounded-md text-[#111613]">
                 {currentUser.pinHash ? 'Configured' : 'Not Set'}
               </span>
             </div>
-            <p className="text-xs text-[#4B5D63] leading-relaxed">
+            <p className="text-xs text-[#5F6B64] leading-relaxed">
               Auto-locks the app when left in the background for 1 minute to prevent unauthorized access.
             </p>
             <button
               onClick={() => setShowPinModal(true)}
-              className="w-full h-10 bg-[#F7F6F2] hover:bg-[#EFECE4] border border-[#DFDDD4] text-[#142429] rounded-xl text-xs font-bold transition-colors"
+              className="w-full h-10 bg-[#F6F7F5] hover:bg-[#E3E7E4] border border-[#E3E7E4] text-[#111613] rounded-xl text-xs font-bold transition-colors"
             >
               {currentUser.pinHash ? 'Change 4-Digit PIN' : 'Set Up Security PIN'}
             </button>
           </div>
 
           {/* Data Export & Account Deletion (DPDP Act) */}
-          <div className="p-4 bg-white border border-[#DFDDD4] rounded-2xl space-y-3">
-            <div className="text-sm font-bold text-[#142429] flex items-center gap-2">
+          <div className="p-4 bg-white border border-[#E3E7E4] rounded-2xl space-y-3">
+            <div className="text-sm font-bold text-[#111613] flex items-center gap-2">
               <Shield className="w-4 h-4 text-[#15803D]" />
               <span>DPDP Act 2023 Data Rights</span>
             </div>
@@ -2850,13 +2860,13 @@ export const RealPillSyncApp: React.FC = () => {
                 a.click();
                 URL.revokeObjectURL(url);
               }}
-              className="w-full h-10 bg-[#E6F2F3] text-[#0F4C5C] hover:bg-[#D7EBED] rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+              className="w-full h-10 bg-[#E9F7EE] text-[#0F766E] hover:bg-[#D7EBED] rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors"
             >
               <Download className="w-4 h-4" />
               <span>Download My Health Records (JSON)</span>
             </button>
 
-            <div className="pt-3 mt-2 border-t border-[#EFECE4]">
+            <div className="pt-3 mt-2 border-t border-[#E3E7E4]">
               <button
                 onClick={() => setShowDeleteAccountModal(true)}
                 className="w-full h-10 bg-white border border-[#FECDD3] text-[#BE123C] hover:bg-[#FFF1F2] rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors"
@@ -2868,12 +2878,12 @@ export const RealPillSyncApp: React.FC = () => {
           </div>
 
           {/* About & Translation Quality Feedback */}
-          <div className="p-4 bg-white border border-[#DFDDD4] rounded-2xl space-y-2.5">
-            <div className="text-sm font-bold text-[#142429] flex items-center gap-2">
-              <Info className="w-4 h-4 text-[#0F4C5C]" />
+          <div className="p-4 bg-white border border-[#E3E7E4] rounded-2xl space-y-2.5">
+            <div className="text-sm font-bold text-[#111613] flex items-center gap-2">
+              <Info className="w-4 h-4 text-[#0F766E]" />
               <span>About PillSync</span>
             </div>
-            <p className="text-xs text-[#4B5D63] leading-relaxed">
+            <p className="text-xs text-[#5F6B64] leading-relaxed">
               Version 1.0 · Built-in medical glossaries in 7 languages.
             </p>
             <button
@@ -2882,9 +2892,9 @@ export const RealPillSyncApp: React.FC = () => {
                 setReportTransSubmitted(false);
                 setShowReportTransModal(true);
               }}
-              className="w-full h-10 bg-[#F7F6F2] hover:bg-[#EFECE4] border border-[#DFDDD4] text-[#142429] rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+              className="w-full h-10 bg-[#F6F7F5] hover:bg-[#E3E7E4] border border-[#E3E7E4] text-[#111613] rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors"
             >
-              <MessageSquare className="w-4 h-4 text-[#0F4C5C]" />
+              <MessageSquare className="w-4 h-4 text-[#0F766E]" />
               <span>Report a translation error</span>
             </button>
           </div>
@@ -2892,7 +2902,7 @@ export const RealPillSyncApp: React.FC = () => {
           {/* Sign Out Button */}
           <button
             onClick={handleLogout}
-            className="w-full h-11 bg-white border border-[#DFDDD4] hover:bg-[#EFECE4] text-[#142429] font-bold rounded-2xl text-xs flex items-center justify-center gap-2 transition-colors"
+            className="w-full h-11 bg-white border border-[#E3E7E4] hover:bg-[#E3E7E4] text-[#111613] font-bold rounded-2xl text-xs flex items-center justify-center gap-2 transition-colors"
           >
             <LogOut className="w-4 h-4 text-[#BE123C]" />
             <span>Sign Out</span>
@@ -2903,9 +2913,9 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* ---------------- 10. PRESCRIPTION DETAILS SCREEN (REAL + ADD BUTTON) ---------------- */}
       {currentScreen === 'capture-metadata' && currentUser && (
-        <div className="flex-1 flex flex-col bg-[#F7F6F2] justify-between overflow-y-auto">
+        <div className="flex-1 flex flex-col bg-[#F6F7F5] justify-between overflow-y-auto">
           <div>
-            <div className="bg-[#0F4C5C] text-white px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-4 flex items-center justify-between">
+            <div className="bg-[#0F766E] text-white px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-4 flex items-center justify-between">
               <div>
                 <h3 className="text-lg font-extrabold tracking-tight">Prescription Details</h3>
                 <p className="text-xs text-[#CBE4EA]">Assign family profile before AI reading</p>
@@ -2921,7 +2931,7 @@ export const RealPillSyncApp: React.FC = () => {
             <div className="p-4 space-y-4">
               {/* Thumbnail Preview */}
               {capturedBase64 && (
-                <div className="h-36 bg-[#142429] rounded-2xl overflow-hidden flex items-center justify-center relative border border-[#DFDDD4]">
+                <div className="h-36 bg-[#111613] rounded-2xl overflow-hidden flex items-center justify-center relative border border-[#E3E7E4]">
                   <img
                     src={capturedBase64}
                     alt="Captured"
@@ -2931,10 +2941,10 @@ export const RealPillSyncApp: React.FC = () => {
               )}
 
               {/* "Who is this for?" Profile Selector with working "+ Add" button */}
-              <div className="bg-white border border-[#DFDDD4] rounded-2xl p-4 space-y-4">
+              <div className="bg-white border border-[#E3E7E4] rounded-2xl p-4 space-y-4">
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label className="text-xs font-bold text-[#142429]">
+                    <label className="text-xs font-bold text-[#111613]">
                       Who is this prescription for? *
                     </label>
                     <button
@@ -2943,7 +2953,7 @@ export const RealPillSyncApp: React.FC = () => {
                         setEditingProfile(null);
                         setShowAddProfileModal(true);
                       }}
-                      className="text-xs font-bold text-[#0F4C5C] flex items-center gap-1 hover:underline"
+                      className="text-xs font-bold text-[#0F766E] flex items-center gap-1 hover:underline"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add profile</span>
@@ -2958,8 +2968,8 @@ export const RealPillSyncApp: React.FC = () => {
                         onClick={() => setSelectedProfileId(prof.id)}
                         className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors ${
                           selectedProfileId === prof.id
-                            ? 'bg-[#E6F2F3] border-[#0F4C5C] text-[#0F4C5C]'
-                            : 'bg-[#F7F6F2] border-[#DFDDD4] text-[#4B5D63] hover:border-[#C9C5B9]'
+                            ? 'bg-[#E9F7EE] border-[#0F766E] text-[#0F766E]'
+                            : 'bg-[#F6F7F5] border-[#E3E7E4] text-[#5F6B64] hover:border-[#C9C5B9]'
                         }`}
                       >
                         {prof.name} {prof.isDefault && '(Me)'}
@@ -2970,7 +2980,7 @@ export const RealPillSyncApp: React.FC = () => {
 
                 {/* Doctor Name Field (EMPTY by default) */}
                 <div>
-                  <label className="block text-xs font-bold text-[#142429] mb-1.5">
+                  <label className="block text-xs font-bold text-[#111613] mb-1.5">
                     Doctor Name (optional)
                   </label>
                   <input
@@ -2978,20 +2988,20 @@ export const RealPillSyncApp: React.FC = () => {
                     placeholder="Leave blank or enter doctor's name"
                     value={rxDoctorName}
                     onChange={(e) => setRxDoctorName(e.target.value)}
-                    className="w-full h-12 px-3.5 bg-[#F7F6F2] border border-[#DFDDD4] rounded-xl text-sm font-medium text-[#142429] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
+                    className="w-full h-12 px-3.5 bg-[#F6F7F5] border border-[#E3E7E4] rounded-xl text-sm font-medium text-[#111613] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F766E] focus:outline-none"
                   />
                 </div>
 
                 {/* Prescription Date Field (defaults to today) */}
                 <div>
-                  <label className="block text-xs font-bold text-[#142429] mb-1.5">
+                  <label className="block text-xs font-bold text-[#111613] mb-1.5">
                     Prescription Date
                   </label>
                   <input
                     type="date"
                     value={rxDate}
                     onChange={(e) => setRxDate(e.target.value)}
-                    className="w-full h-12 px-3.5 bg-[#F7F6F2] border border-[#DFDDD4] rounded-xl text-sm font-medium text-[#142429] tabular-nums focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
+                    className="w-full h-12 px-3.5 bg-[#F6F7F5] border border-[#E3E7E4] rounded-xl text-sm font-medium text-[#111613] tabular-nums focus:bg-white focus:border-[#0F766E] focus:outline-none"
                   />
                 </div>
               </div>
@@ -3084,6 +3094,9 @@ export const RealPillSyncApp: React.FC = () => {
           followUp={ocrResult?.followUp}
           notes={ocrNotes}
           medicines={ocrMedicines}
+          existingMedicines={medicines.filter(
+            (m) => m.confirmed && (!selectedProfileId || m.profileId === selectedProfileId)
+          )}
           readingFailed={!!ocrError && ocrMedicines.length === 0}
           errorMessage={ocrError || ''}
           language={activeLanguage}
@@ -3257,10 +3270,16 @@ export const RealPillSyncApp: React.FC = () => {
           <StorageOfflineModal
             isOpen={showStorageModal}
             userId={currentUser?.id || ''}
+            encryptionKey={authService.getEncryptionKey()}
             isOnline={isOnline}
             queuedCount={queuedScans.length}
             onClose={() => setShowStorageModal(false)}
             onSyncQueuedScans={syncQueuedScans}
+            onDataRestored={async () => {
+              if (currentUser) {
+                await loadUserData(currentUser.id);
+              }
+            }}
           />
         </React.Suspense>
       )}
@@ -3273,11 +3292,11 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* OFFLINE HEALTH ASSISTANT MODAL */}
       {showAssistantModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
-          <div className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl text-slate-800 max-h-[85vh] flex flex-col">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111613]/40 animate-in fade-in">
+          <div className="w-full max-w-md bg-white rounded-[16px] p-5 border border-[#E3E7E4] text-slate-800 max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-blue-100 text-[#1E88E5] flex items-center justify-center">
+                <div className="w-8 h-8 rounded-xl bg-blue-100 text-[#0F766E] flex items-center justify-center">
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <div>
@@ -3312,7 +3331,7 @@ export const RealPillSyncApp: React.FC = () => {
                         key={chip}
                         type="button"
                         onClick={() => submitAssistantQuery(chip)}
-                        className="px-2.5 py-1.5 bg-slate-100 hover:bg-blue-50 hover:text-[#1E88E5] text-slate-700 rounded-xl text-[11px] font-medium"
+                        className="px-2.5 py-1.5 bg-slate-100 hover:bg-blue-50 hover:text-[#0F766E] text-slate-700 rounded-xl text-[11px] font-medium"
                       >
                         {chip}
                       </button>
@@ -3329,7 +3348,7 @@ export const RealPillSyncApp: React.FC = () => {
                       <div
                         className={`max-w-[85%] p-3 rounded-2xl text-xs leading-relaxed whitespace-pre-line ${
                           msg.sender === 'user'
-                            ? 'bg-[#1E88E5] text-white rounded-br-none'
+                            ? 'bg-[#0F766E] text-white rounded-br-none'
                             : 'bg-slate-100 text-slate-800 rounded-bl-none'
                         }`}
                       >
@@ -3358,11 +3377,11 @@ export const RealPillSyncApp: React.FC = () => {
                 placeholder={isOnline ? 'Ask about medicines...' : 'Ask about schedule (works offline)...'}
                 value={assistantQuery}
                 onChange={(e) => setAssistantQuery(e.target.value)}
-                className="flex-1 h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#1E88E5] focus:outline-none"
+                className="flex-1 h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#0F766E] focus:outline-none"
               />
               <button
                 type="submit"
-                className="w-10 h-10 bg-[#1E88E5] text-white rounded-xl flex items-center justify-center shrink-0 hover:bg-blue-700"
+                className="w-10 h-10 bg-[#0F766E] text-white rounded-xl flex items-center justify-center shrink-0 hover:bg-blue-700"
               >
                 <Send className="w-4 h-4" />
               </button>
@@ -3391,11 +3410,11 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* INLINE AI & SERVER SETUP MODAL */}
       {showAiSetupModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl text-slate-800 space-y-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111613]/40">
+          <div className="w-full max-w-sm bg-white rounded-[16px] p-5 border border-[#E3E7E4] text-slate-800 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="w-9 h-9 rounded-2xl bg-blue-50 text-[#1E88E5] flex items-center justify-center">
+                <div className="w-9 h-9 rounded-2xl bg-blue-50 text-[#0F766E] flex items-center justify-center">
                   <Sparkles className="w-5 h-5" />
                 </div>
                 <div>
@@ -3481,8 +3500,8 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* PIN SETUP MODAL */}
       {showPinModal && currentUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl text-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111613]/40">
+          <div className="w-full max-w-sm bg-white rounded-[16px] p-5 border border-[#E3E7E4] text-slate-800">
             <h4 className="text-sm font-bold text-slate-900 mb-1">Set 4-6 Digit Security PIN</h4>
             <p className="text-[11px] text-slate-500 mb-3">
               PIN is hashed with PBKDF2 salt. Automatically locks when backgrounded for 1+ minute.
@@ -3514,7 +3533,7 @@ export const RealPillSyncApp: React.FC = () => {
                     alert('Security PIN configured successfully.');
                   }
                 }}
-                className="flex-1 h-9 bg-[#1E88E5] text-white rounded-xl text-xs font-bold"
+                className="flex-1 h-9 bg-[#0F766E] text-white rounded-xl text-xs font-bold"
               >
                 Save PIN
               </button>
@@ -3525,8 +3544,8 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* FORGOT PASSWORD MODAL */}
       {showForgotModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl text-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111613]/40">
+          <div className="w-full max-w-sm bg-white rounded-[16px] p-5 border border-[#E3E7E4] text-slate-800">
             <h4 className="text-sm font-bold text-slate-900 mb-1">Reset Account Password</h4>
             <p className="text-[11px] text-slate-500 mb-3">
               Enter your registered email address to receive password recovery instructions.
@@ -3558,7 +3577,7 @@ export const RealPillSyncApp: React.FC = () => {
                   setForgotSuccess(true);
                 }
               }}
-              className="w-full h-10 bg-[#1E88E5] text-white rounded-xl text-xs font-bold"
+              className="w-full h-10 bg-[#0F766E] text-white rounded-xl text-xs font-bold"
             >
               {forgotSuccess || !isOnline ? 'Close' : 'Send Reset Link'}
             </button>
@@ -3568,8 +3587,8 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* DELETE PRESCRIPTION CONFIRMATION MODAL */}
       {showDeleteRxId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl text-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111613]/40">
+          <div className="w-full max-w-sm bg-white rounded-[16px] p-5 border border-[#E3E7E4] text-slate-800">
             <div className="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center mb-3">
               <Trash2 className="w-5 h-5" />
             </div>
@@ -3597,8 +3616,8 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* DELETE ACCOUNT MODAL */}
       {showDeleteAccountModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl text-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111613]/40">
+          <div className="w-full max-w-sm bg-white rounded-[16px] p-5 border border-[#E3E7E4] text-slate-800">
             <div className="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center mb-3">
               <Trash2 className="w-5 h-5" />
             </div>
@@ -3637,8 +3656,8 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* REPORT TRANSLATION ERROR MODAL */}
       {showReportTransModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl text-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111613]/40">
+          <div className="w-full max-w-sm bg-white rounded-[16px] p-5 border border-[#E3E7E4] text-slate-800">
             <h4 className="text-sm font-bold text-slate-900 mb-1">Report a translation error</h4>
             <p className="text-[11px] text-slate-500 mb-3">
               Help native speakers improve PillSync's built-in glossary. Note the language, English phrase, and suggested wording.
@@ -3653,7 +3672,7 @@ export const RealPillSyncApp: React.FC = () => {
                 placeholder="e.g. Hindi: 'after food' wording or medicine sentence..."
                 value={reportTransText}
                 onChange={(e) => setReportTransText(e.target.value)}
-                className="w-full p-3 border border-slate-300 rounded-xl text-xs mb-3 focus:ring-2 focus:ring-[#1E88E5] focus:outline-none"
+                className="w-full p-3 border border-slate-300 rounded-xl text-xs mb-3 focus:ring-2 focus:ring-[#0F766E] focus:outline-none"
               />
             )}
             <div className="flex gap-2">
@@ -3682,7 +3701,7 @@ export const RealPillSyncApp: React.FC = () => {
                     }
                     setReportTransSubmitted(true);
                   }}
-                  className="flex-1 h-9 bg-[#1E88E5] text-white rounded-xl text-xs font-bold"
+                  className="flex-1 h-9 bg-[#0F766E] text-white rounded-xl text-xs font-bold"
                 >
                   Submit Feedback
                 </button>

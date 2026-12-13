@@ -37,6 +37,7 @@ export interface NativeGlanceWidgetState {
   dateStr: string;
   takenCount: number;
   totalCount: number;
+  nextDoseEpochMillis?: number;
   hasAction: boolean;
 }
 

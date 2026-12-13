@@ -15,7 +15,7 @@ interface GlanceWidgetProps {
   markTakenLabel?: string;
 }
 
-function getMinutesUntil(hhmm: string): number | null {
+function getTargetEpochMillis(hhmm: string): { minsUntil: number; targetEpochMillis: number } | null {
   const [hStr, mStr] = hhmm.split(':');
   const h = parseInt(hStr, 10);
   const m = parseInt(mStr, 10);
@@ -23,7 +23,11 @@ function getMinutesUntil(hhmm: string): number | null {
   const now = new Date();
   const target = new Date(now);
   target.setHours(h, m, 0, 0);
-  return Math.round((target.getTime() - now.getTime()) / 60000);
+  const diffMs = target.getTime() - now.getTime();
+  return {
+    minsUntil: Math.round(diffMs / 60000),
+    targetEpochMillis: target.getTime(),
+  };
 }
 
 export function computeGlanceWidgetSnapshot(params: {
@@ -46,11 +50,13 @@ export function computeGlanceWidgetSnapshot(params: {
     markTakenLabel = 'Mark Taken',
     dateStr = '',
   } = params;
-  const minsUntil = nextDue ? getMinutesUntil(nextDue.doseTime) : null;
+  const timing = nextDue ? getTargetEpochMillis(nextDue.doseTime) : null;
+  const minsUntil = timing ? timing.minsUntil : null;
   const showCountdown = nextDue !== null && minsUntil !== null && minsUntil >= 0 && minsUntil <= 90;
 
   return {
     minsUntil,
+    nextDoseEpochMillis: showCountdown && timing ? timing.targetEpochMillis : 0,
     showCountdown,
     metricLabel: showCountdown ? nextDoseLabel : todayLabel,
     heroValue: showCountdown ? `${minsUntil}m` : `${takenCount}/${totalCount}`,
