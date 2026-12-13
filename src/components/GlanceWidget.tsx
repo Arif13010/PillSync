@@ -9,6 +9,10 @@ interface GlanceWidgetProps {
   takenCount: number;
   totalCount: number;
   onMarkTaken: (reminder: StoredReminder) => void;
+  nextDoseLabel?: string;
+  todayLabel?: string;
+  allSyncedLabel?: string;
+  markTakenLabel?: string;
 }
 
 function getMinutesUntil(hhmm: string): number | null {
@@ -22,6 +26,46 @@ function getMinutesUntil(hhmm: string): number | null {
   return Math.round((target.getTime() - now.getTime()) / 60000);
 }
 
+export function computeGlanceWidgetSnapshot(params: {
+  nextDue: StoredReminder | null;
+  takenCount: number;
+  totalCount: number;
+  nextDoseLabel?: string;
+  todayLabel?: string;
+  allSyncedLabel?: string;
+  markTakenLabel?: string;
+  dateStr?: string;
+}) {
+  const {
+    nextDue,
+    takenCount,
+    totalCount,
+    nextDoseLabel = 'NEXT DOSE',
+    todayLabel = 'TODAY',
+    allSyncedLabel = 'All doses synced',
+    markTakenLabel = 'Mark Taken',
+    dateStr = '',
+  } = params;
+  const minsUntil = nextDue ? getMinutesUntil(nextDue.doseTime) : null;
+  const showCountdown = nextDue !== null && minsUntil !== null && minsUntil >= 0 && minsUntil <= 90;
+
+  return {
+    minsUntil,
+    showCountdown,
+    metricLabel: showCountdown ? nextDoseLabel : todayLabel,
+    heroValue: showCountdown ? `${minsUntil}m` : `${takenCount}/${totalCount}`,
+    subtitle: nextDue ? nextDue.medicineName : allSyncedLabel,
+    markTakenLabel,
+    todayLabel,
+    allSyncedLabel,
+    reminderId: nextDue?.id || '',
+    dateStr,
+    takenCount,
+    totalCount,
+    hasAction: nextDue !== null,
+  };
+}
+
 /**
  * Stage 2 — The 2-Second Glance Widget.
  * Strictly 1 hero number (countdown or adherence count) and 1 primary action (Mark Taken).
@@ -31,10 +75,21 @@ export const GlanceWidget: React.FC<GlanceWidgetProps> = ({
   takenCount,
   totalCount,
   onMarkTaken,
+  nextDoseLabel = 'NEXT DOSE',
+  todayLabel = 'TODAY',
+  allSyncedLabel = 'All doses synced',
+  markTakenLabel = 'Mark Taken',
 }) => {
   const prefersReduced = useReducedMotion();
-  const minsUntil = nextDue ? getMinutesUntil(nextDue.doseTime) : null;
-  const showCountdown = nextDue !== null && minsUntil !== null && minsUntil >= 0 && minsUntil <= 90;
+  const snapshot = computeGlanceWidgetSnapshot({
+    nextDue,
+    takenCount,
+    totalCount,
+    nextDoseLabel,
+    todayLabel,
+    allSyncedLabel,
+    markTakenLabel,
+  });
 
   return (
     <motion.section
@@ -45,19 +100,19 @@ export const GlanceWidget: React.FC<GlanceWidgetProps> = ({
       aria-label="Quick dose widget"
     >
       <div className="min-w-0">
-        {showCountdown ? (
+        {snapshot.showCountdown && snapshot.minsUntil !== null ? (
           <>
-            <span className="ps-metric-label text-[#5F6B64] block">NEXT DOSE</span>
+            <span className="ps-metric-label text-[#5F6B64] block">{nextDoseLabel}</span>
             <div className="ps-hero-metric text-[#111613] mt-1">
-              <RollingNumber value={minsUntil} suffix="m" />
+              <RollingNumber value={snapshot.minsUntil} suffix="m" />
             </div>
             <div className="text-[15px] text-[#5F6B64] truncate mt-1">
-              {nextDue.medicineName}
+              {snapshot.subtitle}
             </div>
           </>
         ) : (
           <>
-            <span className="ps-metric-label text-[#5F6B64] block">TODAY</span>
+            <span className="ps-metric-label text-[#5F6B64] block">{todayLabel}</span>
             <div className="ps-hero-metric text-[#111613] mt-1 flex items-baseline">
               <RollingNumber value={takenCount} />
               <span className="text-[24px] font-semibold text-[#5F6B64] ml-1">
@@ -65,7 +120,7 @@ export const GlanceWidget: React.FC<GlanceWidgetProps> = ({
               </span>
             </div>
             <div className="text-[15px] text-[#5F6B64] truncate mt-1">
-              {nextDue ? nextDue.medicineName : 'All doses synced'}
+              {snapshot.subtitle}
             </div>
           </>
         )}
@@ -80,7 +135,7 @@ export const GlanceWidget: React.FC<GlanceWidgetProps> = ({
           className="h-12 px-4 bg-[#0F766E] hover:bg-[#0D655E] text-white rounded-[12px] text-[15px] font-semibold inline-flex items-center gap-2 shrink-0 transition-colors"
         >
           <Check className="w-5 h-5" strokeWidth={1.75} />
-          <span>Mark Taken</span>
+          <span>{markTakenLabel}</span>
         </motion.button>
       )}
     </motion.section>

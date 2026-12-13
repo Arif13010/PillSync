@@ -9,9 +9,11 @@
 
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { isNativeCapacitorApp } from './aiConfig';
+import { buildPersistentDoseAlertBody } from '../utils/briefGenerator';
 import {
   NativeAlarmItem,
   NativeAlarmPermissions,
+  NativeGlanceWidgetState,
   NativePendingAction,
   PillSyncAlarm,
 } from './nativeAlarmPlugin';
@@ -118,6 +120,15 @@ export class ReminderService {
     }
   }
 
+  async syncGlanceWidget(state: NativeGlanceWidgetState): Promise<void> {
+    if (!isNativeCapacitorApp()) return;
+    try {
+      await PillSyncAlarm.updateGlanceWidget(state);
+    } catch {
+      // ignore if widget plugin unavailable
+    }
+  }
+
   async initNativeNotifications(
     onAction?: (actionId: string, extra: { reminderId?: string; dateStr?: string }) => void,
     onPendingSync?: () => void
@@ -151,8 +162,8 @@ export class ReminderService {
             {
               id: ANDROID_DOSE_ACTION_TYPE_ID,
               actions: [
-                { id: 'taken', title: 'Taken' },
-                { id: 'snooze', title: 'Snooze 10m' },
+                { id: 'taken', title: 'Mark Taken' },
+                { id: 'snooze', title: 'Snooze 15m' },
                 { id: 'skip', title: 'Skip', destructive: true },
               ],
             },
@@ -543,14 +554,16 @@ export class ReminderService {
             const timeLabel12h = formatAlarmTimeLabel12h(r.doseTime);
             const richBody =
               !settings.hideMedicineNamesInNotifications &&
-              langCode === 'en' &&
               med &&
               typeof med.remainingPills === 'number'
-                ? `${timeLabel12h} ${r.medicineName}${med.strength ? ` (${med.strength})` : ''} is waiting. ${
-                    r.foodTiming && r.foodTiming !== 'unspecified'
-                      ? `Take ${r.foodTiming.replace(/_/g, ' ')}`
-                      : 'Ready to log'
-                  } — ${med.remainingPills} pills left in this bottle.`
+                ? buildPersistentDoseAlertBody({
+                    doseTimeLabel: timeLabel12h,
+                    medicineName: r.medicineName,
+                    strength: med.strength,
+                    foodTiming: r.foodTiming,
+                    remainingPills: med.remainingPills,
+                    langCode,
+                  })
                 : payload.body;
             const alarmTitle = settings.hideMedicineNamesInNotifications
               ? 'Time for your medicine'

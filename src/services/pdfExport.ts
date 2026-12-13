@@ -3,7 +3,6 @@
 // @fontsource Indic & Noto Nastaliq Urdu fonts so conjuncts and RTL ligatures never show empty boxes,
 // then embeds high-DPI pages into a real .pdf document using jspdf.
 
-import { jsPDF } from 'jspdf';
 import { StoredPrescription, StoredMedicine, PatientProfile } from './db';
 import {
   MedicineTranslationResult,
@@ -268,7 +267,8 @@ export async function generateTranslatedPrescriptionPdf(params: {
     fCtx.fillText(ui.disclaimer, xPos, PAGE_H - 80);
   }
 
-  // Compile pages into PDF
+  // Compile pages into PDF (lazy-load jsPDF so initial bundle stays small)
+  const { jsPDF } = await import('jspdf');
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
   const pdfW = pdf.internal.pageSize.getWidth();
   const pdfH = pdf.internal.pageSize.getHeight();

@@ -37,10 +37,12 @@ public class PillSyncAlarmReceiver extends BroadcastReceiver {
 
         String reminderId = intent.getStringExtra(PillSyncAlarmService.EXTRA_REMINDER_ID);
         String dateStr = intent.getStringExtra(PillSyncAlarmService.EXTRA_DATE_STR);
-        int snoozeMinutes = intent.getIntExtra(PillSyncAlarmService.EXTRA_SNOOZE_MINUTES, 10);
+        int snoozeMinutes = intent.getIntExtra(PillSyncAlarmService.EXTRA_SNOOZE_MINUTES, 15);
 
         if (ACTION_TAKEN.equals(action)) {
             PillSyncAlarmStorage.recordPendingAction(context, reminderId, dateStr, "taken", null);
+            PillSyncAlarmStorage.markWidgetReminderTaken(context, reminderId);
+            PillSyncGlanceWidgetProvider.updateAllWidgets(context);
             PillSyncAlarmPlugin.notifyWebViewPendingActions();
             context.stopService(new Intent(context, PillSyncAlarmService.class));
         } else if (ACTION_SKIP.equals(action)) {

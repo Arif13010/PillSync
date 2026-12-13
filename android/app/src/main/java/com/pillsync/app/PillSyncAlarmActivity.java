@@ -18,7 +18,7 @@ public class PillSyncAlarmActivity extends AppCompatActivity {
     private String title;
     private String body;
     private String timeLabel;
-    private int snoozeMinutes = 10;
+    private int snoozeMinutes = 15;
 
     private final BroadcastReceiver closeReceiver = new BroadcastReceiver() {
         @Override

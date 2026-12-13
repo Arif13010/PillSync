@@ -20,7 +20,6 @@ import {
   EyeOff,
   Globe,
   Bell,
-  BellOff,
   Download,
   Info,
   Shield,
@@ -40,14 +39,9 @@ import {
   ArrowLeft,
   Check,
 } from 'lucide-react';
-import { AdherenceRing } from './ui/AdherenceRing';
-import { RefillRunwayGauge } from './ui/RefillRunwayGauge';
-import { GlanceWidget } from './GlanceWidget';
-import {
-  buildAdherenceBrief,
-  buildRefillBrief,
-  summarizeBottleSupply,
-} from '../utils/briefGenerator';
+import { computeGlanceWidgetSnapshot } from './GlanceWidget';
+import { TodayScreen } from './screens/TodayScreen';
+import { RefillRunwayScreen } from './screens/RefillRunwayScreen';
 import {
   UserAccount,
   PatientProfile,
@@ -61,7 +55,6 @@ import {
 } from '../services/db';
 import { authService } from '../services/auth';
 import { prescriptionCrypto } from '../services/crypto';
-import { fileImportService } from '../services/fileImport';
 import { ImageAnalysisService, QualityAnalysisResult } from '../services/imageAnalysis';
 import {
   parsePrescriptionWithGemini,
@@ -107,21 +100,16 @@ import {
 } from '../services/aiConfig';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { isOralForm, isTopicalForm, normalizeFormId } from '../config/medicineForms';
-import { PrescriptionCaptureModal } from './PrescriptionCaptureModal';
 import { QualityCheckModal } from './QualityCheckModal';
 import { AddProfileModal } from './AddProfileModal';
-import { ReviewMedicinesScreen } from './ReviewMedicinesScreen';
-import { DpdpComplianceModal } from './DpdpComplianceModal';
 import { ManualMedicineModal } from './ManualMedicineModal';
 import { InstallPwaModal } from './InstallPwaModal';
-import { StorageOfflineModal } from './StorageOfflineModal';
-import { PrescriptionTranslationView } from './PrescriptionTranslationView';
 import {
   HonestProgressScreen,
   HonestProgressStatus,
   OfflineQueuedConfirmation,
 } from './HonestProgressScreen';
-import { RemindersTab, UndoBannerState } from './RemindersTab';
+import type { UndoBannerState } from './RemindersTab';
 import {
   ActiveAlarmBanner,
   ConfirmScheduleDecision,
@@ -134,6 +122,25 @@ import {
   ReminderFormSavePayload,
   RemindersCreatedSummaryModal,
 } from './ReminderModals';
+
+const PrescriptionCaptureModal = React.lazy(() =>
+  import('./PrescriptionCaptureModal').then((m) => ({ default: m.PrescriptionCaptureModal }))
+);
+const ReviewMedicinesScreen = React.lazy(() =>
+  import('./ReviewMedicinesScreen').then((m) => ({ default: m.ReviewMedicinesScreen }))
+);
+const DpdpComplianceModal = React.lazy(() =>
+  import('./DpdpComplianceModal').then((m) => ({ default: m.DpdpComplianceModal }))
+);
+const StorageOfflineModal = React.lazy(() =>
+  import('./StorageOfflineModal').then((m) => ({ default: m.StorageOfflineModal }))
+);
+const PrescriptionTranslationView = React.lazy(() =>
+  import('./PrescriptionTranslationView').then((m) => ({ default: m.PrescriptionTranslationView }))
+);
+const RemindersTab = React.lazy(() =>
+  import('./RemindersTab').then((m) => ({ default: m.RemindersTab }))
+);
 
 type AppScreen =
   | 'splash'
@@ -386,23 +393,8 @@ export const RealPillSyncApp: React.FC = () => {
               setCurrentScreen('reminders');
               return;
             }
-            if (actionId === 'taken') {
-              await dbService.updateReminderStatus(activeUser.id, targetRem.id, 'taken', { dateStr });
-              setActiveAlarmReminder((curr) => (curr?.id === targetRem.id ? null : curr));
-              await loadUserData(activeUser.id);
-            } else if (actionId === 'skip') {
-              await dbService.updateReminderStatus(activeUser.id, targetRem.id, 'skipped', { dateStr });
-              setActiveAlarmReminder((curr) => (curr?.id === targetRem.id ? null : curr));
-              await loadUserData(activeUser.id);
-            } else if (actionId === 'snooze') {
-              const snoozedUntil = new Date(
-                Date.now() + (reminderSettingsRef.current.snoozeDefaultMinutes || 10) * 60000
-              ).toISOString();
-              await dbService.updateReminderStatus(activeUser.id, targetRem.id, 'snoozed', {
-                dateStr,
-                snoozedUntil,
-              });
-              setActiveAlarmReminder((curr) => (curr?.id === targetRem.id ? null : curr));
+            if (actionId === 'taken' || actionId === 'skip' || actionId === 'snooze') {
+              await applyNativeReminderAction(activeUser.id, targetRem.id, actionId, dateStr);
               await loadUserData(activeUser.id);
             } else {
               setCurrentScreen('reminders');
@@ -425,12 +417,15 @@ export const RealPillSyncApp: React.FC = () => {
 
     const init = async () => {
       try {
-        // Check for Web Share Target incoming file
-        const sharedFile = await fileImportService.checkSharedPrescription();
-        if (sharedFile) {
-          const res = await fileImportService.processFile(sharedFile);
-          if (res.success && res.base64) {
-            processCapturedImage(res.base64, res.fileSize);
+        // Check for Web Share Target incoming file (lazy-load fileImportService only if cache exists)
+        if ('caches' in window) {
+          const { fileImportService } = await import('../services/fileImport');
+          const sharedFile = await fileImportService.checkSharedPrescription();
+          if (sharedFile) {
+            const res = await fileImportService.processFile(sharedFile);
+            if (res.success && res.base64) {
+              processCapturedImage(res.base64, res.fileSize);
+            }
           }
         }
 
@@ -461,28 +456,56 @@ export const RealPillSyncApp: React.FC = () => {
     init();
   }, []);
 
+  // Apply a native alarm/widget action and keep bottle supply in sync
+  const applyNativeReminderAction = async (
+    userId: string,
+    reminderId: string,
+    action: 'taken' | 'skip' | 'snooze',
+    dateStr: string,
+    snoozedUntilOverride?: string
+  ) => {
+    if (action === 'taken') {
+      const targetRem = remindersRef.current.find((r) => r.id === reminderId);
+      const wasTaken = Boolean(targetRem?.takenDates?.[dateStr]);
+      await dbService.updateReminderStatus(userId, reminderId, 'taken', { dateStr });
+      if (!wasTaken && targetRem?.medicineId) {
+        const targetMed = medicinesRef.current.find((m) => m.id === targetRem.medicineId);
+        const units =
+          typeof targetMed?.pillsPerDose === 'number' && targetMed.pillsPerDose > 0
+            ? targetMed.pillsPerDose
+            : 1;
+        await dbService.adjustMedicineSupply(userId, targetRem.medicineId, -units);
+      }
+    } else if (action === 'skip') {
+      await dbService.updateReminderStatus(userId, reminderId, 'skipped', { dateStr });
+    } else if (action === 'snooze') {
+      await dbService.updateReminderStatus(userId, reminderId, 'snoozed', {
+        dateStr,
+        snoozedUntil:
+          snoozedUntilOverride ||
+          new Date(
+            Date.now() + (reminderSettingsRef.current.snoozeDefaultMinutes || 15) * 60000
+          ).toISOString(),
+      });
+    }
+    setActiveAlarmReminder((curr) => (curr?.id === reminderId ? null : curr));
+  };
+
   // 3. Load all user data from IndexedDB
   const syncNativePendingActions = async (userId: string) => {
     const actions = await reminderService.consumeNativePendingActions();
     if (!actions || actions.length === 0) return false;
     for (const act of actions) {
       if (!act?.reminderId) continue;
-      const dateStr = act.dateStr || getLocalDateStr();
-      if (act.action === 'taken') {
-        await dbService.updateReminderStatus(userId, act.reminderId, 'taken', { dateStr });
-      } else if (act.action === 'skip') {
-        await dbService.updateReminderStatus(userId, act.reminderId, 'skipped', { dateStr });
-      } else if (act.action === 'snooze') {
-        await dbService.updateReminderStatus(userId, act.reminderId, 'snoozed', {
-          dateStr,
-          snoozedUntil:
-            act.snoozedUntil ||
-            new Date(
-              Date.now() + (reminderSettingsRef.current.snoozeDefaultMinutes || 10) * 60000
-            ).toISOString(),
-        });
+      if (act.action === 'taken' || act.action === 'skip' || act.action === 'snooze') {
+        await applyNativeReminderAction(
+          userId,
+          act.reminderId,
+          act.action,
+          act.dateStr || getLocalDateStr(),
+          act.snoozedUntil
+        );
       }
-      setActiveAlarmReminder((curr) => (curr?.id === act.reminderId ? null : curr));
     }
     await loadUserData(userId);
     return true;
@@ -563,6 +586,53 @@ export const RealPillSyncApp: React.FC = () => {
     if (prof?.language) return prof.language;
     return activeLanguage.code;
   };
+
+  // Sync native Android home-screen widget whenever today's schedule or language changes
+  useEffect(() => {
+    if (!currentUser) return;
+    const todayDateStr = getLocalDateStr();
+    const profileScoped = selectedProfileId
+      ? reminders.filter((r) => r.profileId === selectedProfileId)
+      : reminders;
+    const todayScheduled = profileScoped
+      .filter((r) => isReminderScheduledForDate(r, todayDateStr))
+      .sort((a, b) => a.doseTime.localeCompare(b.doseTime));
+    const takenCount = todayScheduled.filter(
+      (r) => getReminderStatusForDate(r, todayDateStr, reminderSettings) === 'taken'
+    ).length;
+    const nextDue =
+      todayScheduled.find(
+        (r) => getReminderStatusForDate(r, todayDateStr, reminderSettings) === 'due_now'
+      ) ||
+      todayScheduled.find((r) => {
+        const st = getReminderStatusForDate(r, todayDateStr, reminderSettings);
+        return st === 'upcoming' || st === 'snoozed';
+      }) ||
+      null;
+    const snap = computeGlanceWidgetSnapshot({
+      nextDue,
+      takenCount,
+      totalCount: todayScheduled.length,
+      nextDoseLabel: t('nextDoseLabel'),
+      todayLabel: t('todayLabel'),
+      allSyncedLabel: t('allDosesSynced'),
+      markTakenLabel: t('markTakenCta'),
+      dateStr: todayDateStr,
+    });
+    reminderService.syncGlanceWidget({
+      metricLabel: snap.metricLabel,
+      heroValue: snap.heroValue,
+      subtitle: snap.subtitle,
+      markTakenLabel: snap.markTakenLabel,
+      todayLabel: snap.todayLabel,
+      allSyncedLabel: snap.allSyncedLabel,
+      reminderId: snap.reminderId,
+      dateStr: snap.dateStr,
+      takenCount: snap.takenCount,
+      totalCount: snap.totalCount,
+      hasAction: snap.hasAction,
+    });
+  }, [currentUser, reminders, reminderSettings, selectedProfileId, activeLanguage]);
 
   // 4. Background lock detector + timezone change detector + SW action sync listener
   useEffect(() => {
@@ -2350,406 +2420,71 @@ export const RealPillSyncApp: React.FC = () => {
       )}
 
       {/* ---------------- 6. TODAY SCREEN (DESIGN.md: 1 HERO GAUGE + PLAIN-ENGLISH BRIEF) ---------------- */}
-      {currentScreen === 'home' && currentUser && (() => {
-        const totalToday = todayScheduledReminders.length;
-        const takenToday = todayScheduledReminders.filter(
-          (r) => getReminderStatusForDate(r, todayDateStr, reminderSettings) === 'taken'
-        ).length;
-        const nextDue =
-          todayScheduledReminders.find(
-            (r) => getReminderStatusForDate(r, todayDateStr, reminderSettings) === 'due_now'
-          ) ||
-          todayScheduledReminders.find((r) => {
-            const st = getReminderStatusForDate(r, todayDateStr, reminderSettings);
-            return st === 'upcoming' || st === 'snoozed';
-          }) ||
-          null;
-        const adherenceBrief = buildAdherenceBrief({
-          todayReminders: todayScheduledReminders,
-          todayDateStr,
-          settings: reminderSettings,
-          nextDue,
-        });
-        const allDoneToday = totalToday > 0 && takenToday === totalToday;
-        const showBatteryBlock =
-          capabilityStatus === 'denied' ||
-          (isNativeCapacitorApp() &&
-            nativeAlarmPerms &&
-            (!nativeAlarmPerms.exactAlarm || !nativeAlarmPerms.fullScreenIntent));
-
-        return (
-          <div className="flex-1 flex flex-col bg-[#F6F7F5] overflow-y-auto">
-            {/* Header */}
-            <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 bg-[#F6F7F5] shrink-0 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <span className="ps-metric-label text-[#5F6B64] block">
-                  {activeLanguage.nativeName}{!isOnline ? ' · OFFLINE' : ''}
-                </span>
-                <h1 className="ps-screen-title text-[#111613] truncate">Today</h1>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  onClick={() => setShowAssistantModal(true)}
-                  className="h-10 px-3 rounded-[12px] bg-[#FFFFFF] border border-[#E3E7E4] text-[#0F766E] flex items-center gap-1.5 text-[13px] font-semibold"
-                  title="Ask Health Assistant"
-                >
-                  <Sparkles className="w-5 h-5" strokeWidth={1.75} />
-                  <span>Ask AI</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    if (currentUser.pinHash) {
-                      setCurrentScreen('app-lock');
-                    } else {
-                      setShowPinModal(true);
-                    }
-                  }}
-                  className="w-10 h-10 rounded-[12px] bg-[#FFFFFF] border border-[#E3E7E4] text-[#5F6B64] hover:text-[#111613] flex items-center justify-center"
-                  title="PIN Lock"
-                  aria-label="PIN Lock"
-                >
-                  <Lock className="w-5 h-5" strokeWidth={1.75} />
-                </button>
-
-                <button
-                  onClick={() => {
-                    setSettingsReturnScreen('home');
-                    setCurrentScreen('settings');
-                  }}
-                  className="w-10 h-10 rounded-[12px] bg-[#FFFFFF] border border-[#E3E7E4] text-[#5F6B64] hover:text-[#0F766E] flex items-center justify-center"
-                  title="Settings"
-                  aria-label="Settings"
-                >
-                  <Settings className="w-5 h-5" strokeWidth={1.75} />
-                </button>
-              </div>
-            </div>
-
-            <div className="p-4 space-y-4 flex-1">
-              {/* Battery-Saver Block State (DESIGN.md exact copy) */}
-              {showBatteryBlock && (
-                <div className="p-4 bg-[#FEF5E6] border border-[#D97706]/30 rounded-[16px] space-y-2">
-                  <div className="flex items-center gap-2 text-[#D97706]">
-                    <BellOff className="w-5 h-5 shrink-0" strokeWidth={1.75} />
-                    <span className="ps-metric-label">BACKGROUND ALERTS PAUSED</span>
-                  </div>
-                  <p className="ps-body-brief text-[#111613]">
-                    Your phone&apos;s battery saver will silence tonight&apos;s 9:00 PM reminder. You set
-                    persistent alerts so doses don&apos;t slip — allow background priority to keep them on.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleRequestNotificationWithExplanation}
-                    className="h-10 px-4 bg-[#0F766E] text-white rounded-[12px] text-[14px] font-semibold"
-                  >
-                    Allow Background Priority
-                  </button>
-                </div>
-              )}
-
-              {/* Empty State (No Prescriptions Yet — DESIGN.md exact copy) */}
-              {confirmedMeds.length === 0 ? (
-                <div className="bg-[#FFFFFF] border border-[#E3E7E4] rounded-[16px] p-6 text-center space-y-6">
-                  <div className="flex justify-center">
-                    <AdherenceRing taken={0} total={0} label="NO DOSES YET" />
-                  </div>
-                  <p className="ps-body-brief text-[#5F6B64] max-w-xs mx-auto">
-                    No bottles on your shelf yet. Point your camera at a prescription label and
-                    we&apos;ll pull the schedule and count for you.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCapturedBase64(null);
-                      setShowCaptureModal(true);
-                    }}
-                    className="w-full h-12 bg-[#0F766E] hover:bg-[#0D655E] text-white rounded-[12px] text-[15px] font-semibold inline-flex items-center justify-center gap-2"
-                  >
-                    <Camera className="w-5 h-5" strokeWidth={1.75} />
-                    <span>Scan Prescription</span>
-                  </button>
-                </div>
-              ) : (
-                <>
-                  {/* 1 Hero Gauge + Plain-English Adherence Brief */}
-                  <section className="bg-[#FFFFFF] border border-[#E3E7E4] rounded-[16px] p-6 flex flex-col items-center text-center space-y-4">
-                    <AdherenceRing taken={takenToday} total={totalToday} />
-                    <p className="ps-body-brief text-[#111613] max-w-sm">
-                      {allDoneToday
-                        ? `${takenToday} of ${totalToday} taken today. Every bottle count is synced — nothing left until 8:00 AM tomorrow.`
-                        : adherenceBrief}
-                    </p>
-                  </section>
-
-                  {/* 100% Daily Win State OR Focused Next Dose Action Card */}
-                  {allDoneToday ? (
-                    <div className="p-4 bg-[#E9F7EE] border border-[#16A34A]/30 rounded-[16px] flex items-center gap-3">
-                      <CheckCircle2 className="w-5 h-5 text-[#16A34A] shrink-0" strokeWidth={1.75} />
-                      <span className="ps-body-brief text-[#111613]">
-                        {takenToday} of {totalToday} taken today. Every bottle count is synced — nothing left until 8:00 AM tomorrow.
-                      </span>
-                    </div>
-                  ) : (
-                    nextDue && (() => {
-                      const nMed = medicines.find((m) => m.id === nextDue.medicineId);
-                      const supply = nMed ? summarizeBottleSupply(nMed) : null;
-                      return (
-                        <div className="bg-[#FFFFFF] border border-[#E3E7E4] rounded-[16px] p-4 space-y-4">
-                          <div className="flex items-center justify-between">
-                            <span className="ps-metric-label text-[#D97706] bg-[#FEF5E6] px-2.5 py-1 rounded-[999px]">
-                              DUE {nextDue.doseTime}
-                            </span>
-                            {supply && (
-                              <span className="text-[12px] font-semibold text-[#5F6B64] tabular-nums">
-                                {supply.remainingPills} pills left
-                              </span>
-                            )}
-                          </div>
-                          <div>
-                            <h2 className="ps-section-header text-[#111613]">
-                              {nextDue.medicineName}
-                            </h2>
-                            <p className="ps-body-brief text-[#5F6B64] mt-1">
-                              {nextDue.foodTiming && nextDue.foodTiming !== 'unspecified'
-                                ? `Take ${nextDue.foodTiming.replace(/_/g, ' ')}`
-                                : 'Scheduled dose'}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleMarkTaken(nextDue, todayDateStr)}
-                              className="flex-1 h-12 bg-[#0F766E] hover:bg-[#0D655E] text-white rounded-[12px] text-[15px] font-semibold inline-flex items-center justify-center gap-2"
-                            >
-                              <Check className="w-5 h-5" strokeWidth={1.75} />
-                              <span>Mark Taken</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleSkipOneDose(nextDue, todayDateStr)}
-                              className="h-12 px-4 bg-[#F6F7F5] border border-[#E3E7E4] text-[#5F6B64] hover:text-[#111613] rounded-[12px] text-[15px] font-semibold"
-                            >
-                              Skip
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })()
-                  )}
-
-                  {/* Stage 2 Glanceable Widget Preview */}
-                  <GlanceWidget
-                    nextDue={nextDue}
-                    takenCount={takenToday}
-                    totalCount={totalToday}
-                    onMarkTaken={(r) => handleMarkTaken(r, todayDateStr)}
-                  />
-                </>
-              )}
-            </div>
-
-            <div className="px-4 py-3 bg-[#F6F7F5] border-t border-[#E3E7E4] shrink-0">
-              <div className="flex items-start gap-2 text-[12px] text-[#5F6B64]">
-                <Info className="w-5 h-5 text-[#5F6B64] shrink-0" strokeWidth={1.75} />
-                <span>{t('medicalDisclaimer')}</span>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      {currentScreen === 'home' && currentUser && (
+        <TodayScreen
+          currentUser={currentUser}
+          activeLanguage={activeLanguage}
+          isOnline={isOnline}
+          selectedProfileId={selectedProfileId}
+          medicines={medicines}
+          reminders={reminders}
+          reminderSettings={reminderSettings}
+          capabilityStatus={capabilityStatus}
+          nativeAlarmPerms={nativeAlarmPerms}
+          t={t}
+          onOpenAssistant={() => setShowAssistantModal(true)}
+          onOpenLockOrPin={() => {
+            if (currentUser.pinHash) {
+              setCurrentScreen('app-lock');
+            } else {
+              setShowPinModal(true);
+            }
+          }}
+          onOpenSettings={() => {
+            setSettingsReturnScreen('home');
+            setCurrentScreen('settings');
+          }}
+          onRequestNotifications={handleRequestNotificationWithExplanation}
+          onOpenScan={() => {
+            setCapturedBase64(null);
+            setShowCaptureModal(true);
+          }}
+          onMarkTaken={(r, dStr) => handleMarkTaken(r, dStr)}
+          onSkipDose={(r, dStr) => handleSkipOneDose(r, dStr)}
+        />
+      )}
 
       {/* ---------------- 7. REFILL RUNWAY & PRESCRIPTIONS SCREEN ---------------- */}
-      {currentScreen === 'prescriptions' && currentUser && (() => {
-        const bottleSummaries = confirmedMeds
-          .map((m) => summarizeBottleSupply(m))
-          .sort((a, b) => a.daysRemaining - b.daysRemaining);
-        const lowestSupply = bottleSummaries[0] || null;
-
-        return (
-          <div className="flex-1 flex flex-col bg-[#F6F7F5] overflow-y-auto">
-            <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 bg-[#F6F7F5] flex items-center justify-between gap-2 shrink-0">
-              <div>
-                <span className="ps-metric-label text-[#5F6B64] block">SUPPLY &amp; BOTTLES</span>
-                <h1 className="ps-screen-title text-[#111613]">Refill Runway</h1>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  onClick={() => {
-                    setCapturedBase64(null);
-                    setShowCaptureModal(true);
-                  }}
-                  className="h-10 px-4 bg-[#0F766E] hover:bg-[#0D655E] text-white rounded-[12px] flex items-center gap-1.5 text-[14px] font-semibold"
-                >
-                  <Plus className="w-5 h-5" strokeWidth={1.75} />
-                  <span>Scan</span>
-                </button>
-                <button
-                  onClick={() => {
-                    setSettingsReturnScreen('prescriptions');
-                    setCurrentScreen('settings');
-                  }}
-                  className="w-10 h-10 rounded-[12px] bg-[#FFFFFF] border border-[#E3E7E4] text-[#5F6B64] hover:text-[#0F766E] flex items-center justify-center"
-                  title="Settings"
-                  aria-label="Settings"
-                >
-                  <Settings className="w-5 h-5" strokeWidth={1.75} />
-                </button>
-              </div>
-            </div>
-
-            <div className="p-4 space-y-4 flex-1">
-              {bottleSummaries.length === 0 && prescriptions.length === 0 ? (
-                <div className="bg-[#FFFFFF] border border-[#E3E7E4] rounded-[16px] p-6 text-center space-y-6">
-                  <div className="flex justify-center">
-                    <RefillRunwayGauge daysRemaining={0} totalDays={30} size={140} strokeWidth={12} hero />
-                  </div>
-                  <p className="ps-body-brief text-[#5F6B64] max-w-xs mx-auto">
-                    No bottles on your shelf yet. Point your camera at a prescription label and
-                    we&apos;ll pull the schedule and count for you.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setShowCaptureModal(true)}
-                    className="w-full h-12 bg-[#0F766E] hover:bg-[#0D655E] text-white rounded-[12px] text-[15px] font-semibold inline-flex items-center justify-center gap-2"
-                  >
-                    <Camera className="w-5 h-5" strokeWidth={1.75} />
-                    <span>Scan Prescription</span>
-                  </button>
-                </div>
-              ) : (
-                <>
-                  {/* Hero Supply Gauge + Plain-English Refill Brief */}
-                  {lowestSupply && (
-                    <section className="bg-[#FFFFFF] border border-[#E3E7E4] rounded-[16px] p-6 flex flex-col items-center text-center space-y-4">
-                      <RefillRunwayGauge
-                        daysRemaining={lowestSupply.daysRemaining}
-                        totalDays={Math.max(14, Math.ceil(lowestSupply.totalPills / lowestSupply.pillsPerDay))}
-                        size={172}
-                        strokeWidth={14}
-                        hero
-                      />
-                      <p className="ps-body-brief text-[#111613] max-w-sm">
-                        {buildRefillBrief(lowestSupply)}
-                      </p>
-                    </section>
-                  )}
-
-                  {/* Bottle Supply Gauges */}
-                  {bottleSummaries.length > 0 && (
-                    <div className="space-y-2">
-                      <h2 className="ps-metric-label text-[#5F6B64] px-1">ACTIVE BOTTLES</h2>
-                      {bottleSummaries.map((item) => {
-                        const badgeCls =
-                          item.urgency === 'on_track'
-                            ? 'bg-[#E9F7EE] text-[#16A34A]'
-                            : item.urgency === 'approaching'
-                            ? 'bg-[#FEF5E6] text-[#D97706]'
-                            : 'bg-[#FDECEC] text-[#DC2626]';
-                        return (
-                          <div
-                            key={item.medicine.id}
-                            className="bg-[#FFFFFF] border border-[#E3E7E4] rounded-[16px] p-4 flex items-center justify-between gap-4"
-                          >
-                            <div className="flex items-center gap-4 min-w-0">
-                              <RefillRunwayGauge
-                                daysRemaining={item.daysRemaining}
-                                totalDays={Math.max(14, Math.ceil(item.totalPills / item.pillsPerDay))}
-                              />
-                              <div className="min-w-0">
-                                <div className="ps-section-header text-[#111613] truncate">
-                                  {item.medicine.name}
-                                </div>
-                                <div className="text-[13px] text-[#5F6B64] tabular-nums mt-0.5">
-                                  {item.remainingPills} of {item.totalPills} pills left
-                                </div>
-                                <span className={`inline-block mt-1 px-2 py-0.5 rounded-[999px] text-[12px] font-semibold ${badgeCls}`}>
-                                  {item.urgency === 'on_track'
-                                    ? 'On track'
-                                    : item.urgency === 'approaching'
-                                    ? 'Refill approaching'
-                                    : 'Refill critical'}
-                                </span>
-                              </div>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                await dbService.adjustMedicineSupply(
-                                  currentUser.id,
-                                  item.medicine.id,
-                                  item.totalPills
-                                );
-                                await loadUserData(currentUser.id);
-                              }}
-                              className="h-10 px-3 bg-[#F6F7F5] border border-[#E3E7E4] hover:border-[#0F766E] text-[#0F766E] rounded-[12px] text-[13px] font-semibold shrink-0"
-                            >
-                              Refill
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {/* Saved Prescriptions List */}
-                  {prescriptions.length > 0 && (
-                    <div className="space-y-2">
-                      <h2 className="ps-metric-label text-[#5F6B64] px-1">SAVED PRESCRIPTIONS</h2>
-                      {prescriptions.map((rx) => {
-                        const rxMeds = medicines.filter((m) => m.prescriptionId === rx.id);
-                        return (
-                          <div
-                            key={rx.id}
-                            onClick={() => {
-                              setViewingRx(rx);
-                              setCurrentScreen('view-prescription');
-                            }}
-                            className="p-4 bg-[#FFFFFF] border border-[#E3E7E4] hover:border-[#0F766E] rounded-[16px] flex items-center gap-4 cursor-pointer"
-                          >
-                            <div className="w-12 h-12 rounded-[12px] bg-[#F6F7F5] border border-[#E3E7E4] text-[#0F766E] flex items-center justify-center shrink-0">
-                              <FileText className="w-5 h-5" strokeWidth={1.75} />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="ps-section-header text-[#111613] truncate">
-                                {rx.doctorName || 'Doctor Prescription'}
-                              </div>
-                              <div className="text-[13px] text-[#5F6B64] tabular-nums">
-                                {rx.prescriptionDate} · {rxMeds.length} {rxMeds.length === 1 ? 'bottle' : 'bottles'}
-                              </div>
-                            </div>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setShowDeleteRxId(rx.id);
-                              }}
-                              className="p-2 text-[#5F6B64] hover:text-[#DC2626] rounded-[12px]"
-                              title="Delete Prescription"
-                              aria-label="Delete Prescription"
-                            >
-                              <Trash2 className="w-5 h-5" strokeWidth={1.75} />
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-
-            <div className="px-4 py-3 bg-[#F6F7F5] border-t border-[#E3E7E4] shrink-0 text-[12px] text-[#5F6B64] text-center">
-              {t('medicalDisclaimer')}
-            </div>
-          </div>
-        );
-      })()}
+      {currentScreen === 'prescriptions' && currentUser && (
+        <RefillRunwayScreen
+          langCode={activeLanguage.code}
+          medicines={medicines}
+          prescriptions={prescriptions}
+          t={t}
+          onOpenScan={() => {
+            setCapturedBase64(null);
+            setShowCaptureModal(true);
+          }}
+          onOpenSettings={() => {
+            setSettingsReturnScreen('prescriptions');
+            setCurrentScreen('settings');
+          }}
+          onRefillBottle={async (medicineId, totalPills) => {
+            await dbService.adjustMedicineSupply(currentUser.id, medicineId, totalPills);
+            await loadUserData(currentUser.id);
+          }}
+          onViewPrescription={(rx) => {
+            setViewingRx(rx);
+            setCurrentScreen('view-prescription');
+          }}
+          onDeletePrescription={(rxId) => setShowDeleteRxId(rxId)}
+        />
+      )}
 
       {/* ---------------- 8. REMINDERS & SCHEDULE TAB ---------------- */}
       {currentScreen === 'reminders' && currentUser && (
-        <RemindersTab
+        <React.Suspense fallback={<div className="flex-1 bg-[#F6F7F5]" />}>
+          <RemindersTab
           reminders={reminders}
           medicines={medicines}
           prescriptions={prescriptions}
@@ -2808,6 +2543,7 @@ export const RealPillSyncApp: React.FC = () => {
           }}
           medicalDisclaimer={t('medicalDisclaimer')}
         />
+        </React.Suspense>
       )}
 
       {/* ---------------- 9. SETTINGS SCREEN (OPENED FROM TOP CORNER ICON) ---------------- */}
@@ -3332,7 +3068,8 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* ---------------- 12. REVIEW & CONFIRM SCREEN ---------------- */}
       {currentScreen === 'review-confirm' && capturedBase64 && (
-        <ReviewMedicinesScreen
+        <React.Suspense fallback={<div className="flex-1 bg-[#F6F7F5]" />}>
+          <ReviewMedicinesScreen
           imageBase64={capturedBase64}
           isPrescription={ocrResult?.isPrescription ?? true}
           imageQuality={ocrResult?.imageQuality || 'good'}
@@ -3355,11 +3092,13 @@ export const RealPillSyncApp: React.FC = () => {
           onConfirm={handleConfirmPrescription}
           onCancel={() => setCurrentScreen('home')}
         />
+        </React.Suspense>
       )}
 
       {/* ---------------- 13. CONFIRMED PRESCRIPTION 7-LANGUAGE TRANSLATION VIEW ---------------- */}
       {currentScreen === 'view-prescription' && viewingRx && currentUser && (
-        <PrescriptionTranslationView
+        <React.Suspense fallback={<div className="flex-1 bg-[#F6F7F5]" />}>
+          <PrescriptionTranslationView
           prescription={viewingRx}
           medicines={medicines.filter((m) => m.prescriptionId === viewingRx.id)}
           patientProfile={profiles.find((p) => p.id === viewingRx.profileId)}
@@ -3418,6 +3157,7 @@ export const RealPillSyncApp: React.FC = () => {
             await loadUserData(currentUser.id);
           }}
         />
+        </React.Suspense>
       )}
 
       {/* ---------------- BOTTOM NAVIGATION BAR (DESIGN.md: 24px Lucide 1.75px stroke, #0F766E active) ---------------- */}
@@ -3477,12 +3217,16 @@ export const RealPillSyncApp: React.FC = () => {
       {/* ---------------- MODALS & POPUPS ---------------- */}
 
       {/* PRESCRIPTION CAPTURE MODAL (Label/Input accessible, HEIC, PDF, Drag & Drop, Camera) */}
-      <PrescriptionCaptureModal
-        isOpen={showCaptureModal}
-        onClose={() => setShowCaptureModal(false)}
-        onFileProcessed={processCapturedImage}
-        onOpenManualEntry={() => setShowManualEntryModal(true)}
-      />
+      {showCaptureModal && (
+        <React.Suspense fallback={null}>
+          <PrescriptionCaptureModal
+            isOpen={showCaptureModal}
+            onClose={() => setShowCaptureModal(false)}
+            onFileProcessed={processCapturedImage}
+            onOpenManualEntry={() => setShowManualEntryModal(true)}
+          />
+        </React.Suspense>
+      )}
 
       {/* QUALITY CHECK MODAL (Real Canvas Blur & Darkness analysis) */}
       <QualityCheckModal
@@ -3508,14 +3252,18 @@ export const RealPillSyncApp: React.FC = () => {
       />
 
       {/* STORAGE & OFFLINE HEALTH MODAL */}
-      <StorageOfflineModal
-        isOpen={showStorageModal}
-        userId={currentUser?.id || ''}
-        isOnline={isOnline}
-        queuedCount={queuedScans.length}
-        onClose={() => setShowStorageModal(false)}
-        onSyncQueuedScans={syncQueuedScans}
-      />
+      {showStorageModal && (
+        <React.Suspense fallback={null}>
+          <StorageOfflineModal
+            isOpen={showStorageModal}
+            userId={currentUser?.id || ''}
+            isOnline={isOnline}
+            queuedCount={queuedScans.length}
+            onClose={() => setShowStorageModal(false)}
+            onSyncQueuedScans={syncQueuedScans}
+          />
+        </React.Suspense>
+      )}
 
       {/* INSTALL TO HOME SCREEN MODAL */}
       <InstallPwaModal
@@ -3877,11 +3625,15 @@ export const RealPillSyncApp: React.FC = () => {
       )}
 
       {/* DPDP STATUTORY CONSENT MODAL */}
-      <DpdpComplianceModal
-        isOpen={modalType !== null}
-        onClose={() => setModalType(null)}
-        type={modalType || 'privacy'}
-      />
+      {modalType !== null && (
+        <React.Suspense fallback={null}>
+          <DpdpComplianceModal
+            isOpen={modalType !== null}
+            onClose={() => setModalType(null)}
+            type={modalType || 'privacy'}
+          />
+        </React.Suspense>
+      )}
 
       {/* REPORT TRANSLATION ERROR MODAL */}
       {showReportTransModal && (

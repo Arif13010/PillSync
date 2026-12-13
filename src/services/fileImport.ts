@@ -1,14 +1,19 @@
 // File & Photo Import Engine for PillSync
 // Supports JPG, PNG, WEBP, HEIC/HEIF, and PDF (Page 1 via pdf.js)
-import heic2any from 'heic2any';
-import * as pdfjsLib from 'pdfjs-dist';
 
-// Configure pdfjs worker
-try {
-  // Use official CDN worker matching installed pdfjs-dist version
-  pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
-} catch (e) {
-  console.warn('[PDF.js] Worker setup fallback:', e);
+async function loadHeicConverter() {
+  const mod = await import('heic2any');
+  return mod.default;
+}
+
+async function loadPdfJs() {
+  const pdfjsLib = await import('pdfjs-dist');
+  try {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
+  } catch (e) {
+    console.warn('[PDF.js] Worker setup fallback:', e);
+  }
+  return pdfjsLib;
 }
 
 export interface FileProcessingResult {
@@ -88,6 +93,7 @@ export class FileImportService {
       extension === 'heif'
     ) {
       try {
+        const heic2any = await loadHeicConverter();
         const conversionResult = await heic2any({
           blob: file,
           toType: 'image/jpeg',
@@ -159,6 +165,7 @@ export class FileImportService {
       let workingBlob = file;
       const extension = (file as File).name?.split('.').pop()?.toLowerCase() || '';
       if (file.type.includes('heic') || extension === 'heic') {
+        const heic2any = await loadHeicConverter();
         const conv = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.85 });
         workingBlob = Array.isArray(conv) ? conv[0] : conv;
       }
@@ -217,6 +224,7 @@ export class FileImportService {
    * Render Page 1 of a PDF onto HTML5 canvas and return high-res image
    */
   private async renderPdfPageOne(file: File | Blob): Promise<string> {
+    const pdfjsLib = await loadPdfJs();
     const arrayBuffer = await file.arrayBuffer();
     const loadingTask = pdfjsLib.getDocument({
       data: arrayBuffer,

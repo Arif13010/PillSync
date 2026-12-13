@@ -4,4 +4,5 @@
     <string name="title_activity_main">PillSync</string>
     <string name="package_name">com.pillsync.app</string>
     <string name="custom_url_scheme">com.pillsync.app</string>
+    <string name="widget_glance_description">Next medication dose countdown and one-tap Mark Taken button</string>
 </resources>

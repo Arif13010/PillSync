@@ -4,6 +4,7 @@
  * Full offline-first support with WebCrypto encryption, dose logging, and offline scan queue.
  */
 import { prescriptionCrypto } from './crypto';
+import { computeAdjustedSupply } from '../utils/supplyMath';
 
 export interface UserAccount {
   id: string;
@@ -601,12 +602,8 @@ class PillSyncDatabase {
       req.onsuccess = () => {
         const med = req.result as StoredMedicine | undefined;
         if (med && med.userId === userId) {
-          const perDay = Math.max(1, med.timesPerDay || 1);
-          const fallbackTotal = (med.durationDays && med.durationDays > 0 ? med.durationDays : 14) * perDay;
-          const total = typeof med.totalPills === 'number' && med.totalPills > 0 ? med.totalPills : fallbackTotal;
-          const current = typeof med.remainingPills === 'number' && med.remainingPills >= 0 ? med.remainingPills : total;
-          const nextRemaining = Math.max(0, Math.min(total, current + delta));
-          updated = { ...med, totalPills: total, remainingPills: nextRemaining };
+          const { totalPills, remainingPills } = computeAdjustedSupply(med, delta);
+          updated = { ...med, totalPills, remainingPills };
           store.put(updated);
         }
       };

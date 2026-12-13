@@ -9,6 +9,7 @@ public class PillSyncAlarmStorage {
     private static final String PREFS_NAME = "pillsync_native_alarms";
     private static final String KEY_ALARMS = "scheduled_alarms";
     private static final String KEY_PENDING_ACTIONS = "pending_actions";
+    private static final String KEY_WIDGET_STATE = "glance_widget_state";
 
     public static void saveAlarms(Context context, JSONArray alarms) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -62,6 +63,41 @@ public class PillSyncAlarmStorage {
             return new JSONArray(raw);
         } catch (Exception e) {
             return new JSONArray();
+        }
+    }
+
+    public static synchronized void saveWidgetState(Context context, JSONObject state) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        prefs.edit().putString(KEY_WIDGET_STATE, state.toString()).apply();
+    }
+
+    public static synchronized JSONObject loadWidgetState(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        String raw = prefs.getString(KEY_WIDGET_STATE, "{}");
+        try {
+            return new JSONObject(raw);
+        } catch (Exception e) {
+            return new JSONObject();
+        }
+    }
+
+    public static synchronized void markWidgetReminderTaken(Context context, String reminderId) {
+        if (reminderId == null || reminderId.isEmpty()) return;
+        try {
+            JSONObject state = loadWidgetState(context);
+            if (reminderId.equals(state.optString("reminderId", ""))) {
+                int taken = state.optInt("takenCount", 0);
+                int total = state.optInt("totalCount", 0);
+                int nextTaken = total > 0 ? Math.min(total, taken + 1) : taken + 1;
+                state.put("takenCount", nextTaken);
+                state.put("metricLabel", state.optString("todayLabel", "TODAY"));
+                state.put("heroValue", nextTaken + "/" + total);
+                state.put("subtitle", state.optString("allSyncedLabel", "All doses synced"));
+                state.put("hasAction", false);
+                state.put("reminderId", "");
+                saveWidgetState(context, state);
+            }
+        } catch (Exception ignored) {
         }
     }
 }

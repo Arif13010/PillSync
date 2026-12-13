@@ -70,7 +70,7 @@ public class PillSyncAlarmPlugin extends Plugin {
             alarm.put("timeLabel", call.getString("timeLabel", "Now"));
             alarm.put("soundEnabled", call.getBoolean("soundEnabled", true));
             alarm.put("vibrationEnabled", call.getBoolean("vibrationEnabled", true));
-            alarm.put("snoozeMinutes", call.getInt("snoozeMinutes", 10));
+            alarm.put("snoozeMinutes", call.getInt("snoozeMinutes", 15));
             PillSyncAlarmScheduler.scheduleSingleAlarm(getContext(), alarm);
             call.resolve();
         } catch (Exception e) {
@@ -126,6 +126,29 @@ public class PillSyncAlarmPlugin extends Plugin {
         } catch (Exception ignored) {
         }
         call.resolve();
+    }
+
+    @PluginMethod
+    public void updateGlanceWidget(PluginCall call) {
+        try {
+            JSONObject state = new JSONObject();
+            state.put("metricLabel", call.getString("metricLabel", "TODAY"));
+            state.put("heroValue", call.getString("heroValue", "0/0"));
+            state.put("subtitle", call.getString("subtitle", "All doses synced"));
+            state.put("markTakenLabel", call.getString("markTakenLabel", "Mark Taken"));
+            state.put("todayLabel", call.getString("todayLabel", "TODAY"));
+            state.put("allSyncedLabel", call.getString("allSyncedLabel", "All doses synced"));
+            state.put("reminderId", call.getString("reminderId", ""));
+            state.put("dateStr", call.getString("dateStr", ""));
+            state.put("takenCount", call.getInt("takenCount", 0));
+            state.put("totalCount", call.getInt("totalCount", 0));
+            state.put("hasAction", call.getBoolean("hasAction", false));
+            PillSyncAlarmStorage.saveWidgetState(getContext(), state);
+            PillSyncGlanceWidgetProvider.updateAllWidgets(getContext());
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Failed to update glance widget: " + e.getMessage());
+        }
     }
 
     @PluginMethod

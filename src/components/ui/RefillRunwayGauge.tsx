@@ -8,6 +8,7 @@ interface RefillRunwayGaugeProps {
   size?: number;
   strokeWidth?: number;
   hero?: boolean;
+  daysLeftLabel?: string;
 }
 
 /**
@@ -20,6 +21,7 @@ export const RefillRunwayGauge: React.FC<RefillRunwayGaugeProps> = ({
   size = 64,
   strokeWidth = 6,
   hero = false,
+  daysLeftLabel = 'DAYS LEFT',
 }) => {
   const prefersReduced = useReducedMotion();
   const safeDays = Math.max(0, Math.round(daysRemaining));
@@ -67,7 +69,7 @@ export const RefillRunwayGauge: React.FC<RefillRunwayGaugeProps> = ({
         {hero ? (
           <>
             <RollingNumber value={safeDays} suffix="d" className="ps-hero-metric text-[#111613]" />
-            <span className="ps-metric-label text-[#5F6B64] mt-1">DAYS LEFT</span>
+            <span className="ps-metric-label text-[#5F6B64] mt-1">{daysLeftLabel}</span>
           </>
         ) : (
           <RollingNumber

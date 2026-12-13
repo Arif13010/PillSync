@@ -58,7 +58,7 @@ public class PillSyncAlarmService extends Service {
         String timeLabel = intent.getStringExtra(EXTRA_TIME_LABEL);
         boolean soundEnabled = intent.getBooleanExtra(EXTRA_SOUND_ENABLED, true);
         boolean vibrationEnabled = intent.getBooleanExtra(EXTRA_VIBRATION_ENABLED, true);
-        int snoozeMinutes = intent.getIntExtra(EXTRA_SNOOZE_MINUTES, 10);
+        int snoozeMinutes = intent.getIntExtra(EXTRA_SNOOZE_MINUTES, 15);
 
         if (title == null || title.isEmpty()) title = "PillSync Medication";
         if (body == null || body.isEmpty()) body = "Time to take your medicine";

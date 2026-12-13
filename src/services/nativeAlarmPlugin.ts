@@ -26,6 +26,20 @@ export interface NativeAlarmPermissions {
   fullScreenIntent: boolean;
 }
 
+export interface NativeGlanceWidgetState {
+  metricLabel: string;
+  heroValue: string;
+  subtitle: string;
+  markTakenLabel: string;
+  todayLabel: string;
+  allSyncedLabel: string;
+  reminderId: string;
+  dateStr: string;
+  takenCount: number;
+  totalCount: number;
+  hasAction: boolean;
+}
+
 export interface PillSyncAlarmPluginInterface {
   scheduleAlarms(options: { alarms: NativeAlarmItem[] }): Promise<void>;
   cancelAllAlarms(): Promise<void>;
@@ -42,6 +56,7 @@ export interface PillSyncAlarmPluginInterface {
   checkAlarmPermissions(): Promise<NativeAlarmPermissions>;
   openFullScreenIntentSettings(): Promise<void>;
   openExactAlarmSettings(): Promise<void>;
+  updateGlanceWidget(state: NativeGlanceWidgetState): Promise<void>;
   addListener(
     eventName: 'alarmActionUpdated',
     listenerFunc: () => void
