@@ -400,7 +400,7 @@ export const RemindersCreatedSummaryModal: React.FC<RemindersCreatedSummaryProps
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
-      <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl text-slate-800 space-y-4 text-center">
+      <div className="w-full max-w-sm bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-6 text-[#111817] space-y-4 text-center">
         <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-[#0F6E63] flex items-center justify-center mx-auto">
           <CheckCircle2 className="w-7 h-7" />
         </div>
@@ -703,7 +703,7 @@ export const ReminderFormModal: React.FC<ReminderFormModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
-      <div className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl text-slate-800 max-h-[90vh] overflow-y-auto">
+      <div className="w-full max-w-md bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-5 text-[#111817] max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2">
             <div className="w-9 h-9 rounded-2xl bg-emerald-100 text-[#0F6E63] flex items-center justify-center">
@@ -740,7 +740,7 @@ export const ReminderFormModal: React.FC<ReminderFormModalProps> = ({
           {/* Edit scope selector when editing */}
           {isEditing && (
             <div className="p-2.5 bg-[#F1F4F2] border border-[#E4E8E5] rounded-2xl space-y-1.5">
-              <div className="text-[11px] font-bold text-blue-900">Apply change to:</div>
+              <div className="text-[11px] font-semibold text-[#111817]">Apply change to:</div>
               <div className="grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
@@ -1109,7 +1109,7 @@ export const MissedDosesSheet: React.FC<MissedDosesSheetProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-      <div className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl text-slate-800 max-h-[85vh] overflow-y-auto space-y-3">
+      <div className="w-full max-w-md bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-5 text-[#111817] max-h-[85vh] overflow-y-auto space-y-3">
         <div className="flex items-center justify-between pb-2 border-b border-slate-100">
           <div>
             <h3 className="text-sm font-bold text-slate-900">Missed Doses Check-In</h3>
@@ -1231,7 +1231,7 @@ export const PauseRemindersModal: React.FC<PauseModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-      <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl text-slate-800 space-y-3">
+      <div className="w-full max-w-sm bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-5 text-[#111817] space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <PauseCircle className="w-5 h-5 text-amber-600" />
@@ -1306,7 +1306,7 @@ export const CourseExtensionModal: React.FC<CourseExtensionModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-      <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl text-slate-800 space-y-3">
+      <div className="w-full max-w-sm bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-5 text-[#111817] space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-slate-900">Doctor Extended My Course</h3>
           <button

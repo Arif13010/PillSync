@@ -290,15 +290,16 @@ export const MedicineTranslationCard: React.FC<MedicineTranslationCardProps> = (
 
       {/* Gentle non-destructive prompt for legacy saved medicines misclassified as tablet */}
       {showSavedFormPrompt && (
-        <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-900 flex items-center justify-between gap-2">
+        <div className="p-3 bg-[#FEF3C7] border border-[#B45309]/25 rounded-[16px] text-[12px] text-[#B45309] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+            <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0" strokeWidth={1.75} />
             <span className="font-semibold leading-snug">{ui.savedWrongFormPrompt}</span>
           </div>
           {onEditMedicine && (
             <button
+              type="button"
               onClick={() => onEditMedicine(medicine)}
-              className="px-2.5 py-1.5 bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 rounded-xl font-bold text-[11px] shrink-0"
+              className="px-3 py-1.5 bg-[#FFFFFF] hover:bg-[#F7F8F6] border border-[#B45309]/30 text-[#B45309] rounded-[12px] font-semibold text-[11px] shrink-0"
             >
               {ui.editLabel}
             </button>
@@ -357,16 +358,16 @@ export const MedicineTranslationCard: React.FC<MedicineTranslationCardProps> = (
 
           {translation?.hasNumberWarning ? (
             /* Bidirectional number mismatch: do NOT display unsafe AI text; warn and show English beside glossary fallback */
-            <div className="p-3 bg-amber-50 border border-amber-300 rounded-2xl text-xs text-amber-950 space-y-2">
-              <div className="flex items-center gap-1.5 font-bold text-amber-900">
-                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+            <div className="p-3 bg-[#FEF3C7] border border-[#B45309]/30 rounded-[16px] text-[12px] text-[#111817] space-y-2">
+              <div className="flex items-center gap-1.5 font-semibold text-[#B45309]">
+                <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0" strokeWidth={1.75} />
                 <span>{ui.checkTranslationWarning}</span>
               </div>
               <div
                 dir="ltr"
-                className="p-2 bg-white rounded-xl border border-amber-200 text-xs font-sans text-slate-800"
+                className="p-2 bg-[#FFFFFF] rounded-[12px] border border-[#E4E8E5] text-[12px] font-sans text-[#111817]"
               >
-                <span className="text-[10px] font-bold text-slate-500 block uppercase mb-0.5">
+                <span className="text-[10px] font-semibold text-[#5A6B68] block uppercase mb-0.5">
                   English
                 </span>
                 {medicine.instructions}
@@ -405,14 +406,15 @@ export const MedicineTranslationCard: React.FC<MedicineTranslationCardProps> = (
 
       {/* Online Retry banner if AI call failed */}
       {translation?.onlineError && langCode !== 'en' && (
-        <div className="p-2.5 bg-red-50 border border-red-200 rounded-xl text-[11px] text-red-700 flex items-center justify-between gap-2">
-          <span className="leading-snug">{ui.onlineErrorTitle}</span>
+        <div className="p-3 bg-[#FEE2E2] border border-[#B91C1C]/25 rounded-[16px] text-[12px] text-[#B91C1C] flex items-center justify-between gap-2">
+          <span className="leading-snug font-medium">{ui.onlineErrorTitle}</span>
           {onRetryTranslation && (
             <button
+              type="button"
               onClick={onRetryTranslation}
-              className="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold text-[10px] shrink-0 flex items-center gap-1"
+              className="px-3 py-1.5 bg-[#B91C1C] text-white rounded-[12px] font-semibold text-[11px] shrink-0 flex items-center gap-1"
             >
-              <RefreshCw className="w-3 h-3" />
+              <RefreshCw className="w-3 h-3" strokeWidth={1.75} />
               <span>{ui.retry}</span>
             </button>
           )}

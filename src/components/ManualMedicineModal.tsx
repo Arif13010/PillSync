@@ -309,30 +309,30 @@ export const ManualMedicineModal: React.FC<ManualMedicineModalProps> = ({
 
           {/* Drops site selector (Eye / Ear / Nose) */}
           {showDropsSite && (
-            <div className="p-2.5 bg-blue-50/60 border border-blue-200 rounded-xl space-y-1.5">
-              <label className="block text-[11px] font-bold text-blue-900">
-                {reviewUi.dropsWhereLabel}
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {DROPS_APPLICATION_SITES.map((site) => {
-                  const active = normalizedFormId === site.formId;
-                  return (
-                    <button
-                      key={site.formId}
-                      type="button"
-                      onClick={() => handleFormChange(site.formId)}
-                      className={`px-3 min-h-[36px] rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
-                        active
-                          ? 'bg-[#0F6E63] text-white border-[#0F6E63] shadow-xs'
-                          : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300'
-                      }`}
-                    >
-                      {site.label[lang]}
-                    </button>
-                  );
-                })}
-              </div>
+          <div className="p-2.5 bg-[#E7F3F1] border border-[#0F6E63]/20 rounded-[16px] space-y-1.5">
+            <label className="block text-[11px] font-semibold text-[#111817]">
+              {reviewUi.dropsWhereLabel}
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {DROPS_APPLICATION_SITES.map((site) => {
+                const active = normalizedFormId === site.formId;
+                return (
+                  <button
+                    key={site.formId}
+                    type="button"
+                    onClick={() => handleFormChange(site.formId)}
+                    className={`px-3 min-h-[36px] rounded-[16px] text-[11px] font-semibold border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#0F6E63] text-white border-[#0F6E63]'
+                        : 'bg-[#FFFFFF] text-[#5A6B68] border-[#E4E8E5] hover:border-[#0F6E63]'
+                    }`}
+                  >
+                    {site.label[lang]}
+                  </button>
+                );
+              })}
             </div>
+          </div>
           )}
 
           <div className="grid grid-cols-2 gap-2.5">

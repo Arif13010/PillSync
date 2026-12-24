@@ -563,27 +563,28 @@ export const PrescriptionTranslationView: React.FC<PrescriptionTranslationViewPr
 
         {/* Offline Glossary Banner when uncached free text waits for internet */}
         {hasOfflinePendingItems && (
-          <div className="p-3 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-800 flex items-center gap-2">
-            <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
+          <div className="p-3 bg-[#FEF3C7] border border-[#B45309]/25 rounded-[16px] text-[12px] text-[#B45309] flex items-center gap-2">
+            <WifiOff className="w-4 h-4 text-[#B45309] shrink-0" strokeWidth={1.75} />
             <span>{ui.offlineBanner}</span>
           </div>
         )}
 
         {/* Clear Error with Retry if Online Translation Failed */}
         {loadError && (
-          <div className="p-3 bg-red-50 border border-red-200 rounded-2xl text-xs text-red-700 flex items-start justify-between gap-2">
+          <div className="p-3 bg-[#FEE2E2] border border-[#B91C1C]/25 rounded-[16px] text-[12px] text-[#B91C1C] flex items-start justify-between gap-2">
             <div className="flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+              <AlertCircle className="w-4 h-4 text-[#B91C1C] shrink-0 mt-0.5" strokeWidth={1.75} />
               <div>
-                <span className="font-bold block">{ui.onlineErrorTitle}</span>
+                <span className="font-semibold block">{ui.onlineErrorTitle}</span>
                 <span className="font-sans">{loadError}</span>
               </div>
             </div>
             <button
+              type="button"
               onClick={() => loadTranslations(selectedLanguage)}
-              className="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold text-xs shrink-0 flex items-center gap-1"
+              className="px-3 py-1.5 bg-[#B91C1C] text-white rounded-[12px] font-semibold text-[11px] shrink-0 flex items-center gap-1"
             >
-              <RefreshCw className="w-3 h-3" />
+              <RefreshCw className="w-3 h-3" strokeWidth={1.75} />
               <span>{ui.retry}</span>
             </button>
           </div>
@@ -651,12 +652,12 @@ export const PrescriptionTranslationView: React.FC<PrescriptionTranslationViewPr
                   {rxTexts.followUpText}
                 </div>
                 {rxTexts.followUpNumberWarning && prescription.followUpText && (
-                  <div className="p-2 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-900">
-                    <span className="font-bold flex items-center gap-1">
-                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                  <div className="p-2.5 bg-[#FEF3C7] border border-[#B45309]/25 rounded-[12px] text-[12px] text-[#B45309]">
+                    <span className="font-semibold flex items-center gap-1">
+                      <AlertTriangle className="w-3.5 h-3.5 text-[#B45309]" strokeWidth={1.75} />
                       {ui.checkTranslationWarning}
                     </span>
-                    <span dir="ltr" className="font-sans block mt-0.5">
+                    <span dir="ltr" className="font-sans block mt-0.5 text-[#111817]">
                       {prescription.followUpText}
                     </span>
                   </div>
