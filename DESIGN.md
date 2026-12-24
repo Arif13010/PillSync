@@ -80,3 +80,42 @@ Override default Tailwind and browser palettes completely. No default blue check
   `"Handwriting got tricky here (35% sure). Zoom in on the label above and type the exact name before saving."`
 - **Win State (All Daily Doses Complete):**
   `"Every dose logged for today. Nothing left until tomorrow's breakfast at 8:00 AM."`
+
+---
+
+## 7. Strict Semantic Badge Rule (Zero Decorative Color)
+
+Applies across OCR Processing, Split-Screen Verification, Automatic Reminder Setup, Saved Prescription Detail, and every other screen.
+
+- **Neutral metadata tags** (`Tablet`, `Lotion`, `Cream`, `2 days`, `Affected area`, `6 Medicines`) MUST use `#F1F4F2` background with `#5A6B68` text — **NEVER** blue, purple, green, or yellow.
+- **Semantic Amber** (`#FEF3C7` bg / `#B45309` text) is reserved **ONLY** for items requiring user action (e.g., `Needs timing`, `Fair confidence`).
+- **Semantic Red** (`#FEE2E2` bg / `#B91C1C` text) is reserved **ONLY** for critical errors or low confidence (`< 60%`).
+- **Hard ban** on royal blue (`#2563EB` / `#3B82F6`), purple badges (`#9333EA`), multi-colored time-of-day icons, and browser-default blue checkboxes.
+
+---
+
+## 8. OCR Processing & Split-Screen Viewport Budget
+
+- **Reading Progress Screen:** Replace the horizontal bar with 1 centered spring-animated **Hero Progress Ring** (`tabular-nums` rolling `%`) in `#0F6E63`, paired with 1 plain-English live status line below (no duplicated status text, no blue spinner).
+- **Review Scan Screen:** The pinned original-prescription viewer defaults to a compact `180px` height with a 1-tap `Expand` toggle (or drag handle) so the verification form below gets at least `55%` of the viewport height.
+- **Form Column Rule on Mobile (`<= 400px`):** Never place prose inputs (`Dose: "Apply a thin layer"`, `Medicine Name`) inside narrow 3-column rows. Stack `Medicine Name` full-width above its confidence badge, and place `Dose` on its own full-width row (2-column max only for short numeric values like `Strength` + `Duration`).
+- **Sticky Footer Rule:** Keep sticky footers compact (1 primary button + 1 concise warning line only when blocked) and **ALWAYS** add `padding-bottom: calc(16px + env(safe-area-inset-bottom))` so disclaimers never collide with Android/iOS system navigation bars.
+
+---
+
+## 9. One-Job Wizard Rule (`Set Automatic Reminders`)
+
+- Split reminder setup into two focused steps so each step asks exactly **ONE** question:
+  - **Step 1:** *"When will you take your first dose?"* (human-formatted times: `Tonight · 8:00 PM`, `Tomorrow · 8:00 AM`, `Pick another time` — **NEVER** raw ISO `2026-12-25` or colliding labels like `(NightToday`).
+  - **Step 2 (only if any medicine lacks a duration):** *"How many days should these run?"* with full-width, non-clipping duration inputs and neutral/teal toggle chips (`Until doctor advises` — minimum `44px` tap height, single-line or clean 2-line wrap with zero vertical clipping).
+
+---
+
+## 10. Human Clinical Copy Rules (No Robotic Form Jargon)
+
+- Never repeat the dosage form (`"1 tablet · Tablet"` → `"1 tablet"`; `"1 capsule · Capsule"` → `"1 capsule"`).
+- Never output `"Use 1 dose."` for non-oral items like soap, lotion, or cream — map form-aware defaults (`Soap` → `"Use as directed during bath"`, `Cream/Lotion` → `"Apply a thin layer to affected area"`).
+- Never contradict zeroed frequency slots (`0 / 0 / 0 / 0` must show `"Pick when to take this"` instead of `"Take 1 tablet, for 2 days."`).
+- Hide `"Show original English"` whenever the currently selected display language is already `English`.
+- Replace AI sparkle icons (`✨`) on `Special Instructions` with a standard monochrome `Lucide` `FileText` or `Info` icon.
+- Format all dates for humans (`Mar 28, 2023`, never `2023-03-28`).
