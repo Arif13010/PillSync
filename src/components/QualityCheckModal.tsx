@@ -58,7 +58,7 @@ export const QualityCheckModal: React.FC<QualityCheckModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-[#111817]/50 pb-[max(1rem,env(safe-area-inset-bottom))]"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-[#111817]/60 backdrop-blur-[2px] pb-[max(1rem,env(safe-area-inset-bottom))]"
       role="dialog"
       aria-modal="true"
       aria-label="Scan clarity check"

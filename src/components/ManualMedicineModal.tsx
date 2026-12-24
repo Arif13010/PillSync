@@ -194,18 +194,18 @@ export const ManualMedicineModal: React.FC<ManualMedicineModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
-      <div className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl text-slate-800 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-emerald-100 text-[#0F6E63] flex items-center justify-center">
-              <Pill className="w-5 h-5" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111817]/55 backdrop-blur-[2px]">
+      <div className="w-full max-w-md bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-4 text-[#111817] max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between pb-3 border-b border-[#E4E8E5]">
+          <div className="flex items-center gap-2">
+            <div className="w-9 h-9 rounded-[16px] bg-[#E7F3F1] text-[#0F6E63] flex items-center justify-center">
+              <Pill className="w-5 h-5" strokeWidth={1.75} />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-900">
-                {isEditing ? 'Edit Medicine Details' : 'Add Medicine (Offline Ready)'}
+              <h3 className="text-[15px] font-semibold text-[#111817]">
+                {isEditing ? 'Edit Medicine Details' : 'Add Medicine'}
               </h3>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[12px] text-[#5A6B68]">
                 {isEditing
                   ? 'Updating refreshes cached translations automatically'
                   : 'Manual entry without internet requirement'}
