@@ -312,3 +312,21 @@ export function buildPersistentDoseAlertBody(params: {
   };
   return alertTemplates[lang];
 }
+
+/**
+ * Predictive refill runway warning notification body (DESIGN.md Surface 2).
+ */
+export function buildRefillWarningAlert(
+  summary: BottleSupplySummary,
+  langCode?: string
+): string {
+  const lang = normalizeLang(langCode);
+  const { medicine, daysRemaining, queueByDayLabel } = summary;
+  if (lang === 'en') {
+    if (daysRemaining <= 0) {
+      return `${medicine.name} has hit zero. Refill before your next dose so your routine doesn't slip.`;
+    }
+    return `${daysRemaining} day${daysRemaining === 1 ? '' : 's'} left on ${medicine.name}. Refill by ${queueByDayLabel} so the weekend doesn't slip.`;
+  }
+  return buildRefillBrief(summary, lang);
+}

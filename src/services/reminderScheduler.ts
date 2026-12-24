@@ -795,19 +795,28 @@ export function buildReminderNotificationPayload(
   }
 
   if (lang === 'en') {
-    const dosePart = medicine?.dose ? `, ${medicine.dose}` : '';
+    const dosePart = medicine?.dose ? ` ${medicine.dose}` : '';
     const oral = formId ? isOralForm(formId) : isOralForm(reminder.medicineForm);
     const ft =
       oral && reminder.foodTiming && reminder.foodTiming !== 'unspecified'
-        ? `, ${reminder.foodTiming}`
+        ? ` ${reminder.foodTiming.replace(/_/g, ' ')}`
         : '';
+    const hour = parseInt((reminder.doseTime || '08:00').split(':')[0], 10);
+    const mealSlot =
+      hour < 11
+        ? 'Morning dose'
+        : hour < 16
+        ? 'Lunchtime dose'
+        : hour < 21
+        ? 'Evening dose'
+        : 'Bedtime dose';
     const actionPrefix =
       formDef && formDef.verb !== 'Take'
         ? `${formDef.verb}: `
-        : 'Time for ';
+        : '';
     return {
       title: `${reminder.medicineName}${strengthStr} (${reminder.doseTime})`,
-      body: `${actionPrefix}${reminder.medicineName}${strengthStr}${dosePart}${ft}.`,
+      body: `${mealSlot}: ${actionPrefix}${reminder.medicineName}${strengthStr}${dosePart}${ft}. Tap to log and keep your rhythm steady.`,
     };
   }
 

@@ -478,20 +478,21 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
 
           {isNative &&
             isAlarmHealthy &&
+            reminders.some((r) => r.isActive) &&
             nativeAlarmPerms &&
             (!nativeAlarmPerms.fullScreenIntent || !nativeAlarmPerms.exactAlarm) && (
-              <div className="px-3.5 pb-3.5">
-                <div className="p-2.5 bg-[#FEF3C7] border border-[#FCD34D] rounded-2xl flex items-center justify-between gap-2">
-                  <div className="text-[11px] text-[#78350F] leading-snug">
-                    <strong className="block">Allow Full-Screen Lock-Screen Alarm</strong>
-                    <span>Enable so alarms wake &amp; ring over your screen.</span>
+              <div className="px-4 pb-4">
+                <div className="p-4 bg-[#FEF3C7] border border-[#B45309]/25 rounded-[16px] space-y-2">
+                  <div className="text-[13px] text-[#111817] leading-snug break-words">
+                    <strong className="block text-[#B45309]">Allow Lock-Screen Alarm</strong>
+                    <span>Enable so scheduled alarms wake &amp; ring over your screen.</span>
                   </div>
                   <button
                     type="button"
                     onClick={onOpenAlarmSettings}
-                    className="px-3 h-8 bg-[#B45309] hover:bg-[#92400E] text-white rounded-full text-[11px] font-bold shrink-0"
+                    className="w-full h-10 px-4 bg-[#B45309] hover:bg-[#92400E] text-white rounded-[16px] text-[13px] font-semibold"
                   >
-                    Allow Now
+                    Keep Alarms Loud
                   </button>
                 </div>
               </div>

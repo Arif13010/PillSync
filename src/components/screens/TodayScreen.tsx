@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  BellOff,
   Camera,
   Check,
   CheckCircle2,
@@ -35,6 +34,7 @@ import {
   shareCaregiverText,
 } from '../../utils/shareSchedule';
 import { AdherenceRing } from '../ui/AdherenceRing';
+import { BatterySafeguardBanner } from '../ui/BatterySafeguardBanner';
 import { GlanceWidget } from '../GlanceWidget';
 import { ProfileSwitcherBar } from '../ui/ProfileSwitcherBar';
 
@@ -234,26 +234,12 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
           onSelectProfile={onSelectProfile}
         />
 
-        {/* Battery-Saver Block State (DESIGN.md exact copy — gated on active scheduled reminders) */}
-        {showBatteryBlock && (
-          <div className="p-4 bg-[#FEF3C7] border border-[#B45309]/25 rounded-[16px] space-y-2">
-            <div className="flex items-center gap-2 text-[#B45309]">
-              <BellOff className="w-5 h-5 shrink-0" strokeWidth={1.75} />
-              <span className="ps-metric-label">ALERTS PAUSED</span>
-            </div>
-            <p className="ps-body-brief text-[#111817]">
-              Your phone&apos;s battery saver will silence tonight&apos;s 9:00 PM alert. You set
-              persistent alarms so doses don&apos;t slip — tap to keep them loud.
-            </p>
-            <button
-              type="button"
-              onClick={onRequestNotifications}
-              className="h-10 px-4 bg-[#0F6E63] text-white rounded-[16px] text-[14px] font-semibold"
-            >
-              Keep Alarms Loud
-            </button>
-          </div>
-        )}
+        {/* Battery-Saver Block State (strictly gated on active scheduled reminders) */}
+        <BatterySafeguardBanner
+          hasActiveReminders={hasScheduledAlarms}
+          visible={Boolean(showBatteryBlock)}
+          onAction={onRequestNotifications}
+        />
 
         {/* Empty State */}
         {confirmedMeds.length === 0 ? (
