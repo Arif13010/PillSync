@@ -114,6 +114,9 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { isOralForm, isTopicalForm, normalizeFormId } from '../config/medicineForms';
 import { QualityCheckModal } from './QualityCheckModal';
 import { PrescriptionCropModal } from './PrescriptionCropModal';
+import { ReviewMedicinesScreen } from './ReviewMedicinesScreen';
+import { PrescriptionTranslationView } from './PrescriptionTranslationView';
+import { ErrorBoundary } from './ui/ErrorBoundary';
 import { AddProfileModal } from './AddProfileModal';
 import { ManualMedicineModal } from './ManualMedicineModal';
 import { InstallPwaModal } from './InstallPwaModal';
@@ -139,17 +142,11 @@ import {
 const PrescriptionCaptureModal = React.lazy(() =>
   import('./PrescriptionCaptureModal').then((m) => ({ default: m.PrescriptionCaptureModal }))
 );
-const ReviewMedicinesScreen = React.lazy(() =>
-  import('./ReviewMedicinesScreen').then((m) => ({ default: m.ReviewMedicinesScreen }))
-);
 const DpdpComplianceModal = React.lazy(() =>
   import('./DpdpComplianceModal').then((m) => ({ default: m.DpdpComplianceModal }))
 );
 const StorageOfflineModal = React.lazy(() =>
   import('./StorageOfflineModal').then((m) => ({ default: m.StorageOfflineModal }))
-);
-const PrescriptionTranslationView = React.lazy(() =>
-  import('./PrescriptionTranslationView').then((m) => ({ default: m.PrescriptionTranslationView }))
 );
 const RemindersTab = React.lazy(() =>
   import('./RemindersTab').then((m) => ({ default: m.RemindersTab }))
@@ -3217,42 +3214,64 @@ export const RealPillSyncApp: React.FC = () => {
         );
       })()}
 
-      {/* ---------------- 12. REVIEW & CONFIRM SCREEN ---------------- */}
-      {currentScreen === 'review-confirm' && capturedBase64 && (
-        <React.Suspense fallback={<div className="flex-1 bg-[#F7F8F6]" />}>
-          <ReviewMedicinesScreen
-          imageBase64={originalCapturedBase64 || capturedBase64}
-          isPrescription={ocrResult?.isPrescription ?? true}
-          imageQuality={ocrResult?.imageQuality || 'good'}
-          warnings={ocrResult?.warnings || []}
-          doctorName={ocrDoctor || rxDoctorName}
-          clinic={ocrClinic}
-          doctorRegistrationNumber={ocrResult?.doctorRegistrationNumber}
-          patientName={ocrResult?.patientName}
-          patientAge={ocrResult?.patientAge}
-          patientSex={ocrResult?.patientSex}
-          prescriptionDate={ocrResult?.date || rxDate}
-          followUp={ocrResult?.followUp}
-          notes={ocrNotes}
-          medicines={ocrMedicines}
-          existingMedicines={medicines.filter(
-            (m) => m.confirmed && (!selectedProfileId || m.profileId === selectedProfileId)
-          )}
-          readingFailed={!!ocrError && ocrMedicines.length === 0}
-          errorMessage={ocrError || ''}
-          language={activeLanguage}
-          onRetryReading={handleStartGeminiReading}
-          onConfigureAi={() => setShowAiSetupModal(true)}
-          onConfirm={handleConfirmPrescription}
-          onCancel={() => setCurrentScreen('home')}
-        />
-        </React.Suspense>
+      {/* ---------------- 12. REVIEW & CONFIRM SCREEN (direct import + ErrorBoundary, never blank) ---------------- */}
+      {currentScreen === 'review-confirm' && (
+        capturedBase64 || originalCapturedBase64 ? (
+          <ErrorBoundary
+            scope="review-confirm"
+            resetLabel="Back to Home"
+            onReset={() => setCurrentScreen('home')}
+          >
+            <ReviewMedicinesScreen
+              imageBase64={originalCapturedBase64 || capturedBase64 || ''}
+              isPrescription={ocrResult?.isPrescription ?? true}
+              imageQuality={ocrResult?.imageQuality || 'good'}
+              warnings={ocrResult?.warnings || []}
+              doctorName={ocrDoctor || rxDoctorName}
+              clinic={ocrClinic}
+              doctorRegistrationNumber={ocrResult?.doctorRegistrationNumber}
+              patientName={ocrResult?.patientName}
+              patientAge={ocrResult?.patientAge}
+              patientSex={ocrResult?.patientSex}
+              prescriptionDate={ocrResult?.date || rxDate}
+              followUp={ocrResult?.followUp}
+              notes={ocrNotes}
+              medicines={ocrMedicines}
+              existingMedicines={medicines.filter(
+                (m) => m.confirmed && (!selectedProfileId || m.profileId === selectedProfileId)
+              )}
+              readingFailed={!!ocrError && ocrMedicines.length === 0}
+              errorMessage={ocrError || ''}
+              language={activeLanguage}
+              onRetryReading={handleStartGeminiReading}
+              onConfigureAi={() => setShowAiSetupModal(true)}
+              onConfirm={handleConfirmPrescription}
+              onCancel={() => setCurrentScreen('home')}
+            />
+          </ErrorBoundary>
+        ) : (
+          <div className="flex-1 bg-[#F7F8F6] flex flex-col items-center justify-center p-6 text-center space-y-4">
+            <p className="text-[15px] text-[#5A6B68]">No prescription image loaded for review.</p>
+            <button
+              type="button"
+              onClick={() => setCurrentScreen('home')}
+              className="h-12 px-6 bg-[#0F6E63] text-white rounded-[16px] text-[15px] font-semibold"
+            >
+              Back to Home
+            </button>
+          </div>
+        )
       )}
 
       {/* ---------------- 13. CONFIRMED PRESCRIPTION 7-LANGUAGE TRANSLATION VIEW ---------------- */}
-      {currentScreen === 'view-prescription' && viewingRx && currentUser && (
-        <React.Suspense fallback={<div className="flex-1 bg-[#F7F8F6]" />}>
-          <PrescriptionTranslationView
+      {currentScreen === 'view-prescription' && currentUser && (
+        viewingRx ? (
+          <ErrorBoundary
+            scope="view-prescription"
+            resetLabel="Back to Prescriptions"
+            onReset={() => setCurrentScreen('prescriptions')}
+          >
+            <PrescriptionTranslationView
           prescription={viewingRx}
           medicines={medicines.filter((m) => m.prescriptionId === viewingRx.id)}
           patientProfile={profiles.find((p) => p.id === viewingRx.profileId)}
@@ -3311,7 +3330,19 @@ export const RealPillSyncApp: React.FC = () => {
             await loadUserData(currentUser.id);
           }}
         />
-        </React.Suspense>
+          </ErrorBoundary>
+        ) : (
+          <div className="flex-1 bg-[#F7F8F6] flex flex-col items-center justify-center p-6 text-center space-y-4">
+            <p className="text-[15px] text-[#5A6B68]">Select a prescription to view its details.</p>
+            <button
+              type="button"
+              onClick={() => setCurrentScreen('prescriptions')}
+              className="h-12 px-6 bg-[#0F6E63] text-white rounded-[16px] text-[15px] font-semibold"
+            >
+              Back to Prescriptions
+            </button>
+          </div>
+        )
       )}
 
       {/* ---------------- BOTTOM NAVIGATION BAR (Single Active #0F6E63 Tab) ---------------- */}

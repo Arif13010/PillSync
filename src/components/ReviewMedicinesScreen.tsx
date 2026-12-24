@@ -152,9 +152,13 @@ function stepValue(current: number, direction: 1 | -1): number {
 }
 
 function initializeEditableMedicine(m: ParsedMedicineItem, idx: number): EditableMedicine {
+  const safeConfidence =
+    typeof m.confidence === 'number' && Number.isFinite(m.confidence)
+      ? Math.max(0, Math.min(1, m.confidence))
+      : 0.5;
   const flags = Array.isArray(m.flags) ? [...m.flags] : [];
   const hasCriticalFlag = flags.some((f) => SAFETY_CRITICAL_FLAGS.has(f));
-  const isFlagged = m.confidence < 0.75 || m.illegible || !m.name || hasCriticalFlag;
+  const isFlagged = safeConfidence < 0.75 || m.illegible || !m.name || hasCriticalFlag;
 
   const inferred = inferFormFromPrescription({
     name: m.name,
@@ -243,7 +247,8 @@ function initializeEditableMedicine(m: ParsedMedicineItem, idx: number): Editabl
   return {
     ...m,
     id: `med_${Date.now()}_${idx}`,
-    name: m.name || '',
+    name: typeof m.name === 'string' ? m.name : m.name ? String(m.name) : '',
+    confidence: safeConfidence,
     form: resolvedForm,
     applicationArea: inferred.inferredArea || m.applicationArea || null,
     formCorrected: inferred.formCorrected || m.formCorrected || false,
@@ -944,10 +949,14 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
           </div>
         ) : (
           meds.map((med) => {
-            const pct = Math.round(med.confidence * 100);
-            const isHigh = med.confidence >= 0.9;
-            const isMedium = med.confidence >= 0.6 && med.confidence < 0.9;
-            const isLow = med.confidence < 0.6 || med.illegible;
+            const safeConf =
+              typeof med.confidence === 'number' && Number.isFinite(med.confidence)
+                ? med.confidence
+                : 0.5;
+            const pct = Math.round(safeConf * 100);
+            const isHigh = safeConf >= 0.9;
+            const isMedium = safeConf >= 0.6 && safeConf < 0.9;
+            const isLow = safeConf < 0.6 || med.illegible;
             const flags = med.flags || [];
 
             const formId = normalizeFormId(med.form);

@@ -1,5 +1,5 @@
 // PillSync Production Service Worker - Offline-First & Alarm Delivery Engine
-const CACHE_NAME = 'pillsync-v1.3';
+const CACHE_NAME = 'pillsync-v2.2';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -90,6 +90,23 @@ self.addEventListener('fetch', (event) => {
           return response || caches.match('/');
         });
       })
+    );
+    return;
+  }
+
+  // Network-first for hashed JS/CSS chunks so app updates never stall on stale lazy chunks
+  const isCodeAsset = url.pathname.endsWith('.js') || url.pathname.endsWith('.css');
+  if (isCodeAsset) {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match(event.request))
     );
     return;
   }

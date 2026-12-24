@@ -75,27 +75,28 @@ export const ConfirmScheduleModal: React.FC<ConfirmScheduleModalProps> = ({
   const [importantMap, setImportantMap] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
-    if (isOpen) {
-      const fresh = getDefaultFirstDoseSelection(activeMealTimes);
-      setStep(1);
-      setStartDate(fresh.startDate);
-      setFirstDoseTime(fresh.firstDoseTime);
-      setPresetMode('next');
-      const initOngoing: Record<string, boolean> = {};
-      const initDur: Record<string, number | undefined> = {};
-      pendingMeds.forEach((m, idx) => {
-        const key = m.tempId || String(idx);
-        if (!m.durationDays) {
-          initOngoing[key] = true;
-        } else {
-          initDur[key] = m.durationDays;
-        }
-      });
-      setOngoingMap(initOngoing);
-      setDurationMap(initDur);
-      setImportantMap({});
-    }
-  }, [isOpen, pendingMeds, mealTimes]);
+    if (!isOpen) return;
+    const fresh = getDefaultFirstDoseSelection(activeMealTimes);
+    setStep(1);
+    setStartDate(fresh.startDate);
+    setFirstDoseTime(fresh.firstDoseTime);
+    setPresetMode('next');
+    const initOngoing: Record<string, boolean> = {};
+    const initDur: Record<string, number | undefined> = {};
+    pendingMeds.forEach((m, idx) => {
+      const key = m.tempId || String(idx);
+      if (!m.durationDays) {
+        initOngoing[key] = true;
+      } else {
+        initDur[key] = m.durationDays;
+      }
+    });
+    setOngoingMap(initOngoing);
+    setDurationMap(initDur);
+    setImportantMap({});
+    // Intentionally re-initialize only when the wizard opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
