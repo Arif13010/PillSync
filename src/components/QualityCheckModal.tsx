@@ -1,6 +1,8 @@
 import React from 'react';
-import { AlertTriangle, CheckCircle2, RotateCw, X, Camera, ArrowRight } from 'lucide-react';
+import { ArrowRight, Camera, RotateCw, X } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 import { QualityAnalysisResult } from '../services/imageAnalysis';
+import { RollingNumber, SPRING_CONFIG } from './ui/RollingNumber';
 
 interface QualityCheckModalProps {
   isOpen: boolean;
@@ -11,6 +13,24 @@ interface QualityCheckModalProps {
   onProceed: () => void;
 }
 
+function computeReadabilityScore(analysis: QualityAnalysisResult): number {
+  const sharpness = Math.max(0, Math.min(100, analysis.sharpnessScore));
+  // Ideal luminance roughly 105–215
+  const lum = analysis.averageLuminance;
+  const lightScore =
+    lum >= 100 && lum <= 220
+      ? 100
+      : lum < 100
+      ? Math.max(20, Math.round((lum / 100) * 100))
+      : Math.max(40, Math.round(100 - ((lum - 220) / 35) * 60));
+  const minDim = Math.min(analysis.width, analysis.height);
+  const resScore = minDim >= 800 ? 100 : minDim >= 500 ? 80 : 45;
+  return Math.round(sharpness * 0.55 + lightScore * 0.3 + resScore * 0.15);
+}
+
+/**
+ * Photo Quality Check — 1 hero Readability Ring paired with 1 plain-English coach verdict.
+ */
 export const QualityCheckModal: React.FC<QualityCheckModalProps> = ({
   isOpen,
   imageBase64,
@@ -19,121 +39,151 @@ export const QualityCheckModal: React.FC<QualityCheckModalProps> = ({
   onRotate,
   onProceed,
 }) => {
+  const prefersReduced = useReducedMotion();
   if (!isOpen || !analysis) return null;
 
   const hasIssues = analysis.isBlurry || analysis.isDark || analysis.isLowRes;
+  const readability = computeReadabilityScore(analysis);
+  const ringColor = hasIssues
+    ? readability < 50
+      ? '#B91C1C'
+      : '#B45309'
+    : '#15803D';
+
+  const coachVerdict = hasIssues
+    ? "The dosage line looks hard to read. Retake under steady light — we won't guess on milligrams."
+    : 'Scan clarity looks sharp and evenly lit. Ready to read your prescription.';
+
+  const size = 144;
+  const strokeWidth = 12;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const targetOffset = circumference * (1 - readability / 100);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/70 backdrop-blur-xs animate-in fade-in">
-      <div className="w-full max-w-sm bg-[#F7F6F2] rounded-2xl p-4 shadow-2xl border border-[#DFDDD4] text-[#142429] flex flex-col max-h-[90vh]">
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-[#111817]/50 pb-[max(1rem,env(safe-area-inset-bottom))]"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Scan clarity check"
+    >
+      <motion.div
+        initial={prefersReduced ? false : { opacity: 0, y: 24 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={prefersReduced ? { duration: 0 } : { type: 'spring', ...SPRING_CONFIG }}
+        className="w-full max-w-sm bg-[#F7F8F6] rounded-[16px] p-4 border border-[#E4E8E5] text-[#111817] flex flex-col max-h-[90vh] overflow-y-auto space-y-4"
+      >
         {/* Header */}
-        <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-          <div className="flex items-center gap-2">
-            {hasIssues ? (
-              <div className="w-7 h-7 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
-                <AlertTriangle className="w-4 h-4" />
-              </div>
-            ) : (
-              <div className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
-                <CheckCircle2 className="w-4 h-4" />
-              </div>
-            )}
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">
-                {hasIssues ? 'Quality Warning' : 'Photo Quality Checked'}
-              </h3>
-              <p className="text-[10px] text-slate-500">
-                {hasIssues ? 'Possible handwriting readability issues' : 'Image is clear for handwriting reading'}
-              </p>
-            </div>
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <span className="ps-metric-label text-[#5A6B68] block">SCAN CLARITY</span>
+            <h3 className="text-[17px] font-semibold text-[#111817]">
+              {hasIssues ? 'Worth a Closer Look' : 'Clear to Read'}
+            </h3>
           </div>
           <button
+            type="button"
             onClick={onRetake}
-            className="p-1 rounded-full text-slate-400 hover:text-slate-600"
+            aria-label="Close"
+            className="w-9 h-9 rounded-[9999px] bg-[#FFFFFF] border border-[#E4E8E5] text-[#5A6B68] hover:text-[#111817] flex items-center justify-center shrink-0"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" strokeWidth={1.75} />
           </button>
         </div>
 
-        {/* Warning banner if issues found (DESIGN.md exact copy) */}
-        {hasIssues && (
-          <div className="my-2 p-4 bg-[#FEF5E6] border border-[#D97706]/30 rounded-[12px] text-[15px] text-[#111613] space-y-2">
-            <p className="font-semibold text-[#D97706]">
-              The dosage line was too blurry to trust. Hold the bottle steady under light — we won&apos;t guess on milligrams.
-            </p>
-            {analysis.warnings.map((w, idx) => (
-              <div key={idx} className="text-[13px] text-[#5F6B64]">
-                {w}
-              </div>
-            ))}
+        {/* 1 Hero Readability Ring + Coach Verdict */}
+        <div className="bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-6 flex flex-col items-center text-center space-y-4">
+          <div
+            className="relative inline-flex items-center justify-center select-none"
+            style={{ width: size, height: size }}
+            role="img"
+            aria-label={`${readability}% readable`}
+          >
+            <svg width={size} height={size} className="-rotate-90">
+              <circle
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                fill="none"
+                stroke="#E4E8E5"
+                strokeWidth={strokeWidth}
+              />
+              <motion.circle
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                fill="none"
+                stroke={ringColor}
+                strokeWidth={strokeWidth}
+                strokeLinecap="round"
+                strokeDasharray={circumference}
+                initial={
+                  prefersReduced
+                    ? { strokeDashoffset: targetOffset }
+                    : { strokeDashoffset: circumference }
+                }
+                animate={{ strokeDashoffset: targetOffset }}
+                transition={prefersReduced ? { duration: 0 } : { type: 'spring', ...SPRING_CONFIG }}
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <RollingNumber
+                value={readability}
+                suffix="%"
+                className="text-[36px] font-bold tracking-[-0.03em] text-[#111817]"
+              />
+              <span className="ps-metric-label text-[#5A6B68] mt-1">
+                {hasIssues ? 'CHECK' : 'CLEAR'}
+              </span>
+            </div>
           </div>
-        )}
 
-        {/* Photo Preview Container */}
-        <div className="relative my-2 bg-slate-900 rounded-2xl overflow-hidden h-48 flex items-center justify-center border border-slate-800">
+          <p className="ps-body-brief text-[#111817]">{coachVerdict}</p>
+        </div>
+
+        {/* Compact Preview + Rotate */}
+        <div className="relative bg-[#111817] rounded-[16px] overflow-hidden h-40 flex items-center justify-center border border-[#E4E8E5]">
           <img
             src={imageBase64}
             alt="Captured prescription"
             className="max-h-full max-w-full object-contain"
           />
-
           <button
+            type="button"
             onClick={onRotate}
-            className="absolute bottom-2 right-2 p-2 bg-black/60 hover:bg-black/80 text-white rounded-xl text-[10px] font-semibold flex items-center gap-1 backdrop-blur-xs shadow-sm transition-all"
+            className="absolute bottom-2 right-2 h-9 px-3 bg-[#111817]/80 hover:bg-[#111817] text-white rounded-[16px] text-[12px] font-semibold inline-flex items-center gap-1"
             title="Rotate 90 degrees"
           >
-            <RotateCw className="w-3.5 h-3.5" />
-            <span>Rotate 90°</span>
+            <RotateCw className="w-4 h-4" strokeWidth={1.75} />
+            <span>Rotate</span>
           </button>
-        </div>
-
-        {/* Real Canvas Analysis Metrics */}
-        <div className="grid grid-cols-3 gap-1.5 my-2 text-[10px]">
-          <div className="p-2 bg-slate-50 rounded-xl border border-slate-100 text-center">
-            <span className="text-slate-400 block">Sharpness</span>
-            <span className={`font-bold ${analysis.isBlurry ? 'text-amber-600' : 'text-emerald-600'}`}>
-              {analysis.sharpnessScore} / 100
-            </span>
-          </div>
-
-          <div className="p-2 bg-slate-50 rounded-xl border border-slate-100 text-center">
-            <span className="text-slate-400 block">Lighting</span>
-            <span className={`font-bold ${analysis.isDark ? 'text-amber-600' : 'text-emerald-600'}`}>
-              {analysis.averageLuminance} / 255
-            </span>
-          </div>
-
-          <div className="p-2 bg-slate-50 rounded-xl border border-slate-100 text-center">
-            <span className="text-slate-400 block">Resolution</span>
-            <span className="font-bold text-slate-700">
-              {analysis.width}x{analysis.height}
-            </span>
-          </div>
         </div>
 
         {/* Actions */}
-        <div className="mt-3 flex gap-2">
+        <div className="flex gap-2">
           <button
+            type="button"
             onClick={onRetake}
-            className="flex-1 h-10 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors"
+            className="flex-1 h-12 bg-[#FFFFFF] border border-[#E4E8E5] hover:border-[#0F6E63] text-[#111817] font-semibold rounded-[16px] text-[15px] inline-flex items-center justify-center gap-2 transition-colors"
           >
-            <Camera className="w-3.5 h-3.5" />
-            <span>Retake Photo</span>
+            <Camera className="w-5 h-5" strokeWidth={1.75} />
+            <span>Retake</span>
           </button>
 
           <button
+            type="button"
             onClick={onProceed}
-            className={`flex-1 h-10 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all ${
+            className={`flex-1 h-12 text-white font-semibold rounded-[16px] text-[15px] inline-flex items-center justify-center gap-2 transition-colors ${
               hasIssues
-                ? 'bg-amber-600 hover:bg-amber-700'
-                : 'bg-[#2E9E6B] hover:bg-emerald-700'
+                ? 'bg-[#B45309] hover:bg-[#92400E]'
+                : 'bg-[#0F6E63] hover:bg-[#0B5A51]'
             }`}
           >
-            <span>{hasIssues ? 'Proceed Anyway' : 'Continue'}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <span>{hasIssues ? 'Use Anyway' : 'Continue'}</span>
+            <ArrowRight className="w-5 h-5" strokeWidth={1.75} />
           </button>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 };

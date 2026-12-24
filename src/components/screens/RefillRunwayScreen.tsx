@@ -28,7 +28,7 @@ export interface RefillRunwayScreenProps {
 }
 
 /**
- * Refill Runway & Bottles Screen — 1 Hero RefillRunwayGauge paired with a Plain-English Refill Brief,
+ * Refill Runway & Bottles Screen — 1 Hero RefillRunwayGauge paired with a Plain-English Coach Verdict,
  * per-bottle supply gauges, and saved prescription scans.
  */
 export const RefillRunwayScreen: React.FC<RefillRunwayScreenProps> = ({
@@ -57,23 +57,25 @@ export const RefillRunwayScreen: React.FC<RefillRunwayScreenProps> = ({
   const lowestSupply = bottleSummaries[0] || null;
 
   return (
-    <div className="flex-1 flex flex-col bg-[#F6F7F5] overflow-y-auto">
-      <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 bg-[#F6F7F5] flex items-center justify-between gap-2 shrink-0">
-        <div>
-          <span className="ps-metric-label text-[#5F6B64] block">{t('supplyBottlesTitle')}</span>
-          <h1 className="ps-screen-title text-[#111613]">{t('refillRunwayTitle')}</h1>
+    <div className="flex-1 flex flex-col bg-[#F7F8F6] overflow-y-auto">
+      <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 bg-[#F7F8F6] flex items-center justify-between gap-4 shrink-0">
+        <div className="min-w-0">
+          <span className="ps-metric-label text-[#5A6B68] block">{t('supplyBottlesTitle')}</span>
+          <h1 className="ps-screen-title text-[#111817] truncate mt-1">{t('refillRunwayTitle')}</h1>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <button
+            type="button"
             onClick={onOpenScan}
-            className="h-10 px-4 bg-[#0F766E] hover:bg-[#0D655E] text-white rounded-[12px] flex items-center gap-1.5 text-[14px] font-semibold"
+            className="h-10 px-4 bg-[#0F6E63] hover:bg-[#0B5A51] text-white rounded-[16px] flex items-center gap-2 text-[14px] font-semibold"
           >
             <Plus className="w-5 h-5" strokeWidth={1.75} />
             <span>{t('scanShortCta')}</span>
           </button>
           <button
+            type="button"
             onClick={onOpenSettings}
-            className="w-10 h-10 rounded-[12px] bg-[#FFFFFF] border border-[#E3E7E4] text-[#5F6B64] hover:text-[#0F766E] flex items-center justify-center"
+            className="w-10 h-10 rounded-[16px] bg-[#FFFFFF] border border-[#E4E8E5] text-[#5A6B68] hover:text-[#0F6E63] flex items-center justify-center"
             title="Settings"
             aria-label="Settings"
           >
@@ -82,7 +84,7 @@ export const RefillRunwayScreen: React.FC<RefillRunwayScreenProps> = ({
         </div>
       </div>
 
-      <div className="p-4 space-y-4 flex-1">
+      <div className="p-4 pb-6 space-y-4 flex-1">
         <ProfileSwitcherBar
           profiles={profiles}
           selectedProfileId={selectedProfileId}
@@ -90,7 +92,7 @@ export const RefillRunwayScreen: React.FC<RefillRunwayScreenProps> = ({
         />
 
         {bottleSummaries.length === 0 && scopedPrescriptions.length === 0 ? (
-          <div className="bg-[#FFFFFF] border border-[#E3E7E4] rounded-[16px] p-6 text-center space-y-6">
+          <div className="bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-6 text-center space-y-6">
             <div className="flex justify-center">
               <RefillRunwayGauge
                 daysRemaining={0}
@@ -101,13 +103,13 @@ export const RefillRunwayScreen: React.FC<RefillRunwayScreenProps> = ({
                 daysLeftLabel={t('daysLeftLabel')}
               />
             </div>
-            <p className="ps-body-brief text-[#5F6B64] max-w-xs mx-auto">
+            <p className="ps-body-brief text-[#5A6B68] max-w-xs mx-auto">
               {t('emptyShelfBrief')}
             </p>
             <button
               type="button"
               onClick={onOpenScan}
-              className="w-full h-12 bg-[#0F766E] hover:bg-[#0D655E] text-white rounded-[12px] text-[15px] font-semibold inline-flex items-center justify-center gap-2"
+              className="w-full h-12 bg-[#0F6E63] hover:bg-[#0B5A51] text-white rounded-[16px] text-[15px] font-semibold inline-flex items-center justify-center gap-2"
             >
               <Camera className="w-5 h-5" strokeWidth={1.75} />
               <span>{t('scanPrescriptionCta')}</span>
@@ -115,9 +117,9 @@ export const RefillRunwayScreen: React.FC<RefillRunwayScreenProps> = ({
           </div>
         ) : (
           <>
-            {/* Hero Supply Gauge + Plain-English Refill Brief */}
+            {/* Hero Supply Gauge + Plain-English Refill Coach Verdict */}
             {lowestSupply && (
-              <section className="bg-[#FFFFFF] border border-[#E3E7E4] rounded-[16px] p-6 flex flex-col items-center text-center space-y-4">
+              <section className="bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-6 flex flex-col items-center text-center space-y-4">
                 <RefillRunwayGauge
                   daysRemaining={lowestSupply.daysRemaining}
                   totalDays={Math.max(14, Math.ceil(lowestSupply.totalPills / lowestSupply.pillsPerDay))}
@@ -126,7 +128,7 @@ export const RefillRunwayScreen: React.FC<RefillRunwayScreenProps> = ({
                   hero
                   daysLeftLabel={t('daysLeftLabel')}
                 />
-                <p className="ps-body-brief text-[#111613] max-w-sm">
+                <p className="ps-body-brief text-[#111817] max-w-sm">
                   {buildRefillBrief(lowestSupply, langCode)}
                 </p>
               </section>
@@ -135,18 +137,18 @@ export const RefillRunwayScreen: React.FC<RefillRunwayScreenProps> = ({
             {/* Bottle Supply Gauges */}
             {bottleSummaries.length > 0 && (
               <div className="space-y-2">
-                <h2 className="ps-metric-label text-[#5F6B64] px-1">{t('activeBottlesTitle')}</h2>
+                <h2 className="ps-metric-label text-[#5A6B68] px-1">{t('activeBottlesTitle')}</h2>
                 {bottleSummaries.map((item) => {
                   const badgeCls =
                     item.urgency === 'on_track'
-                      ? 'bg-[#E9F7EE] text-[#16A34A]'
+                      ? 'bg-[#DCFCE7] text-[#15803D]'
                       : item.urgency === 'approaching'
-                      ? 'bg-[#FEF5E6] text-[#D97706]'
-                      : 'bg-[#FDECEC] text-[#DC2626]';
+                      ? 'bg-[#FEF3C7] text-[#B45309]'
+                      : 'bg-[#FEE2E2] text-[#B91C1C]';
                   return (
                     <div
                       key={item.medicine.id}
-                      className="bg-[#FFFFFF] border border-[#E3E7E4] rounded-[16px] p-4 flex items-center justify-between gap-4"
+                      className="bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-4 flex items-center justify-between gap-4"
                     >
                       <div className="flex items-center gap-4 min-w-0">
                         <RefillRunwayGauge
@@ -154,14 +156,14 @@ export const RefillRunwayScreen: React.FC<RefillRunwayScreenProps> = ({
                           totalDays={Math.max(14, Math.ceil(item.totalPills / item.pillsPerDay))}
                         />
                         <div className="min-w-0">
-                          <div className="ps-section-header text-[#111613] truncate">
+                          <div className="ps-section-header text-[#111817] truncate">
                             {item.medicine.name}
                           </div>
-                          <div className="text-[13px] text-[#5F6B64] tabular-nums mt-0.5">
+                          <div className="text-[13px] text-[#5A6B68] tabular-nums mt-1">
                             {item.remainingPills}/{item.totalPills} {t('pillsLeftLabel')}
                           </div>
                           <span
-                            className={`inline-block mt-1 px-2 py-0.5 rounded-[999px] text-[12px] font-semibold ${badgeCls}`}
+                            className={`inline-block mt-1 px-2 py-0.5 rounded-[9999px] text-[11px] font-semibold ${badgeCls}`}
                           >
                             {item.urgency === 'on_track'
                               ? t('statusOnTrack')
@@ -175,7 +177,7 @@ export const RefillRunwayScreen: React.FC<RefillRunwayScreenProps> = ({
                       <button
                         type="button"
                         onClick={() => onRefillBottle(item.medicine.id, item.totalPills)}
-                        className="h-10 px-3 bg-[#F6F7F5] border border-[#E3E7E4] hover:border-[#0F766E] text-[#0F766E] rounded-[12px] text-[13px] font-semibold shrink-0"
+                        className="h-10 px-4 bg-[#F7F8F6] border border-[#E4E8E5] hover:border-[#0F6E63] text-[#0F6E63] rounded-[16px] text-[13px] font-semibold shrink-0"
                       >
                         {t('refillCta')}
                       </button>
@@ -188,7 +190,7 @@ export const RefillRunwayScreen: React.FC<RefillRunwayScreenProps> = ({
             {/* Saved Prescriptions List */}
             {scopedPrescriptions.length > 0 && (
               <div className="space-y-2">
-                <h2 className="ps-metric-label text-[#5F6B64] px-1">
+                <h2 className="ps-metric-label text-[#5A6B68] px-1">
                   {t('savedPrescriptionsTitle')}
                 </h2>
                 {scopedPrescriptions.map((rx) => {
@@ -197,26 +199,27 @@ export const RefillRunwayScreen: React.FC<RefillRunwayScreenProps> = ({
                     <div
                       key={rx.id}
                       onClick={() => onViewPrescription(rx)}
-                      className="p-4 bg-[#FFFFFF] border border-[#E3E7E4] hover:border-[#0F766E] rounded-[16px] flex items-center gap-4 cursor-pointer"
+                      className="p-4 bg-[#FFFFFF] border border-[#E4E8E5] hover:border-[#0F6E63] rounded-[16px] flex items-center gap-4 cursor-pointer"
                     >
-                      <div className="w-12 h-12 rounded-[12px] bg-[#F6F7F5] border border-[#E3E7E4] text-[#0F766E] flex items-center justify-center shrink-0">
+                      <div className="w-12 h-12 rounded-[16px] bg-[#E7F3F1] border border-[#E4E8E5] text-[#0F6E63] flex items-center justify-center shrink-0">
                         <FileText className="w-5 h-5" strokeWidth={1.75} />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="ps-section-header text-[#111613] truncate">
+                        <div className="ps-section-header text-[#111817] truncate">
                           {rx.doctorName || 'Doctor Prescription'}
                         </div>
-                        <div className="text-[13px] text-[#5F6B64] tabular-nums">
+                        <div className="text-[13px] text-[#5A6B68] tabular-nums">
                           {rx.prescriptionDate} · {rxMeds.length}{' '}
                           {rxMeds.length === 1 ? 'bottle' : 'bottles'}
                         </div>
                       </div>
                       <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           onDeletePrescription(rx.id);
                         }}
-                        className="p-2 text-[#5F6B64] hover:text-[#DC2626] rounded-[12px]"
+                        className="p-2 text-[#5A6B68] hover:text-[#B91C1C] rounded-[16px]"
                         title="Delete Prescription"
                         aria-label="Delete Prescription"
                       >
@@ -231,7 +234,7 @@ export const RefillRunwayScreen: React.FC<RefillRunwayScreenProps> = ({
         )}
       </div>
 
-      <div className="px-4 py-3 bg-[#F6F7F5] border-t border-[#E3E7E4] shrink-0 text-[12px] text-[#5F6B64] text-center">
+      <div className="px-4 py-3 pb-4 bg-[#F7F8F6] border-t border-[#E4E8E5] shrink-0 text-[12px] text-[#5A6B68] text-center">
         {t('medicalDisclaimer')}
       </div>
     </div>

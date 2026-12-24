@@ -2,9 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { useSpring, useReducedMotion } from 'motion/react';
 
 export const SPRING_CONFIG = {
-  stiffness: 280,
-  damping: 24,
-  mass: 1,
+  stiffness: 340,
+  damping: 28,
+  mass: 0.9,
 } as const;
 
 interface RollingNumberProps {
@@ -16,7 +16,7 @@ interface RollingNumberProps {
 }
 
 /**
- * Spring-animated rolling numeric counter (`stiffness: 280, damping: 24, mass: 1`)
+ * Spring-animated rolling numeric counter (`stiffness: 340, damping: 28, mass: 0.9`)
  * with mandatory `tabular-nums` for zero layout jitter.
  */
 export const RollingNumber: React.FC<RollingNumberProps> = ({

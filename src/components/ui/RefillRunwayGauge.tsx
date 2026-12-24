@@ -13,7 +13,7 @@ interface RefillRunwayGaugeProps {
 
 /**
  * Circular supply gauge encoding refill urgency:
- * >10d = #16A34A, 4-10d = #D97706, <=3d = #DC2626.
+ * >10d = #15803D, 4-10d = #B45309, <=3d = #B91C1C.
  */
 export const RefillRunwayGauge: React.FC<RefillRunwayGaugeProps> = ({
   daysRemaining,
@@ -32,7 +32,7 @@ export const RefillRunwayGauge: React.FC<RefillRunwayGaugeProps> = ({
   const targetOffset = circumference * (1 - ratio);
 
   const color =
-    safeDays > 10 ? '#16A34A' : safeDays >= 4 ? '#D97706' : '#DC2626';
+    safeDays > 10 ? '#15803D' : safeDays >= 4 ? '#B45309' : '#B91C1C';
 
   return (
     <div
@@ -47,7 +47,7 @@ export const RefillRunwayGauge: React.FC<RefillRunwayGaugeProps> = ({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="#E3E7E4"
+          stroke="#E4E8E5"
           strokeWidth={strokeWidth}
         />
         <motion.circle
@@ -68,14 +68,14 @@ export const RefillRunwayGauge: React.FC<RefillRunwayGaugeProps> = ({
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
         {hero ? (
           <>
-            <RollingNumber value={safeDays} suffix="d" className="ps-hero-metric text-[#111613]" />
-            <span className="ps-metric-label text-[#5F6B64] mt-1">{daysLeftLabel}</span>
+            <RollingNumber value={safeDays} suffix="d" className="ps-hero-metric text-[#111817]" />
+            <span className="ps-metric-label text-[#5A6B68] mt-1">{daysLeftLabel}</span>
           </>
         ) : (
           <RollingNumber
             value={safeDays}
             suffix="d"
-            className="text-[15px] font-bold text-[#111613]"
+            className="text-[15px] font-bold text-[#111817]"
           />
         )}
       </div>

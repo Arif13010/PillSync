@@ -19,22 +19,23 @@
 }
 
 :root {
-  --ps-canvas: #F6F7F5;
+  --ps-canvas: #F7F8F6;
   --ps-surface: #FFFFFF;
-  --ps-border: #E3E7E4;
-  --ps-ink: #111613;
-  --ps-muted: #5F6B64;
-  --ps-accent: #0F766E;
-  --ps-green: #16A34A;
-  --ps-green-soft: #E9F7EE;
-  --ps-amber: #D97706;
-  --ps-amber-soft: #FEF5E6;
-  --ps-red: #DC2626;
-  --ps-red-soft: #FDECEC;
+  --ps-border: #E4E8E5;
+  --ps-ink: #111817;
+  --ps-muted: #5A6B68;
+  --ps-accent: #0F6E63;
+  --ps-accent-tint: #E7F3F1;
+  --ps-green: #15803D;
+  --ps-green-soft: #DCFCE7;
+  --ps-amber: #B45309;
+  --ps-amber-soft: #FEF3C7;
+  --ps-red: #B91C1C;
+  --ps-red-soft: #FEE2E2;
 }
 
 @theme {
-  --font-sans: "Inter", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Nastaliq Urdu", system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Nastaliq Urdu", system-ui, -apple-system, sans-serif;
 }
 
 html,
@@ -55,7 +56,7 @@ body,
 
 /* DESIGN.md Type Scale helpers */
 .ps-hero-metric {
-  font-size: 48px;
+  font-size: 44px;
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1;
@@ -63,10 +64,10 @@ body,
 }
 
 .ps-screen-title {
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .ps-section-header {
@@ -82,20 +83,20 @@ body,
 }
 
 .ps-metric-label {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   line-height: 1.2;
 }
 
 ::selection {
-  background-color: #0F766E;
+  background-color: #0F6E63;
   color: #FFFFFF;
 }
 
 :focus-visible {
-  outline: 2px solid #0F766E;
+  outline: 2px solid #0F6E63;
   outline-offset: 2px;
 }
 
@@ -107,11 +108,11 @@ body,
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #E3E7E4;
-  border-radius: 999px;
+  background: #E4E8E5;
+  border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #5F6B64;
+  background: #5A6B68;
 }
 
 .scrollbar-none::-webkit-scrollbar {

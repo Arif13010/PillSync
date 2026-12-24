@@ -1,18 +1,15 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
-  Camera,
-  Upload,
-  X,
-  FileText,
   AlertCircle,
-  ExternalLink,
-  RefreshCw,
+  Camera,
+  Image as ImageIcon,
   Plus,
-  Shield,
-  FileCheck,
-  Video,
+  RefreshCw,
+  X,
 } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 import { fileImportService, FileProcessingResult } from '../services/fileImport';
+import { SPRING_CONFIG } from './ui/RollingNumber';
 
 interface PrescriptionCaptureModalProps {
   isOpen: boolean;
@@ -21,81 +18,29 @@ interface PrescriptionCaptureModalProps {
   onOpenManualEntry: () => void;
 }
 
+/**
+ * Clean mobile bottom sheet for importing a prescription.
+ * Strictly 3 actions: Take Photo, Choose from Gallery / PDF, quiet Add Manually link.
+ */
 export const PrescriptionCaptureModal: React.FC<PrescriptionCaptureModalProps> = ({
   isOpen,
   onClose,
   onFileProcessed,
   onOpenManualEntry,
 }) => {
-  const [isDragging, setIsDragging] = useState(false);
+  const prefersReduced = useReducedMotion();
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [overLimitFile, setOverLimitFile] = useState<File | null>(null);
-  const [isInIframe, setIsInIframe] = useState(false);
-  const [showLiveWebcam, setShowLiveWebcam] = useState(false);
 
-  // Live webcam state
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [webcamStream, setWebcamStream] = useState<MediaStream | null>(null);
-  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  if (!isOpen) return null;
 
-  // Detect iframe embedding
-  useEffect(() => {
-    try {
-      setIsInIframe(window.self !== window.top);
-    } catch {
-      setIsInIframe(true);
-    }
-  }, []);
-
-  // Manage webcam stream lifecycle
-  useEffect(() => {
-    let currentStream: MediaStream | null = null;
-    if (showLiveWebcam && isOpen) {
-      navigator.mediaDevices
-        ?.getUserMedia({
-          video: { facingMode: { ideal: facingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } },
-        })
-        .then((stream) => {
-          currentStream = stream;
-          setWebcamStream(stream);
-          if (videoRef.current) {
-            videoRef.current.srcObject = stream;
-            videoRef.current.play().catch(() => {});
-          }
-        })
-        .catch((err) => {
-          console.warn('Webcam start failed:', err);
-          setErrorMessage('Could not open camera stream. Please use the "Take Photo" or "Choose File" buttons below.');
-          setShowLiveWebcam(false);
-        });
-    }
-
-    return () => {
-      if (currentStream) {
-        currentStream.getTracks().forEach((t) => t.stop());
-      }
-    };
-  }, [showLiveWebcam, facingMode, isOpen]);
-
-  const closeWebcam = () => {
-    if (webcamStream) {
-      webcamStream.getTracks().forEach((t) => t.stop());
-      setWebcamStream(null);
-    }
-    setShowLiveWebcam(false);
-  };
-
-  const handleModalClose = () => {
-    closeWebcam();
+  const handleClose = () => {
     setErrorMessage(null);
     setOverLimitFile(null);
     onClose();
   };
 
-  if (!isOpen) return null;
-
-  // Common file handler
   const handleIncomingFile = async (file: File) => {
     setErrorMessage(null);
     setOverLimitFile(null);
@@ -103,19 +48,16 @@ export const PrescriptionCaptureModal: React.FC<PrescriptionCaptureModalProps> =
 
     try {
       const result: FileProcessingResult = await fileImportService.processFile(file);
-
       if (result.success && result.base64) {
         setIsProcessing(false);
-        closeWebcam();
         onClose();
         onFileProcessed(result.base64, result.fileSize);
         return;
       }
-
       if (result.isOverLimit) {
         setOverLimitFile(file);
       }
-      setErrorMessage(result.errorMessage || 'Failed to process file.');
+      setErrorMessage(result.errorMessage || 'Could not read this file.');
     } catch (err: any) {
       setErrorMessage(err?.message || 'Error importing file.');
     } finally {
@@ -123,50 +65,14 @@ export const PrescriptionCaptureModal: React.FC<PrescriptionCaptureModalProps> =
     }
   };
 
-  // Gallery file change handler
-  const handleGalleryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       handleIncomingFile(file);
     }
-    // Always reset input value so re-selecting same file triggers change event
     e.target.value = '';
   };
 
-  // Camera file change handler
-  const handleCameraChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      handleIncomingFile(file);
-    }
-    // Always reset input value so taking another photo triggers change event
-    e.target.value = '';
-  };
-
-  // Drag and drop handlers
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) {
-      handleIncomingFile(file);
-    }
-  };
-
-  // Auto-compress file > 10MB
   const handleCompressAndProceed = async () => {
     if (!overLimitFile) return;
     setIsProcessing(true);
@@ -175,234 +81,132 @@ export const PrescriptionCaptureModal: React.FC<PrescriptionCaptureModalProps> =
       const result = await fileImportService.compressImage(overLimitFile, 1600, 0.82);
       if (result.success && result.base64) {
         setIsProcessing(false);
-        closeWebcam();
         onClose();
         onFileProcessed(result.base64, result.fileSize);
       } else {
-        setErrorMessage(result.errorMessage || 'Compression failed.');
+        setErrorMessage(result.errorMessage || 'Could not resize photo.');
       }
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Compression error.');
+      setErrorMessage(err?.message || 'Error resizing photo.');
     } finally {
       setIsProcessing(false);
     }
   };
 
-  // Snap from live webcam
-  const handleSnapWebcam = () => {
-    if (!videoRef.current) return;
-    const video = videoRef.current;
-    const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth || 1280;
-    canvas.height = video.videoHeight || 720;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const base64 = canvas.toDataURL('image/jpeg', 0.92);
-    const sizeBytes = Math.round((base64.length * 3) / 4);
-
-    closeWebcam();
-    onClose();
-    onFileProcessed(base64, sizeBytes);
-  };
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs animate-in fade-in">
-      <div className="w-full max-w-md bg-[#F7F6F2] border border-[#DFDDD4] rounded-2xl p-5 shadow-2xl text-[#142429] max-h-[92vh] overflow-y-auto flex flex-col">
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#111817]/40"
+      onClick={handleClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Scan or import prescription"
+    >
+      <motion.div
+        initial={prefersReduced ? false : { y: '100%' }}
+        animate={{ y: 0 }}
+        transition={prefersReduced ? { duration: 0 } : { type: 'spring', ...SPRING_CONFIG }}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md bg-[#FFFFFF] border-t border-[#E4E8E5] rounded-t-[16px] px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-[#111817]"
+      >
+        {/* Sheet handle */}
+        <div className="w-10 h-1 bg-[#E4E8E5] rounded-[9999px] mx-auto mb-4" aria-hidden="true" />
+
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-[#DFDDD4]">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#E6F2F3] text-[#0F4C5C] flex items-center justify-center">
-              <Camera className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-extrabold text-[#142429]">Import Prescription</h3>
-              <p className="text-[11px] text-[#4B5D63]">Camera, Gallery, PDF, or HEIC photo</p>
-            </div>
+        <div className="flex items-start justify-between gap-4 pb-4">
+          <div>
+            <h3 className="text-[17px] font-semibold text-[#111817]">Scan Prescription</h3>
+            <p className="text-[15px] text-[#5A6B68] mt-1">
+              Point your camera at the label or import a saved file.
+            </p>
           </div>
           <button
-            onClick={handleModalClose}
-            className="w-8 h-8 rounded-full bg-[#EFECE4] hover:bg-[#DFDDD4] text-[#4B5D63] flex items-center justify-center"
+            type="button"
+            onClick={handleClose}
+            aria-label="Close"
+            className="w-9 h-9 rounded-[9999px] bg-[#F7F8F6] border border-[#E4E8E5] text-[#5A6B68] hover:text-[#111817] flex items-center justify-center shrink-0"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" strokeWidth={1.75} />
           </button>
         </div>
 
-        {/* IFRAME FALLBACK BANNER */}
-        {isInIframe && (
-          <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-2xl text-[11px] text-blue-900 flex items-center justify-between gap-2">
-            <div>
-              <span className="font-bold block">Preview Environment Detected</span>
-              <span>For direct device camera & file access, open PillSync in a clean browser tab.</span>
-            </div>
-            <button
-              onClick={() => window.open(window.location.href, '_blank')}
-              className="px-2.5 py-1.5 bg-[#1E88E5] text-white font-bold rounded-xl text-[10px] shrink-0 flex items-center gap-1 shadow-xs hover:bg-blue-700"
-            >
-              <span>Open in new tab</span>
-              <ExternalLink className="w-3 h-3" />
-            </button>
-          </div>
-        )}
-
-        {/* ERROR BANNER */}
+        {/* Error banner */}
         {errorMessage && (
-          <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-2xl text-xs text-red-700 flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <span className="font-bold block">Import Error</span>
-              <span className="leading-relaxed">{errorMessage}</span>
-
+          <div className="mb-4 p-4 bg-[#FEE2E2] border border-[#B91C1C]/25 rounded-[16px] text-[14px] text-[#B91C1C] flex items-start gap-2">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" strokeWidth={1.75} />
+            <div className="flex-1 min-w-0">
+              <span className="font-semibold block">{errorMessage}</span>
               {overLimitFile && (
                 <button
+                  type="button"
                   onClick={handleCompressAndProceed}
-                  className="mt-2 px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold text-xs shadow-xs flex items-center gap-1.5"
+                  className="mt-2 h-9 px-4 bg-[#B91C1C] text-white rounded-[16px] text-[13px] font-semibold inline-flex items-center gap-2"
                 >
-                  <RefreshCw className="w-3 h-3" />
-                  <span>Compress Automatically (Recommended)</span>
+                  <RefreshCw className="w-4 h-4" strokeWidth={1.75} />
+                  <span>Resize &amp; Continue</span>
                 </button>
               )}
             </div>
           </div>
         )}
 
-        {/* PROCESSING INDICATOR */}
-        {isProcessing && (
-          <div className="my-6 flex flex-col items-center justify-center py-4">
-            <RefreshCw className="w-8 h-8 text-[#1E88E5] animate-spin mb-2" />
-            <span className="text-xs font-bold text-slate-800">Processing prescription...</span>
-            <span className="text-[11px] text-slate-500">Decoding image format & quality checks</span>
+        {isProcessing ? (
+          <div className="py-8 flex flex-col items-center justify-center gap-2 text-center">
+            <RefreshCw className="w-7 h-7 text-[#0F6E63] animate-spin" strokeWidth={1.75} />
+            <span className="text-[15px] font-semibold text-[#111817]">Preparing image…</span>
+            <span className="text-[13px] text-[#5A6B68]">Checking clarity before reading</span>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {/* 1. Primary Mobile Action: Take Photo */}
+            <label
+              htmlFor="camera-capture-input"
+              className="relative w-full h-14 bg-[#0F6E63] hover:bg-[#0B5A51] text-white rounded-[16px] flex items-center justify-center gap-2 text-[15px] font-semibold cursor-pointer overflow-hidden transition-colors"
+            >
+              <input
+                id="camera-capture-input"
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                onChange={handleFileChange}
+              />
+              <Camera className="w-5 h-5" strokeWidth={1.75} />
+              <span>Take Photo</span>
+            </label>
+
+            {/* 2. Secondary Mobile Action: Choose from Gallery / PDF */}
+            <label
+              htmlFor="gallery-input"
+              className="relative w-full h-14 bg-[#FFFFFF] border border-[#E4E8E5] hover:border-[#0F6E63] text-[#111817] rounded-[16px] flex items-center justify-center gap-2 text-[15px] font-semibold cursor-pointer overflow-hidden transition-colors"
+            >
+              <input
+                id="gallery-input"
+                type="file"
+                accept="image/*,.heic,.heif,.pdf"
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                onChange={handleFileChange}
+              />
+              <ImageIcon className="w-5 h-5 text-[#0F6E63]" strokeWidth={1.75} />
+              <span>Choose from Gallery / PDF</span>
+            </label>
+
+            {/* 3. Quiet Manual Entry Link */}
+            <div className="pt-2 text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenManualEntry();
+                }}
+                className="inline-flex items-center gap-1 text-[14px] font-semibold text-[#5A6B68] hover:text-[#0F6E63] py-2 px-4 transition-colors"
+              >
+                <Plus className="w-4 h-4" strokeWidth={1.75} />
+                <span>Add Manually</span>
+              </button>
+            </div>
           </div>
         )}
-
-        {!isProcessing && (
-          <div className="mt-4 space-y-3">
-            {/* LIVE WEBCAM VIEWFINDER (IF ACTIVE) */}
-            {showLiveWebcam ? (
-              <div className="space-y-3">
-                <div className="relative rounded-2xl overflow-hidden bg-black aspect-3/4 flex items-center justify-center">
-                  <video
-                    ref={videoRef}
-                    autoPlay
-                    playsInline
-                    muted
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-x-0 bottom-4 flex items-center justify-center gap-4 z-20">
-                    <button
-                      onClick={handleSnapWebcam}
-                      className="w-16 h-16 rounded-full bg-white border-4 border-[#2E9E6B] shadow-xl flex items-center justify-center active:scale-95 transition-transform"
-                    >
-                      <div className="w-12 h-12 rounded-full bg-[#2E9E6B]" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex justify-between items-center">
-                  <button
-                    onClick={() => setFacingMode((prev) => (prev === 'environment' ? 'user' : 'environment'))}
-                    className="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold"
-                  >
-                    Switch Camera
-                  </button>
-                  <button
-                    onClick={closeWebcam}
-                    className="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold"
-                  >
-                    Close Viewfinder
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                {/* 1. PRIMARY ACCESSIBLE BUTTON CONTROLS (CAMERA + GALLERY) */}
-                <div className="grid grid-cols-2 gap-2.5">
-                  {/* REAL CAMERA INPUT (capture="environment") */}
-                  <label
-                    htmlFor="camera-capture-input"
-                    className="relative h-20 bg-[#2E9E6B] hover:bg-emerald-700 active:scale-[0.98] text-white font-bold rounded-2xl shadow-md flex flex-col items-center justify-center gap-1 cursor-pointer overflow-hidden transition-all text-center p-2"
-                  >
-                    <input
-                      id="camera-capture-input"
-                      type="file"
-                      accept="image/*"
-                      capture="environment"
-                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                      onChange={handleCameraChange}
-                    />
-                    <Camera className="w-6 h-6 text-white" />
-                    <span className="text-xs">Take Photo</span>
-                    <span className="text-[10px] text-emerald-100 font-normal">Rear camera</span>
-                  </label>
-
-                  {/* REAL GALLERY INPUT (image/*, .heic, .heif, .pdf) */}
-                  <label
-                    htmlFor="gallery-input"
-                    className="relative h-20 bg-white border-2 border-slate-300 hover:border-[#1E88E5] active:scale-[0.98] text-slate-800 font-bold rounded-2xl shadow-xs flex flex-col items-center justify-center gap-1 cursor-pointer overflow-hidden transition-all text-center p-2"
-                  >
-                    <input
-                      id="gallery-input"
-                      type="file"
-                      accept="image/*,.heic,.heif,.pdf"
-                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                      onChange={handleGalleryChange}
-                    />
-                    <Upload className="w-6 h-6 text-[#1E88E5]" />
-                    <span className="text-xs">Choose File</span>
-                    <span className="text-[10px] text-slate-500 font-normal">JPG, PNG, HEIC, PDF</span>
-                  </label>
-                </div>
-
-                {/* 2. DESKTOP DRAG & DROP ZONE */}
-                <div
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onDrop={handleDrop}
-                  className={`p-6 rounded-2xl border-2 border-dashed transition-all text-center ${
-                    isDragging
-                      ? 'border-[#1E88E5] bg-blue-50/80 scale-[1.01]'
-                      : 'border-slate-300 bg-slate-50 hover:bg-slate-100/70'
-                  }`}
-                >
-                  <FileText className="w-8 h-8 text-slate-400 mx-auto mb-1.5" />
-                  <span className="text-xs font-bold text-slate-800 block">
-                    {isDragging ? 'Drop prescription file here' : 'Or drag & drop prescription file here'}
-                  </span>
-                  <span className="text-[11px] text-slate-500 block mt-0.5">
-                    Supports JPG, PNG, WEBP, Apple HEIC, and PDF (Page 1) • Max 10 MB
-                  </span>
-                </div>
-
-                {/* 3. OPTIONAL LIVE WEBCAM TOGGLE */}
-                <button
-                  type="button"
-                  onClick={() => setShowLiveWebcam(true)}
-                  className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <Video className="w-4 h-4 text-slate-600" />
-                  <span>Open Live Webcam Viewfinder</span>
-                </button>
-
-                {/* 4. OFFLINE MANUAL ENTRY FALLBACK */}
-                <div className="pt-2 border-t border-slate-100">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      onOpenManualEntry();
-                    }}
-                    className="w-full py-2.5 bg-emerald-50 hover:bg-emerald-100/80 text-[#2E9E6B] border border-emerald-200 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Add Medicine Manually (Offline Ready)</span>
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        )}
-      </div>
+      </motion.div>
     </div>
   );
 };

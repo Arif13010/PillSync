@@ -85,7 +85,7 @@ export function buildAdherenceBrief(params: {
 
   if (total === 0) {
     const emptyMsg: Record<SupportedLangCode, string> = {
-      en: 'No doses are scheduled for today. Scan a bottle or add a reminder to start tracking.',
+      en: 'Your shelf is clear. Point your camera at a prescription and we\'ll map out every dose and refill date.',
       hi: 'आज के लिए कोई खुराक निर्धारित नहीं है। ट्रैकिंग शुरू करने के लिए पर्चा स्कैन करें या रिमाइंडर जोड़ें।',
       ur: 'آج کے لیے کوئی خوراک مقرر نہیں ہے۔ ٹریکنگ شروع کرنے کے لیے نسخہ اسکین کریں یا یاد دہانی شامل کریں۔',
       te: 'ఈ రోజుకు ఏ మోతాదు షెడ్యూల్ కాలేదు. ట్రాకింగ్ ప్రారంభించడానికి ప్రిస్క్రిప్షన్ స్కాన్ చేయండి లేదా రిమైండర్ జోడించండి.',
@@ -105,7 +105,7 @@ export function buildAdherenceBrief(params: {
 
   if (taken === total) {
     const winMsg: Record<SupportedLangCode, string> = {
-      en: `${taken} of ${total} taken today. Every bottle count is synced — nothing left until 8:00 AM tomorrow.`,
+      en: 'Every dose logged for today. Nothing left until tomorrow\'s breakfast at 8:00 AM.',
       hi: `आज ${total} में से ${taken} खुराक ली जा चुकी हैं। सभी बोतलों की गिनती अपडेट है — कल सुबह 8:00 AM तक कुछ बाकी नहीं।`,
       ur: `آج ${total} میں سے ${taken} خوراکیں لی جا چکی ہیں۔ تمام بوتلوں کی گنتی اپڈیٹ ہے — کل صبح 8:00 AM تک کوئی خوراک باقی نہیں۔`,
       te: `ఈ రోజు ${total} లో ${taken} మోతాదులు తీసుకున్నారు. అన్ని బాటిళ్ల లెక్క సమకాలీకరించబడింది — రేపు ఉదయం 8:00 AM వరకు ఏమీ లేదు.`,
@@ -194,7 +194,7 @@ export function buildRefillBrief(
 
   if (daysRemaining <= 10) {
     const approachingMsg: Record<SupportedLangCode, string> = {
-      en: `At ${pillsPerDay} ${unit} a day, ${medicine.name} has ${daysRemaining} days of supply (${remainingPills} left). Plan a refill before ${runoutDayLabel}.`,
+      en: `${daysRemaining} days left on ${medicine.name} (${remainingPills} left at ${pillsPerDay} ${unit}/day). Refill by ${queueByDayLabel} so the weekend doesn't slip.`,
       hi: `रोज़ ${pillsPerDay} गोलियों के हिसाब से ${medicine.name} की ${daysRemaining} दिन की दवा बची है (${remainingPills} शेष)। ${runoutDayLabel} से पहले रीफ़िल की योजना बनाएं।`,
       ur: `روزانہ ${pillsPerDay} گولیوں کے حساب سے ${medicine.name} کی ${daysRemaining} دن کی خوراک باقی ہے (${remainingPills} باقی)۔ ${runoutDayLabel} سے پہلے ریفل کی تیاری کریں۔`,
       te: `రోజుకు ${pillsPerDay} మాత్రల చొప్పున ${medicine.name} ${daysRemaining} రోజులకు సరిపడా ఉంది (${remainingPills} మిగిలాయి). ${runoutDayLabel} లోపు రీఫిల్ ప్లాన్ చేయండి.`,
@@ -302,7 +302,7 @@ export function buildPersistentDoseAlertBody(params: {
   const count = params.remainingPills ?? 0;
 
   const alertTemplates: Record<SupportedLangCode, string> = {
-    en: `${params.doseTimeLabel} ${medLabel} is waiting. ${mealPhrase}${hasCount ? ` — ${count} pills left in this bottle.` : '.'}`,
+    en: `${params.doseTimeLabel} dose (${medLabel}): ${mealPhrase}.${hasCount ? ` ${count} left — tap to log and keep your rhythm steady.` : ' Tap to log and keep your rhythm steady.'}`,
     hi: `${params.doseTimeLabel} ${medLabel} का समय हो गया है। ${mealPhrase}${hasCount ? ` — बोतल में ${count} गोलियां बची हैं।` : '।'}`,
     ur: `${params.doseTimeLabel} ${medLabel} کا وقت ہو گیا ہے۔ ${mealPhrase}${hasCount ? ` — بوتل میں ${count} گولیاں باقی ہیں۔` : '۔'}`,
     te: `${params.doseTimeLabel} ${medLabel} సమయం అయింది. ${mealPhrase}${hasCount ? ` — బాటిల్‌లో ${count} మాత్రలు మిగిలాయి.` : '.'}`,

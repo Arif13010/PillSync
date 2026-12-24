@@ -37,12 +37,14 @@ import {
   VolumeX,
 } from 'lucide-react';
 import {
+  MealTimesConfig,
   PatientProfile,
   ReminderSettings,
   StoredMedicine,
   StoredPrescription,
   StoredReminder,
 } from '../services/db';
+import { MealAnchorsSheet } from './MealAnchorsSheet';
 import {
   CompletedCourseAlert,
   ReminderDisplayStatus,
@@ -104,6 +106,7 @@ interface RemindersTabProps {
   onLogSosDose: (med: StoredMedicine) => Promise<void>;
   onDismissUndo: () => void;
   onOpenSettings?: () => void;
+  onSaveMealTimes?: (nextMealTimes: MealTimesConfig) => Promise<void>;
   medicalDisclaimer: string;
 }
 
@@ -190,12 +193,14 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
   onLogSosDose,
   onDismissUndo,
   onOpenSettings,
+  onSaveMealTimes,
   medicalDisclaimer,
 }) => {
   const isNative = isNativeCapacitorApp();
   const dateStrip = getNextDateStrip();
   const [selectedDate, setSelectedDate] = useState(dateStrip[0].dateStr);
   const [showPreferences, setShowPreferences] = useState(false);
+  const [showMealAnchorsSheet, setShowMealAnchorsSheet] = useState(false);
   const [showQuietEditor, setShowQuietEditor] = useState(false);
   const [snoozePickerId, setSnoozePickerId] = useState<string | null>(null);
   const [skipMenuId, setSkipMenuId] = useState<string | null>(null);
@@ -281,73 +286,83 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-[#F6F7F5] overflow-y-auto">
-      {/* Seamless Consumer Header */}
-      <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 bg-[#F6F7F5] flex items-center justify-between gap-2 shrink-0">
-        <div>
-          <h2 className="text-2xl font-extrabold tracking-tight text-[#111613]">Reminders</h2>
-          <p className="text-xs text-[#5F6B64] font-medium tabular-nums mt-0.5">
-            {dayReminders.length > 0
-              ? `${takenCount} of ${dayReminders.length} doses completed`
-              : 'Home screen & lock screen dose alarms'}
-          </p>
-        </div>
+    <div className="flex-1 flex flex-col bg-[#F7F8F6] overflow-y-auto">
+      {/* Clean Single-Job Header (zero right-edge overflow at 360px) */}
+      <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 bg-[#F7F8F6] space-y-2 shrink-0">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="ps-screen-title text-[#111817] truncate">Reminders</h2>
+            <p className="text-[13px] text-[#5A6B68] font-medium tabular-nums mt-1">
+              {dayReminders.length > 0
+                ? `${takenCount} of ${dayReminders.length} doses completed`
+                : 'Daily dose alarms'}
+            </p>
+          </div>
 
-        <div className="flex items-center gap-2">
-          {onExportAdherenceReport && (
+          <div className="flex items-center gap-2 shrink-0">
+            {onSaveMealTimes && (
+              <button
+                type="button"
+                onClick={() => setShowMealAnchorsSheet(true)}
+                aria-label="Meal times"
+                title="Meal & Sleep Times"
+                className="h-10 px-3 rounded-[16px] bg-[#FFFFFF] border border-[#E4E8E5] text-[#0F6E63] hover:border-[#0F6E63] text-[13px] font-semibold inline-flex items-center gap-1 transition-colors"
+              >
+                <Clock className="w-4 h-4" strokeWidth={1.75} />
+                <span>Meals</span>
+              </button>
+            )}
+
             <button
               type="button"
-              onClick={onExportAdherenceReport}
-              disabled={reminders.length === 0}
-              aria-label="Export 30-day adherence report"
-              title="Export 30-Day Adherence Report"
-              className={`w-9 h-9 rounded-[12px] flex items-center justify-center border transition-colors ${
-                reminders.length === 0
-                  ? 'border-[#E3E7E4] text-[#5F6B64]/50 bg-[#FFFFFF]/50 cursor-not-allowed'
-                  : 'bg-[#FFFFFF] border-[#E3E7E4] text-[#111613] hover:border-[#0F766E]'
-              }`}
+              onClick={() => onOpenNewReminderForm(selectedDate)}
+              aria-label="Set a new reminder"
+              className="h-10 px-4 bg-[#0F6E63] hover:bg-[#0B5A51] text-white rounded-[16px] text-[14px] font-semibold inline-flex items-center gap-1 transition-colors"
             >
-              <FileText className="w-4 h-4" strokeWidth={1.75} />
+              <Plus className="w-4 h-4" strokeWidth={1.75} />
+              <span>New</span>
             </button>
-          )}
 
-          <button
-            type="button"
-            onClick={() => reminderService.downloadIcsFile(reminders)}
-            disabled={reminders.filter((r) => r.isActive).length === 0}
-            aria-label="Export reminders to calendar (.ics)"
-            title="Export to Calendar (.ics)"
-            className={`w-9 h-9 rounded-full flex items-center justify-center border transition-colors ${
-              reminders.filter((r) => r.isActive).length === 0
-                ? 'border-[#E3E7E4] text-[#9CA3AF] bg-white/50 cursor-not-allowed'
-                : 'bg-white border-[#E3E7E4] text-[#111613] hover:border-[#0F766E]'
-            }`}
-          >
-            <Download className="w-4 h-4" />
-          </button>
+            {onOpenSettings && (
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                aria-label="Settings"
+                title="Settings"
+                className="w-10 h-10 rounded-[16px] bg-[#FFFFFF] border border-[#E4E8E5] hover:border-[#0F6E63] text-[#5A6B68] hover:text-[#0F6E63] flex items-center justify-center transition-colors shrink-0"
+              >
+                <Settings className="w-5 h-5" strokeWidth={1.75} />
+              </button>
+            )}
+          </div>
+        </div>
 
-          <button
-            type="button"
-            onClick={() => onOpenNewReminderForm(selectedDate)}
-            aria-label="Set a new reminder"
-            className="px-3.5 h-9 bg-[#0F766E] hover:bg-[#0D655E] text-white rounded-full text-xs font-extrabold flex items-center gap-1.5 transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            <span>New</span>
-          </button>
-
-          {onOpenSettings && (
+        {(onExportAdherenceReport || reminders.some((r) => r.isActive)) && (
+          <div className="flex items-center gap-2">
+            {onExportAdherenceReport && (
+              <button
+                type="button"
+                onClick={onExportAdherenceReport}
+                disabled={reminders.length === 0}
+                aria-label="Export 30-day adherence report"
+                className="h-8 px-3 rounded-[9999px] bg-[#FFFFFF] border border-[#E4E8E5] text-[#5A6B68] hover:text-[#0F6E63] hover:border-[#0F6E63] text-[12px] font-semibold inline-flex items-center gap-1 disabled:opacity-50"
+              >
+                <FileText className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <span>Report</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={onOpenSettings}
-              aria-label="Settings"
-              title="Settings"
-              className="w-9 h-9 rounded-full bg-white border border-[#E3E7E4] hover:border-[#0F766E] text-[#5F6B64] hover:text-[#0F766E] flex items-center justify-center transition-colors"
+              onClick={() => reminderService.downloadIcsFile(reminders)}
+              disabled={reminders.filter((r) => r.isActive).length === 0}
+              aria-label="Export reminders to calendar (.ics)"
+              className="h-8 px-3 rounded-[9999px] bg-[#FFFFFF] border border-[#E4E8E5] text-[#5A6B68] hover:text-[#0F6E63] hover:border-[#0F6E63] text-[12px] font-semibold inline-flex items-center gap-1 disabled:opacity-50"
             >
-              <Settings className="w-4 h-4" />
+              <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Calendar .ics</span>
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       <div className="p-4 space-y-3.5 flex-1">
@@ -395,64 +410,70 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
           </div>
         )}
 
-        {/* Compact Alarm Status & Collapsible Preferences Bar */}
-        <div className="bg-white border border-[#E3E7E4] rounded-[16px] overflow-hidden">
-          <div className="p-3.5 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div
-                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                  isAlarmHealthy
-                    ? 'bg-[#ECFDF5] text-[#15803D]'
-                    : 'bg-[#FEF3C7] text-[#B45309]'
-                }`}
-              >
-                {isAlarmHealthy ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs font-extrabold text-[#111613] truncate">{statusText}</div>
-                <div className="text-[11px] text-[#5F6B64] truncate">
-                  {settings.masterEnabled
-                    ? `${settings.soundEnabled ? 'Sound' : 'Silent'} · ${
-                        settings.vibrationEnabled ? 'Vibrate' : 'No vibrate'
-                      } · Snooze ${settings.snoozeDefaultMinutes}m`
-                    : 'All medication alarms turned off'}
+        {/* Compact Alarm Status & Collapsible Preferences Bar (zero truncation) */}
+        <div className="bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] overflow-hidden">
+          <div className="p-4 space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2 min-w-0">
+                <div
+                  className={`w-9 h-9 rounded-[16px] flex items-center justify-center shrink-0 ${
+                    isAlarmHealthy
+                      ? 'bg-[#DCFCE7] text-[#15803D]'
+                      : 'bg-[#FEF3C7] text-[#B45309]'
+                  }`}
+                >
+                  {isAlarmHealthy ? (
+                    <Bell className="w-5 h-5" strokeWidth={1.75} />
+                  ) : (
+                    <BellOff className="w-5 h-5" strokeWidth={1.75} />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[14px] font-semibold text-[#111817] leading-snug">
+                    {statusText}
+                  </div>
+                  <div className="text-[12px] text-[#5A6B68] leading-snug mt-1">
+                    {settings.masterEnabled
+                      ? `${settings.soundEnabled ? 'Sound' : 'Silent'} · ${
+                          settings.vibrationEnabled ? 'Vibrate' : 'No vibrate'
+                        } · Snooze ${settings.snoozeDefaultMinutes}m`
+                      : 'All medication alarms turned off'}
+                  </div>
                 </div>
               </div>
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              {!isAlarmHealthy ? (
-                <button
-                  type="button"
-                  onClick={onOpenPermissionPrompt}
-                  className="px-3.5 h-8 bg-[#0F766E] hover:bg-[#0D655E] text-white rounded-full text-xs font-bold transition-colors"
-                >
-                  Allow
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onSendTestReminder}
-                  className="px-3 h-8 bg-[#E9F7EE] hover:bg-[#D7EBED] text-[#0F766E] rounded-full text-xs font-bold transition-colors"
-                >
-                  Test
-                </button>
-              )}
 
               <button
                 type="button"
                 onClick={() => setShowPreferences((v) => !v)}
                 aria-label="Toggle alarm preferences"
-                className={`h-8 px-2.5 rounded-full border text-xs font-bold flex items-center gap-1 transition-colors ${
+                className={`h-9 px-2 rounded-[16px] border text-[12px] font-semibold flex items-center gap-1 shrink-0 transition-colors ${
                   showPreferences
-                    ? 'bg-[#111613] text-white border-[#111613]'
-                    : 'bg-[#F6F7F5] text-[#5F6B64] border-[#E3E7E4] hover:border-[#C9C5B9]'
+                    ? 'bg-[#111817] text-white border-[#111817]'
+                    : 'bg-[#F7F8F6] text-[#5A6B68] border-[#E4E8E5]'
                 }`}
               >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                {showPreferences ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                <SlidersHorizontal className="w-4 h-4" strokeWidth={1.75} />
+                {showPreferences ? <ChevronUp className="w-3.5 h-3.5" strokeWidth={1.75} /> : <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.75} />}
               </button>
             </div>
+
+            {!isAlarmHealthy ? (
+              <button
+                type="button"
+                onClick={onOpenPermissionPrompt}
+                className="w-full h-10 bg-[#0F6E63] hover:bg-[#0B5A51] text-white rounded-[16px] text-[14px] font-semibold transition-colors"
+              >
+                Allow Alarms
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onSendTestReminder}
+                className="h-9 px-4 bg-[#E7F3F1] hover:bg-[#D7ECE9] text-[#0F6E63] rounded-[16px] text-[13px] font-semibold transition-colors"
+              >
+                Send Test Alarm
+              </button>
+            )}
           </div>
 
           {isNative &&
@@ -723,35 +744,26 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                 onClick={() => onOpenNewReminderForm(selectedDate)}
                 className="px-5 h-11 bg-[#0F766E] hover:bg-[#0D655E] text-white rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4" strokeWidth={1.75} />
                 <span>Set a new reminder</span>
               </button>
             </div>
 
-            {/* Meal-Synced Anchor Preview */}
-            <div className="bg-white border border-[#E3E7E4] rounded-[16px] p-4 space-y-2.5">
-              <div className="text-xs font-extrabold uppercase tracking-wider text-[#5F6B64]">
-                Your Meal-Synced Schedule Anchors
-              </div>
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="p-2.5 rounded-xl bg-[#F6F7F5] border border-[#E3E7E4] flex items-center justify-between">
-                  <span className="font-bold text-[#111613]">Breakfast</span>
-                  <span className="font-extrabold text-[#0F766E] tabular-nums">{settings.mealTimes?.breakfast || '08:00'}</span>
+            {onSaveMealTimes && (
+              <button
+                type="button"
+                onClick={() => setShowMealAnchorsSheet(true)}
+                className="w-full p-4 bg-[#FFFFFF] border border-[#E4E8E5] hover:border-[#0F6E63] rounded-[16px] flex items-center justify-between gap-4 text-left transition-colors"
+              >
+                <div className="min-w-0">
+                  <div className="ps-metric-label text-[#5A6B68]">SCHEDULE ANCHORS</div>
+                  <div className="text-[15px] font-semibold text-[#111817] mt-1">
+                    Edit meal &amp; sleep times
+                  </div>
                 </div>
-                <div className="p-2.5 rounded-xl bg-[#F6F7F5] border border-[#E3E7E4] flex items-center justify-between">
-                  <span className="font-bold text-[#111613]">Lunch</span>
-                  <span className="font-extrabold text-[#0F766E] tabular-nums">{settings.mealTimes?.lunch || '13:00'}</span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-[#F6F7F5] border border-[#E3E7E4] flex items-center justify-between">
-                  <span className="font-bold text-[#111613]">Dinner</span>
-                  <span className="font-extrabold text-[#0F766E] tabular-nums">{settings.mealTimes?.dinner || '20:00'}</span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-[#F6F7F5] border border-[#E3E7E4] flex items-center justify-between">
-                  <span className="font-bold text-[#111613]">Bedtime</span>
-                  <span className="font-extrabold text-[#0F766E] tabular-nums">{settings.mealTimes?.bedtime || '22:00'}</span>
-                </div>
-              </div>
-            </div>
+                <Clock className="w-5 h-5 text-[#0F6E63] shrink-0" strokeWidth={1.75} />
+              </button>
+            )}
           </div>
         ) : (
           <div className="space-y-4">
@@ -1276,7 +1288,16 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
         </div>
       )}
 
-      <div className="px-4 py-2.5 bg-white/80 border-t border-slate-200/80 shrink-0 text-[10px] text-slate-500 text-center">
+      {onSaveMealTimes && (
+        <MealAnchorsSheet
+          isOpen={showMealAnchorsSheet}
+          mealTimes={settings.mealTimes}
+          onClose={() => setShowMealAnchorsSheet(false)}
+          onSave={onSaveMealTimes}
+        />
+      )}
+
+      <div className="px-4 py-3 pb-4 bg-[#F7F8F6] border-t border-[#E4E8E5] shrink-0 text-[12px] text-[#5A6B68] text-center">
         {medicalDisclaimer}
       </div>
     </div>

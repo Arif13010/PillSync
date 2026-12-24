@@ -1577,7 +1577,7 @@ export interface ReviewCardLabels {
 
 export const REVIEW_CARD_LABELS: Record<SupportedLangCode, ReviewCardLabels> = {
   en: {
-    reviewTitle: 'Review Transcribed Prescription',
+    reviewTitle: 'Review Scan',
     reviewSubtitle: 'Verify every medicine and dose against original handwriting',
     viewOriginalPhoto: 'View original',
     zoomHint: 'Pinch / Zoom to check handwriting',

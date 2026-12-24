@@ -13,7 +13,7 @@ interface AdherenceRingProps {
 
 /**
  * Hero adherence gauge paired with spring-physics stroke and rolling counter.
- * Strictly encodes semantic state: #16A34A (on track), #D97706 (due soon), #DC2626 (missed).
+ * Strictly encodes semantic state: #15803D (on track), #B45309 (due soon), #B91C1C (missed).
  */
 export const AdherenceRing: React.FC<AdherenceRingProps> = ({
   taken,
@@ -32,14 +32,14 @@ export const AdherenceRing: React.FC<AdherenceRingProps> = ({
 
   const strokeColor =
     total === 0
-      ? '#0F766E'
+      ? '#0F6E63'
       : percent >= 80
-      ? '#16A34A'
+      ? '#15803D'
       : percent >= 50
-      ? '#D97706'
-      : '#DC2626';
+      ? '#B45309'
+      : '#B91C1C';
 
-  const trackColor = '#E3E7E4';
+  const trackColor = '#E4E8E5';
 
   return (
     <div
@@ -74,14 +74,14 @@ export const AdherenceRing: React.FC<AdherenceRingProps> = ({
 
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
         {mode === 'percent' ? (
-          <RollingNumber value={percent} suffix="%" className="ps-hero-metric text-[#111613]" />
+          <RollingNumber value={percent} suffix="%" className="ps-hero-metric text-[#111817]" />
         ) : (
-          <div className="ps-hero-metric text-[#111613] flex items-baseline">
+          <div className="ps-hero-metric text-[#111817] flex items-baseline">
             <RollingNumber value={taken} />
-            <span className="text-[24px] font-semibold text-[#5F6B64] ml-1">/{total}</span>
+            <span className="text-[24px] font-semibold text-[#5A6B68] ml-1">/{total}</span>
           </div>
         )}
-        <span className="ps-metric-label text-[#5F6B64] mt-2">{label}</span>
+        <span className="ps-metric-label text-[#5A6B68] mt-2">{label}</span>
       </div>
     </div>
   );

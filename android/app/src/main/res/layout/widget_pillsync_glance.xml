@@ -8,6 +8,44 @@
     android:orientation="horizontal"
     android:padding="16dp">
 
+    <FrameLayout
+        android:layout_width="64dp"
+        android:layout_height="64dp"
+        android:layout_marginEnd="16dp">
+
+        <ProgressBar
+            android:id="@+id/widget_ring_progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:indeterminate="false"
+            android:max="100"
+            android:progress="0"
+            android:progressDrawable="@drawable/widget_ring_progress" />
+
+        <TextView
+            android:id="@+id/widget_hero_value"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:text="0/0"
+            android:textColor="#111817"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <Chronometer
+            android:id="@+id/widget_countdown"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:textColor="#111817"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </FrameLayout>
+
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -19,45 +57,24 @@
             android:id="@+id/widget_metric_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:letterSpacing="0.04"
+            android:letterSpacing="0.08"
             android:text="TODAY"
             android:textAllCaps="true"
-            android:textColor="#5F6B64"
+            android:textColor="#5A6B68"
             android:textSize="11sp"
             android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/widget_hero_value"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:fontFeatureSettings="tnum"
-            android:text="0/0"
-            android:textColor="#111613"
-            android:textSize="32sp"
-            android:textStyle="bold" />
-
-        <Chronometer
-            android:id="@+id/widget_countdown"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:fontFeatureSettings="tnum"
-            android:textColor="#111613"
-            android:textSize="32sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
 
         <TextView
             android:id="@+id/widget_subtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="4dp"
             android:ellipsize="end"
-            android:maxLines="1"
-            android:text="All doses synced"
-            android:textColor="#5F6B64"
-            android:textSize="13sp" />
+            android:maxLines="2"
+            android:text="All doses logged"
+            android:textColor="#111817"
+            android:textSize="13sp"
+            android:textStyle="normal" />
     </LinearLayout>
 
     <TextView

@@ -45,7 +45,12 @@ public class PillSyncGlanceWidgetProvider extends AppWidgetProvider {
         JSONObject state = PillSyncAlarmStorage.loadWidgetState(context);
         String metricLabel = state.optString("metricLabel", "TODAY");
         String heroValue = state.optString("heroValue", "0/0");
-        String subtitle = state.optString("subtitle", "All doses synced");
+        String coachLine = state.optString("coachLine", "");
+        String subtitle = coachLine.isEmpty() ? state.optString("subtitle", "All doses logged") : coachLine;
+        int takenCount = state.optInt("takenCount", 0);
+        int totalCount = state.optInt("totalCount", 0);
+        int fallbackProgress = totalCount > 0 ? Math.min(100, Math.round((takenCount * 100f) / totalCount)) : 0;
+        int progressPercent = state.has("progressPercent") ? state.optInt("progressPercent", fallbackProgress) : fallbackProgress;
         String markTakenLabel = state.optString("markTakenLabel", "Mark Taken");
         String reminderId = state.optString("reminderId", "");
         String dateStr = state.optString("dateStr", "");
@@ -56,6 +61,7 @@ public class PillSyncGlanceWidgetProvider extends AppWidgetProvider {
         views.setTextViewText(R.id.widget_metric_label, metricLabel);
         views.setTextViewText(R.id.widget_subtitle, subtitle);
         views.setTextViewText(R.id.widget_mark_taken_btn, markTakenLabel);
+        views.setProgressBar(R.id.widget_ring_progress, 100, Math.max(0, Math.min(100, progressPercent)), false);
 
         long nowEpoch = System.currentTimeMillis();
         if (nextDoseEpochMillis > nowEpoch && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {

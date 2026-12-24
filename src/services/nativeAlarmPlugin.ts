@@ -31,6 +31,8 @@ export interface NativeGlanceWidgetState {
   metricLabel: string;
   heroValue: string;
   subtitle: string;
+  coachLine?: string;
+  progressPercent?: number;
   markTakenLabel: string;
   todayLabel: string;
   allSyncedLabel: string;

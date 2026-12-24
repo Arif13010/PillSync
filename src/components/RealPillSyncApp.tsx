@@ -45,6 +45,8 @@ import { shareCaregiverText } from '../utils/shareSchedule';
 import { ensureLanguageFontsLoaded } from '../utils/fontLoader';
 import { TodayScreen } from './screens/TodayScreen';
 import { RefillRunwayScreen } from './screens/RefillRunwayScreen';
+import { BottomNavBar } from './ui/BottomNavBar';
+import { summarizeBottleSupply } from '../utils/briefGenerator';
 import {
   UserAccount,
   PatientProfile,
@@ -382,8 +384,8 @@ export const RealPillSyncApp: React.FC = () => {
   useEffect(() => {
     if (isNativeCapacitorApp()) {
       StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
-      StatusBar.setStyle({ style: Style.Light }).catch(() => {});
-      StatusBar.setBackgroundColor({ color: '#FFFFFF' }).catch(() => {});
+      StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
+      StatusBar.setBackgroundColor({ color: '#F7F8F6' }).catch(() => {});
 
       reminderService
         .initNativeNotifications(
@@ -631,10 +633,15 @@ export const RealPillSyncApp: React.FC = () => {
         return st === 'upcoming' || st === 'snoozed';
       }) ||
       null;
+    const nextDueMed = nextDue ? medicines.find((m) => m.id === nextDue.medicineId) : null;
+    const nextDueDaysLeft = nextDueMed
+      ? summarizeBottleSupply(nextDueMed, activeLanguage.code).daysRemaining
+      : null;
     const snap = computeGlanceWidgetSnapshot({
       nextDue,
       takenCount,
       totalCount: todayScheduled.length,
+      daysLeft: nextDueDaysLeft,
       nextDoseLabel: t('nextDoseLabel'),
       todayLabel: t('todayLabel'),
       allSyncedLabel: t('allDosesSynced'),
@@ -644,7 +651,9 @@ export const RealPillSyncApp: React.FC = () => {
     reminderService.syncGlanceWidget({
       metricLabel: snap.metricLabel,
       heroValue: snap.heroValue,
-      subtitle: snap.subtitle,
+      subtitle: snap.coachLine,
+      coachLine: snap.coachLine,
+      progressPercent: snap.progressPercent,
       markTakenLabel: snap.markTakenLabel,
       todayLabel: snap.todayLabel,
       allSyncedLabel: snap.allSyncedLabel,
@@ -655,7 +664,7 @@ export const RealPillSyncApp: React.FC = () => {
       nextDoseEpochMillis: snap.nextDoseEpochMillis,
       hasAction: snap.hasAction,
     });
-  }, [currentUser, reminders, reminderSettings, selectedProfileId, activeLanguage]);
+  }, [currentUser, medicines, reminders, reminderSettings, selectedProfileId, activeLanguage]);
 
   // 4. Background lock detector + timezone change detector + SW action sync listener
   useEffect(() => {
@@ -1982,17 +1991,17 @@ export const RealPillSyncApp: React.FC = () => {
 
   // ---------------- PASSWORD STRENGTH METER ----------------
   const calculatePasswordStrength = (pwd: string) => {
-    if (!pwd) return { label: 'Empty', score: 0, color: 'bg-slate-200' };
+    if (!pwd) return { label: 'Empty', score: 0, color: 'bg-[#E4E8E5]' };
     let score = 0;
     if (pwd.length >= 8) score++;
     if (/[A-Z]/.test(pwd)) score++;
     if (/[0-9]/.test(pwd)) score++;
     if (/[^A-Za-z0-9]/.test(pwd)) score++;
 
-    if (score <= 1) return { label: 'Weak', score: 25, color: 'bg-red-500' };
-    if (score === 2) return { label: 'Fair', score: 50, color: 'bg-amber-500' };
-    if (score === 3) return { label: 'Good', score: 75, color: 'bg-blue-500' };
-    return { label: 'Strong', score: 100, color: 'bg-[#2E9E6B]' };
+    if (score <= 1) return { label: 'Weak', score: 25, color: 'bg-[#B91C1C]' };
+    if (score === 2) return { label: 'Fair', score: 50, color: 'bg-[#B45309]' };
+    if (score === 3) return { label: 'Good', score: 75, color: 'bg-[#15803D]' };
+    return { label: 'Strong', score: 100, color: 'bg-[#15803D]' };
   };
 
   const pwdStrength = calculatePasswordStrength(signupPassword);
@@ -2104,58 +2113,60 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* ---------------- 2. FIRST-LAUNCH LANGUAGE SELECT ---------------- */}
       {currentScreen === 'language-select' && (
-        <div className="flex-1 flex flex-col bg-[#F6F7F5] justify-between overflow-y-auto">
-          <div className="bg-[#0F766E] text-white px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-5">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-                <Globe className="w-5 h-5 text-white" />
+        <div className="flex-1 flex flex-col bg-[#F7F8F6] justify-between overflow-y-auto">
+          <div className="px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-4">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-[16px] bg-[#E7F3F1] border border-[#E4E8E5] flex items-center justify-center shrink-0">
+                <Globe className="w-6 h-6 text-[#0F6E63]" strokeWidth={1.75} />
               </div>
-              <div>
-                <h2 className="text-xl font-extrabold tracking-tight">{t('selectLanguage')}</h2>
-                <p className="text-xs text-[#CBE4EA] mt-0.5">{t('selectLanguageSubtitle')}</p>
+              <div className="min-w-0">
+                <h2 className="ps-screen-title text-[#111817]">{t('selectLanguage')}</h2>
+                <p className="ps-body-brief text-[#5A6B68] mt-1">{t('selectLanguageSubtitle')}</p>
               </div>
             </div>
           </div>
 
-          <div className="px-5 py-4 space-y-2.5 my-auto">
+          <div className="px-4 py-4 space-y-2 my-auto">
             {SUPPORTED_LANGUAGES.map((lang) => {
               const selected = activeLanguage.code === lang.code;
               return (
                 <button
                   key={lang.code}
+                  type="button"
                   onClick={() => setActiveLanguage(lang)}
-                  className={`w-full min-h-[58px] px-4 py-3 rounded-xl border text-left flex items-center justify-between transition-colors ${
+                  className={`w-full min-h-[60px] px-4 py-3 rounded-[16px] border text-left flex items-center justify-between transition-colors ${
                     selected
-                      ? 'bg-[#E9F7EE] border-[#0F766E] ring-1 ring-[#0F766E] text-[#0F766E]'
-                      : 'bg-white border-[#E3E7E4] text-[#111613] hover:border-[#C9C5B9]'
+                      ? 'bg-[#E7F3F1] border-[#0F6E63] text-[#0F6E63]'
+                      : 'bg-[#FFFFFF] border-[#E4E8E5] text-[#111817] hover:border-[#0F6E63]/50'
                   }`}
                 >
                   <div>
-                    <div className="text-base font-bold leading-snug" style={{ fontFamily: lang.fontFamily }}>
+                    <div className="text-[17px] font-semibold leading-snug" style={{ fontFamily: lang.fontFamily }}>
                       {lang.nativeName}
                     </div>
-                    <div className="text-xs text-[#5F6B64] font-medium">{lang.englishName}</div>
+                    <div className="text-[13px] text-[#5A6B68] font-medium">{lang.englishName}</div>
                   </div>
                   {selected ? (
-                    <CheckCircle2 className="w-5 h-5 text-[#0F766E] shrink-0" />
+                    <CheckCircle2 className="w-5 h-5 text-[#0F6E63] shrink-0" strokeWidth={1.75} />
                   ) : (
-                    <span className="w-5 h-5 rounded-full border-2 border-[#C9C5B9] shrink-0" />
+                    <span className="w-5 h-5 rounded-[9999px] border-2 border-[#E4E8E5] shrink-0" />
                   )}
                 </button>
               );
             })}
           </div>
 
-          <div className="px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2">
+          <div className="px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2">
             <button
+              type="button"
               onClick={() => {
                 localStorage.setItem('pillsync_lang_chosen', activeLanguage.code);
                 setCurrentScreen('login');
               }}
-              className="w-full h-12 bg-[#0F766E] hover:bg-[#0D655E] text-white font-bold rounded-xl text-sm transition-colors flex items-center justify-center gap-2"
+              className="w-full h-12 bg-[#0F6E63] hover:bg-[#0B5A51] text-white font-semibold rounded-[16px] text-[15px] transition-colors flex items-center justify-center gap-2"
             >
               <span>{t('continueButton')}</span>
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-5 h-5" strokeWidth={1.75} />
             </button>
           </div>
         </div>
@@ -2163,31 +2174,31 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* ---------------- 3. REAL LOGIN SCREEN ---------------- */}
       {currentScreen === 'login' && (
-        <div className="flex-1 flex flex-col bg-[#F6F7F5] justify-between overflow-y-auto">
+        <div className="flex-1 flex flex-col bg-[#F7F8F6] justify-between overflow-y-auto">
           <div>
-            <div className="bg-[#0F766E] text-white px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-6">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-white text-[#0F766E] flex items-center justify-center shrink-0">
-                  <Pill className="w-6 h-6" />
+            <div className="px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-4">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-[16px] bg-[#E7F3F1] border border-[#E4E8E5] text-[#0F6E63] flex items-center justify-center shrink-0">
+                  <Pill className="w-6 h-6" strokeWidth={1.75} />
                 </div>
-                <div>
-                  <h2 className="text-xl font-extrabold tracking-tight">{t('loginTitle')}</h2>
-                  <p className="text-xs text-[#CBE4EA] mt-0.5">{t('loginSubtitle')}</p>
+                <div className="min-w-0">
+                  <h2 className="ps-screen-title text-[#111817]">{t('loginTitle')}</h2>
+                  <p className="ps-body-brief text-[#5A6B68] mt-1">{t('loginSubtitle')}</p>
                 </div>
               </div>
             </div>
 
-            <div className="px-5 pt-5 space-y-4">
+            <div className="px-4 pt-2 space-y-4">
               {authError && (
-                <div className="p-3.5 bg-[#FFF1F2] border border-[#FECDD3] rounded-xl text-xs text-[#BE123C] font-semibold flex items-center gap-2.5">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
+                <div className="p-4 bg-[#FEE2E2] border border-[#B91C1C]/25 rounded-[16px] text-[14px] text-[#B91C1C] font-semibold flex items-center gap-2">
+                  <AlertCircle className="w-5 h-5 shrink-0" strokeWidth={1.75} />
                   <span>{authError}</span>
                 </div>
               )}
 
-              <form onSubmit={handleLogin} className="bg-white border border-[#E3E7E4] rounded-2xl p-4 space-y-4">
+              <form onSubmit={handleLogin} className="bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-4 space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-[#111613] mb-1.5">
+                  <label className="block ps-metric-label text-[#5A6B68] mb-2">
                     {t('emailLabel')}
                   </label>
                   <input
@@ -2196,7 +2207,7 @@ export const RealPillSyncApp: React.FC = () => {
                     placeholder="name@example.com"
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
-                    className="w-full h-12 px-3.5 bg-[#F6F7F5] border border-[#E3E7E4] rounded-xl text-sm font-medium text-[#111613] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F766E] focus:outline-none"
+                    className="w-full h-12 px-4 bg-[#F7F8F6] border border-[#E4E8E5] rounded-[16px] text-[15px] font-medium text-[#111817] placeholder:text-[#5A6B68]/70 focus:bg-[#FFFFFF] focus:border-[#0F6E63] focus:outline-none"
                   />
                 </div>
 
@@ -2265,29 +2276,31 @@ export const RealPillSyncApp: React.FC = () => {
 
       {/* ---------------- 4. REAL SIGN-UP SCREEN ---------------- */}
       {currentScreen === 'signup' && (
-        <div className="flex-1 flex flex-col bg-[#F6F7F5] justify-between overflow-y-auto">
+        <div className="flex-1 flex flex-col bg-[#F7F8F6] justify-between overflow-y-auto">
           <div>
-            <div className="bg-[#0F766E] text-white px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-5">
+            <div className="px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-4">
               <button
+                type="button"
                 onClick={() => setCurrentScreen('login')}
-                className="text-xs text-[#CBE4EA] hover:text-white flex items-center gap-1 font-bold mb-3"
+                className="text-[13px] text-[#0F6E63] hover:text-[#0B5A51] flex items-center gap-1 font-semibold mb-4"
               >
-                ← Back to Sign In
+                <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
+                <span>Back to Sign In</span>
               </button>
-              <h2 className="text-xl font-extrabold tracking-tight">{t('signUpTitle')}</h2>
-              <p className="text-xs text-[#CBE4EA] mt-0.5">{t('signUpSubtitle')}</p>
+              <h2 className="ps-screen-title text-[#111817]">{t('signUpTitle')}</h2>
+              <p className="ps-body-brief text-[#5A6B68] mt-1">{t('signUpSubtitle')}</p>
             </div>
 
-            <div className="px-5 pt-4 space-y-3">
+            <div className="px-4 pt-2 space-y-4">
               {authError && (
-                <div className="p-3.5 bg-[#FFF1F2] border border-[#FECDD3] rounded-xl text-xs text-[#BE123C] font-semibold">
+                <div className="p-4 bg-[#FEE2E2] border border-[#B91C1C]/25 rounded-[16px] text-[14px] text-[#B91C1C] font-semibold">
                   {authError}
                 </div>
               )}
 
-              <form onSubmit={handleSignUp} className="bg-white border border-[#E3E7E4] rounded-2xl p-4 space-y-3.5">
+              <form onSubmit={handleSignUp} className="bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-4 space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-[#111613] mb-1.5">
+                  <label className="block ps-metric-label text-[#5A6B68] mb-2">
                     {t('fullNameLabel')} *
                   </label>
                   <input
@@ -2296,12 +2309,12 @@ export const RealPillSyncApp: React.FC = () => {
                     placeholder="e.g. Priya Sharma"
                     value={signupName}
                     onChange={(e) => setSignupName(e.target.value)}
-                    className="w-full h-12 px-3.5 bg-[#F6F7F5] border border-[#E3E7E4] rounded-xl text-sm font-medium text-[#111613] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F766E] focus:outline-none"
+                    className="w-full h-12 px-4 bg-[#F7F8F6] border border-[#E4E8E5] rounded-[16px] text-[15px] font-medium text-[#111817] placeholder:text-[#5A6B68]/70 focus:bg-[#FFFFFF] focus:border-[#0F6E63] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#111613] mb-1.5">
+                  <label className="block ps-metric-label text-[#5A6B68] mb-2">
                     {t('emailLabel')} *
                   </label>
                   <input
@@ -2310,7 +2323,7 @@ export const RealPillSyncApp: React.FC = () => {
                     placeholder="name@example.com"
                     value={signupEmail}
                     onChange={(e) => setSignupEmail(e.target.value)}
-                    className="w-full h-12 px-3.5 bg-[#F6F7F5] border border-[#E3E7E4] rounded-xl text-sm font-medium text-[#111613] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F766E] focus:outline-none"
+                    className="w-full h-12 px-4 bg-[#F7F8F6] border border-[#E4E8E5] rounded-[16px] text-[15px] font-medium text-[#111817] placeholder:text-[#5A6B68]/70 focus:bg-[#FFFFFF] focus:border-[#0F6E63] focus:outline-none"
                   />
                 </div>
 
@@ -2354,23 +2367,33 @@ export const RealPillSyncApp: React.FC = () => {
                   )}
                 </div>
 
-                {/* Mandatory DPDP Act Consent Checkbox */}
-                <div className="p-3.5 bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl">
-                  <label className="flex items-start gap-2.5 cursor-pointer">
+                {/* Mandatory DPDP Act Consent Checkbox (Custom #0F6E63 — no browser default blue) */}
+                <div className="p-4 bg-[#E7F3F1] border border-[#0F6E63]/20 rounded-[16px]">
+                  <label className="flex items-start gap-2 cursor-pointer select-none">
                     <input
                       type="checkbox"
                       required
                       checked={signupConsent}
                       onChange={(e) => setSignupConsent(e.target.checked)}
-                      className="w-4 h-4 text-[#15803D] rounded border-[#C9C5B9] focus:ring-[#15803D] mt-0.5"
+                      className="sr-only"
                     />
-                    <span className="text-xs text-[#111613] leading-snug">
-                      I consent to PillSync processing my prescription data under India's{' '}
+                    <span
+                      aria-hidden="true"
+                      className={`mt-0.5 w-5 h-5 rounded-[6px] border-2 flex items-center justify-center shrink-0 transition-colors ${
+                        signupConsent
+                          ? 'bg-[#0F6E63] border-[#0F6E63] text-white'
+                          : 'bg-[#FFFFFF] border-[#5A6B68]/50'
+                      }`}
+                    >
+                      {signupConsent && <Check className="w-3.5 h-3.5" strokeWidth={2.5} />}
+                    </span>
+                    <span className="text-[13px] text-[#111817] leading-snug">
+                      I consent to PillSync processing my prescription data under India&apos;s{' '}
                       <strong>Digital Personal Data Protection (DPDP) Act 2023</strong>.{' '}
                       <button
                         type="button"
                         onClick={() => setModalType('privacy')}
-                        className="text-[#0F766E] font-bold underline"
+                        className="text-[#0F6E63] font-semibold underline"
                       >
                         Read Policy
                       </button>
@@ -2381,10 +2404,10 @@ export const RealPillSyncApp: React.FC = () => {
                 <button
                   type="submit"
                   disabled={authLoading || !signupConsent}
-                  className="w-full h-12 bg-[#15803D] hover:bg-[#166534] disabled:opacity-50 text-white font-bold rounded-xl text-sm transition-colors flex items-center justify-center gap-2"
+                  className="w-full h-12 bg-[#0F6E63] hover:bg-[#0B5A51] disabled:opacity-50 text-white font-semibold rounded-[16px] text-[15px] transition-colors flex items-center justify-center gap-2"
                 >
                   {authLoading ? (
-                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    <RefreshCw className="w-5 h-5 animate-spin" strokeWidth={1.75} />
                   ) : (
                     <span>Create Account &amp; Continue</span>
                   )}
@@ -2603,6 +2626,7 @@ export const RealPillSyncApp: React.FC = () => {
             setSettingsReturnScreen('reminders');
             setCurrentScreen('settings');
           }}
+          onSaveMealTimes={handleSaveMealTimesAndRebuild}
           medicalDisclaimer={t('medicalDisclaimer')}
         />
         </React.Suspense>
@@ -2963,18 +2987,19 @@ export const RealPillSyncApp: React.FC = () => {
         </div>
       )}
 
-      {/* ---------------- 10. PRESCRIPTION DETAILS SCREEN (REAL + ADD BUTTON) ---------------- */}
+      {/* ---------------- 10. PRESCRIPTION DETAILS SCREEN ---------------- */}
       {currentScreen === 'capture-metadata' && currentUser && (
-        <div className="flex-1 flex flex-col bg-[#F6F7F5] justify-between overflow-y-auto">
+        <div className="flex-1 flex flex-col bg-[#F7F8F6] justify-between overflow-y-auto">
           <div>
-            <div className="bg-[#0F766E] text-white px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-4 flex items-center justify-between">
-              <div>
-                <h3 className="text-lg font-extrabold tracking-tight">Prescription Details</h3>
-                <p className="text-xs text-[#CBE4EA]">Assign family profile before AI reading</p>
+            <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-4 flex items-center justify-between gap-4 border-b border-[#E4E8E5]">
+              <div className="min-w-0">
+                <h3 className="ps-screen-title text-[#111817] truncate">Prescription Details</h3>
+                <p className="text-[14px] text-[#5A6B68] mt-1">Assign profile before reading</p>
               </div>
               <button
+                type="button"
                 onClick={() => setCurrentScreen('home')}
-                className="text-xs text-[#CBE4EA] hover:text-white font-bold px-2.5 py-1.5 rounded-lg hover:bg-white/10 transition-colors"
+                className="text-[14px] text-[#5A6B68] hover:text-[#111817] font-semibold px-3 py-2 rounded-[16px] shrink-0"
               >
                 Cancel
               </button>
@@ -2983,21 +3008,21 @@ export const RealPillSyncApp: React.FC = () => {
             <div className="p-4 space-y-4">
               {/* Thumbnail Preview */}
               {capturedBase64 && (
-                <div className="h-36 bg-[#111613] rounded-2xl overflow-hidden flex items-center justify-center relative border border-[#E3E7E4]">
+                <div className="h-36 bg-[#111817] rounded-[16px] overflow-hidden flex items-center justify-center relative border border-[#E4E8E5]">
                   <img
                     src={capturedBase64}
-                    alt="Captured"
+                    alt="Captured prescription"
                     className="max-h-full max-w-full object-contain"
                   />
                 </div>
               )}
 
-              {/* "Who is this for?" Profile Selector with working "+ Add" button */}
-              <div className="bg-white border border-[#E3E7E4] rounded-2xl p-4 space-y-4">
+              {/* Profile Selector */}
+              <div className="bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-4 space-y-4">
                 <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="text-xs font-bold text-[#111613]">
-                      Who is this prescription for? *
+                  <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                    <label className="text-[14px] font-semibold text-[#111817] whitespace-nowrap">
+                      Who is this for?&nbsp;*
                     </label>
                     <button
                       type="button"
@@ -3005,9 +3030,9 @@ export const RealPillSyncApp: React.FC = () => {
                         setEditingProfile(null);
                         setShowAddProfileModal(true);
                       }}
-                      className="text-xs font-bold text-[#0F766E] flex items-center gap-1 hover:underline"
+                      className="text-[13px] font-semibold text-[#0F6E63] inline-flex items-center gap-1 whitespace-nowrap shrink-0 hover:underline"
                     >
-                      <Plus className="w-3.5 h-3.5" />
+                      <Plus className="w-4 h-4" strokeWidth={1.75} />
                       <span>Add profile</span>
                     </button>
                   </div>
@@ -3018,10 +3043,10 @@ export const RealPillSyncApp: React.FC = () => {
                         type="button"
                         key={prof.id}
                         onClick={() => setSelectedProfileId(prof.id)}
-                        className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors ${
+                        className={`px-4 py-2 rounded-[9999px] text-[13px] font-semibold border transition-colors ${
                           selectedProfileId === prof.id
-                            ? 'bg-[#E9F7EE] border-[#0F766E] text-[#0F766E]'
-                            : 'bg-[#F6F7F5] border-[#E3E7E4] text-[#5F6B64] hover:border-[#C9C5B9]'
+                            ? 'bg-[#E7F3F1] border-[#0F6E63] text-[#0F6E63]'
+                            : 'bg-[#F7F8F6] border-[#E4E8E5] text-[#5A6B68] hover:border-[#0F6E63]/50'
                         }`}
                       >
                         {prof.name} {prof.isDefault && '(Me)'}
@@ -3030,45 +3055,45 @@ export const RealPillSyncApp: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Doctor Name Field (EMPTY by default) */}
+                {/* Doctor Name Field (concise placeholder) */}
                 <div>
-                  <label className="block text-xs font-bold text-[#111613] mb-1.5">
-                    Doctor Name (optional)
+                  <label className="block ps-metric-label text-[#5A6B68] mb-2">
+                    Doctor Name (Optional)
                   </label>
                   <input
                     type="text"
-                    placeholder="Leave blank or enter doctor's name"
+                    placeholder="Doctor's name (optional)"
                     value={rxDoctorName}
                     onChange={(e) => setRxDoctorName(e.target.value)}
-                    className="w-full h-12 px-3.5 bg-[#F6F7F5] border border-[#E3E7E4] rounded-xl text-sm font-medium text-[#111613] placeholder:text-[#76858A] focus:bg-white focus:border-[#0F766E] focus:outline-none"
+                    className="w-full h-12 px-4 bg-[#F7F8F6] border border-[#E4E8E5] rounded-[16px] text-[15px] font-medium text-[#111817] placeholder:text-[#5A6B68]/70 focus:bg-[#FFFFFF] focus:border-[#0F6E63] focus:outline-none"
                   />
                 </div>
 
-                {/* Prescription Date Field (defaults to today) */}
+                {/* Prescription Date Field */}
                 <div>
-                  <label className="block text-xs font-bold text-[#111613] mb-1.5">
+                  <label className="block ps-metric-label text-[#5A6B68] mb-2">
                     Prescription Date
                   </label>
                   <input
                     type="date"
                     value={rxDate}
                     onChange={(e) => setRxDate(e.target.value)}
-                    className="w-full h-12 px-3.5 bg-[#F6F7F5] border border-[#E3E7E4] rounded-xl text-sm font-medium text-[#111613] tabular-nums focus:bg-white focus:border-[#0F766E] focus:outline-none"
+                    className="w-full h-12 px-4 bg-[#F7F8F6] border border-[#E4E8E5] rounded-[16px] text-[15px] font-medium text-[#111817] tabular-nums focus:bg-[#FFFFFF] focus:border-[#0F6E63] focus:outline-none"
                   />
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div className="p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               disabled={isStartingRead}
               onClick={handleStartGeminiReading}
-              className="w-full h-12 bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 text-white font-bold rounded-xl text-sm transition-colors flex items-center justify-center gap-2"
+              className="w-full h-12 bg-[#0F6E63] hover:bg-[#0B5A51] disabled:opacity-60 text-white font-semibold rounded-[16px] text-[15px] transition-colors flex items-center justify-center gap-2"
             >
-              <span>{isOnline ? 'Read Prescription with Gemini AI' : 'Save & Queue Offline'}</span>
-              <ChevronRight className="w-4 h-4" />
+              <span>{isOnline ? 'Read Prescription' : 'Save & Queue Offline'}</span>
+              <ChevronRight className="w-5 h-5" strokeWidth={1.75} />
             </button>
           </div>
         </div>
@@ -3225,63 +3250,36 @@ export const RealPillSyncApp: React.FC = () => {
         </React.Suspense>
       )}
 
-      {/* ---------------- BOTTOM NAVIGATION BAR (DESIGN.md: 24px Lucide 1.75px stroke, #0F766E active) ---------------- */}
+      {/* ---------------- BOTTOM NAVIGATION BAR (Single Active #0F6E63 Tab) ---------------- */}
       {['home', 'prescriptions', 'reminders'].includes(currentScreen) && currentUser && (
-        <div className="relative w-full bg-[#FFFFFF] border-t border-[#E3E7E4] pb-[env(safe-area-inset-bottom)] z-30 shrink-0">
-          <div className="h-16 grid grid-cols-4 items-center px-2">
-            {/* Today */}
-            <button
-              onClick={() => setCurrentScreen('home')}
-              className={`flex flex-col items-center justify-center py-1 transition-colors ${
-                currentScreen === 'home' ? 'text-[#0F766E]' : 'text-[#5F6B64]'
-              }`}
-            >
-              <Home className="w-6 h-6" strokeWidth={1.75} />
-              <span className="text-[12px] font-semibold mt-1">Today</span>
-            </button>
-
-            {/* Refill */}
-            <button
-              onClick={() => setCurrentScreen('prescriptions')}
-              className={`flex flex-col items-center justify-center py-1 transition-colors ${
-                currentScreen === 'prescriptions' ? 'text-[#0F766E]' : 'text-[#5F6B64]'
-              }`}
-            >
-              <Pill className="w-6 h-6" strokeWidth={1.75} />
-              <span className="text-[12px] font-semibold mt-1">Refill</span>
-            </button>
-
-            {/* Scan */}
-            <button
-              onClick={() => {
-                setCapturedBase64(null);
-                setShowCaptureModal(true);
-              }}
-              className="flex flex-col items-center justify-center py-1 text-[#0F766E]"
-              title="Scan Prescription"
-              aria-label="Scan Prescription"
-            >
-              <Camera className="w-6 h-6" strokeWidth={1.75} />
-              <span className="text-[12px] font-semibold mt-1">Scan</span>
-            </button>
-
-            {/* Schedule */}
-            <button
-              onClick={() => setCurrentScreen('reminders')}
-              className={`flex flex-col items-center justify-center py-1 transition-colors ${
-                currentScreen === 'reminders' ? 'text-[#0F766E]' : 'text-[#5F6B64]'
-              }`}
-            >
-              <AlarmClock className="w-6 h-6" strokeWidth={1.75} />
-              <span className="text-[12px] font-semibold mt-1">Schedule</span>
-            </button>
-          </div>
-        </div>
+        <BottomNavBar
+          activeTab={
+            showCaptureModal
+              ? 'scan'
+              : (currentScreen as 'home' | 'prescriptions' | 'reminders')
+          }
+          onSelectHome={() => {
+            setShowCaptureModal(false);
+            setCurrentScreen('home');
+          }}
+          onSelectRefill={() => {
+            setShowCaptureModal(false);
+            setCurrentScreen('prescriptions');
+          }}
+          onSelectScan={() => {
+            setCapturedBase64(null);
+            setShowCaptureModal(true);
+          }}
+          onSelectSchedule={() => {
+            setShowCaptureModal(false);
+            setCurrentScreen('reminders');
+          }}
+        />
       )}
 
       {/* ---------------- MODALS & POPUPS ---------------- */}
 
-      {/* PRESCRIPTION CAPTURE MODAL (Label/Input accessible, HEIC, PDF, Drag & Drop, Camera) */}
+      {/* PRESCRIPTION CAPTURE BOTTOM SHEET (Mobile: Take Photo, Gallery/PDF, Add Manually) */}
       {showCaptureModal && (
         <React.Suspense fallback={null}>
           <PrescriptionCaptureModal
@@ -3541,7 +3539,7 @@ export const RealPillSyncApp: React.FC = () => {
                     handleStartGeminiReading();
                   }
                 }}
-                className="flex-[1.5] h-10 bg-[#2E9E6B] hover:bg-emerald-700 text-white rounded-xl text-xs font-bold"
+                className="flex-[1.5] h-10 bg-[#0F6E63] hover:bg-[#0B5A51] text-white rounded-[16px] text-xs font-semibold"
               >
                 Save &amp; Re-read Photo
               </button>

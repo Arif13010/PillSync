@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type { ReminderSettings, StoredMedicine, StoredReminder } from '../../services/db';
-import { createDefaultReminderSettings } from '../../services/reminderScheduler';
+import { createDefaultReminderSettings, getLocalDateStr } from '../../services/reminderScheduler';
 import {
   computeAdjustedSupply,
   getInitialBottleSupply,
@@ -92,19 +92,19 @@ const criticalSummary = summarizeBottleSupply(
 assert.equal(criticalSummary.daysRemaining, 3);
 assert.equal(criticalSummary.urgency, 'critical');
 
-// 3. Adherence brief states
-const todayDateStr = '2026-12-13';
+// 3. Adherence brief states (use dynamic today so future runs never drift into the past)
+const todayDateStr = getLocalDateStr();
 assert.ok(
   buildAdherenceBrief({
     todayReminders: [],
     todayDateStr,
     settings: baseSettings,
-  }).includes('No doses are scheduled')
+  }).includes('Your shelf is clear')
 );
 
 const takenReminder = makeReminder({
   id: 'rem-taken',
-  takenDates: { [todayDateStr]: { takenAt: '2026-12-13T08:05:00.000Z', actualTime: '08:05' } },
+  takenDates: { [todayDateStr]: { takenAt: `${todayDateStr}T08:05:00.000Z`, actualTime: '08:05' } },
 });
 const pendingReminder = makeReminder({
   id: 'rem-next',
@@ -117,7 +117,7 @@ assert.ok(
     todayReminders: [takenReminder],
     todayDateStr,
     settings: baseSettings,
-  }).includes('1 of 1 taken today')
+  }).includes('Every dose logged for today')
 );
 
 const onTrackBrief = buildAdherenceBrief({

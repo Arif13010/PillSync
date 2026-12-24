@@ -10,12 +10,12 @@ const config: CapacitorConfig = {
   plugins: {
     LocalNotifications: {
       smallIcon: 'ic_stat_pillsync',
-      iconColor: '#1E88E5',
+      iconColor: '#0F6E63',
     },
     StatusBar: {
       overlaysWebView: false,
-      style: 'LIGHT',
-      backgroundColor: '#FFFFFF',
+      style: 'DARK',
+      backgroundColor: '#F7F8F6',
     },
   },
 };
