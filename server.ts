@@ -4,12 +4,12 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
 import {
-  PRESCRIPTION_OCR_SYSTEM_INSTRUCTION,
-  PRESCRIPTION_RESPONSE_SCHEMA,
   FOOD_TIMING_SCHEMA,
   SERVER_GEMINI_MODELS,
+  TRANSLATION_GEMINI_MODELS,
   createTranslationSchema,
   isQuotaExceededError,
+  runTwoPassPrescriptionOcr,
 } from './src/services/geminiPrompts';
 
 dotenv.config();
@@ -97,62 +97,44 @@ app.post('/api/parse-prescription', async (req: Request, res: Response) => {
 
     const ai = createGeminiClient(apiKey);
     const parseModels = getOrderedCandidateModels(SERVER_GEMINI_MODELS);
+    const imageParts: Array<{ inlineData: { mimeType: string; data: string } }> = [
+      {
+        inlineData: {
+          mimeType,
+          data: cleanBase64,
+        },
+      },
+    ];
+    if (hasDualImages && cleanEnhanced) {
+      imageParts.push({
+        inlineData: {
+          mimeType: 'image/jpeg',
+          data: cleanEnhanced,
+        },
+      });
+    }
+
     let responseText: string | null = null;
+    let modelUsed = '';
     let lastParseError: any = null;
 
-    const responseSchema = PRESCRIPTION_RESPONSE_SCHEMA;
-
-    for (const modelName of parseModels) {
-      try {
-        const config: any = {
-          systemInstruction: PRESCRIPTION_OCR_SYSTEM_INSTRUCTION,
-          responseMimeType: 'application/json',
-          responseSchema,
-        };
-        if (!modelName.startsWith('gemini-4')) {
-          config.temperature = 0;
-        }
-
-        const parts: any[] = [
-          {
-            text: hasDualImages
-              ? 'Inspect BOTH the cropped natural prescription photo and the high-contrast blue-ink-enhanced copy carefully from top to bottom. Count every medicine line (including faint, bottom, or unprefixed lines) and return ALL of them in ONLY the JSON object matching the schema.'
-              : 'Transcribe and structure this prescription image following all rules and returning ONLY the JSON object matching the schema.',
-          },
-          {
-            inlineData: {
-              mimeType,
-              data: cleanBase64,
-            },
-          },
-        ];
-        if (hasDualImages && cleanEnhanced) {
-          parts.push({
-            inlineData: {
-              mimeType: 'image/jpeg',
-              data: cleanEnhanced,
-            },
-          });
-        }
-
-        const response = await ai.models.generateContent({
-          model: modelName,
-          contents: { parts },
-          config,
-        });
-
-        if (response.text) {
-          responseText = response.text;
-          break;
-        }
-      } catch (err: any) {
-        lastParseError = err;
-        recordModelCooldown(modelName, err);
-        if (!isQuotaExceededError(err)) {
-          console.info(`OCR fallback: ${modelName} unavailable, trying next model.`);
-        }
-        await new Promise((r) => setTimeout(r, 250));
-      }
+    try {
+      const twoPass = await runTwoPassPrescriptionOcr({
+        ai,
+        imageParts,
+        models: parseModels,
+        onModelError: (modelName, err) => {
+          lastParseError = err;
+          recordModelCooldown(modelName, err);
+          if (!isQuotaExceededError(err)) {
+            console.info(`OCR fallback: ${modelName} unavailable, trying next model.`);
+          }
+        },
+      });
+      responseText = twoPass.rawJson;
+      modelUsed = twoPass.modelUsed;
+    } catch (err: any) {
+      lastParseError = err;
     }
 
     if (!responseText) {
@@ -169,6 +151,7 @@ app.post('/api/parse-prescription', async (req: Request, res: Response) => {
       const parsedData = JSON.parse(responseText);
       return res.json({
         success: true,
+        modelUsed,
         data: parsedData,
       });
     } catch {
@@ -210,7 +193,7 @@ app.post('/api/translate', async (req: Request, res: Response) => {
 
     const systemInstruction = `Translate patient medication instructions into simple everyday ${targetLanguage}, at about a 6th-grade reading level. Keep every number, dose, strength, and medicine name exactly unchanged. Transliterate medicine names into the target script without translating them. Do not add, remove, or soften any instruction. Do not give medical advice. Return only JSON.`;
 
-    const candidateModels = getOrderedCandidateModels(SERVER_GEMINI_MODELS);
+    const candidateModels = getOrderedCandidateModels(TRANSLATION_GEMINI_MODELS);
     let responseText: string | null = null;
     let lastError: any = null;
 
@@ -300,7 +283,7 @@ app.post('/api/suggest-food-timing', async (req: Request, res: Response) => {
     const ai = createGeminiClient(apiKey);
     const schema = FOOD_TIMING_SCHEMA;
 
-    const candidates = getOrderedCandidateModels(SERVER_GEMINI_MODELS);
+    const candidates = getOrderedCandidateModels(TRANSLATION_GEMINI_MODELS);
     let foodTiming: string | null = null;
 
     for (const modelName of candidates) {

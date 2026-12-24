@@ -33,6 +33,7 @@ export type MedicineFormId =
   | 'cream'
   | 'ointment'
   | 'gel'
+  | 'soap'
   | 'shampoo'
   | 'spray'
   | 'solution'
@@ -308,6 +309,23 @@ export const MEDICINE_FORMS: MedicineFormDefinition[] = [
     },
   },
   {
+    id: 'soap',
+    group: 'topical',
+    category: 'topical',
+    defaultUnit: 'application',
+    verb: 'Use',
+    dosePlaceholder: 'Use as directed during bath',
+    label: {
+      en: 'Soap',
+      hi: 'साबुन (Soap)',
+      ur: 'صابن (Soap)',
+      te: 'సబ్బు (Soap)',
+      bn: 'সাবান (Soap)',
+      mr: 'साबण (Soap)',
+      ta: 'சோப்பு (Soap)',
+    },
+  },
+  {
     id: 'shampoo',
     group: 'topical',
     category: 'topical',
@@ -534,6 +552,9 @@ export function normalizeFormId(rawForm?: string | null): MedicineFormId | null 
   if (clean === 'crm' || clean === 'creams') return 'cream';
   if (clean === 'oint' || clean === 'ointments') return 'ointment';
   if (clean === 'gels') return 'gel';
+  if (clean === 'soap' || clean === 'soaps' || clean === 'medicated_soap' || clean === 'cleanser' || clean === 'bar') {
+    return 'soap';
+  }
   if (clean === 'shmp' || clean === 'shampoos') return 'shampoo';
   if (clean === 'sprays') return 'spray';
   if (clean === 'sol' || clean === 'soln' || clean === 'solution_skin') return 'solution';

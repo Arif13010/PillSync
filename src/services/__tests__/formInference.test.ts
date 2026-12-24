@@ -26,8 +26,12 @@ import { reminderService } from '../reminderService';
 
 console.log('Running PillSync Medicine Form & Topical Handling Tests...');
 
-// 1. Single source of truth checks (21 forms, Lotion present under Topical, 7-language labels)
-assert.equal(ALL_MEDICINE_FORM_IDS.length, 21);
+// 1. Single source of truth checks (22 forms incl. explicit Soap, Lotion present under Topical, 7-language labels)
+assert.equal(ALL_MEDICINE_FORM_IDS.length, 22);
+const soapDef = MEDICINE_FORMS.find((f) => f.id === 'soap');
+assert.ok(soapDef, 'Soap must exist explicitly in MEDICINE_FORMS');
+assert.equal(soapDef?.group, 'topical');
+assert.equal(isFoodTimingApplicable('soap'), false);
 const lotionDef = MEDICINE_FORMS.find((f) => f.id === 'lotion');
 assert.ok(lotionDef, 'Lotion must exist in MEDICINE_FORMS');
 assert.equal(lotionDef?.group, 'topical');

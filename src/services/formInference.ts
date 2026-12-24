@@ -171,7 +171,7 @@ function detectExplicitAbbrevOrForm(text: string): {
   if (/\bspray\b/i.test(text)) return { form: 'spray', hasGenericDropsOnly: false };
   if (/\bpatch(?:es)?\b/i.test(text)) return { form: 'patch', hasGenericDropsOnly: false };
   if (/\bsoap\b|\bcleanser\b|\bface\s*wash\b|\bbody\s*wash\b/i.test(text)) {
-    return { form: 'solution', hasGenericDropsOnly: false };
+    return { form: 'soap', hasGenericDropsOnly: false };
   }
   if (/\bsolution\b|\bsoln\.?(?=\s|$)|\bsol\.?(?=\s|$)/i.test(text)) {
     return { form: 'solution', hasGenericDropsOnly: false };

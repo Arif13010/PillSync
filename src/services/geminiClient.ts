@@ -17,9 +17,8 @@ import {
 import {
   CANDIDATE_GEMINI_MODELS,
   FOOD_TIMING_SCHEMA,
-  PRESCRIPTION_OCR_SYSTEM_INSTRUCTION,
-  PRESCRIPTION_RESPONSE_SCHEMA,
   isQuotaExceededError,
+  runTwoPassPrescriptionOcr,
 } from './geminiPrompts';
 
 export type PrescriptionFlag =
@@ -43,11 +42,22 @@ export interface DoseSchedule {
   bedtime?: number | null;
 }
 
+export interface MedicineCandidate {
+  name: string;
+  generic: string;
+  reason: string;
+}
+
 export interface ParsedMedicineItem {
   rawText: string;
+  rawHandwritingText?: string | null;
+  rawTimingShorthand?: string | null;
+  box_2d?: [number, number, number, number] | number[] | null;
   name: string | null;
   nameAsRead?: string | null;
   nameCorrected: boolean;
+  bestGuess?: string | null;
+  candidates?: MedicineCandidate[];
   genericName?: string | null;
   strength?: string | null;
   form?: string | null;
@@ -61,6 +71,15 @@ export interface ParsedMedicineItem {
   frequency?: string | null;
   doseSchedule?: DoseSchedule | null;
   timesPerDay?: number | null;
+  foodTiming?:
+    | 'before_food'
+    | 'after_food'
+    | 'with_food'
+    | 'empty_stomach'
+    | 'bedtime'
+    | 'not_related'
+    | string
+    | null;
   timing?:
     | 'before_food'
     | 'after_food'
@@ -70,6 +89,7 @@ export interface ParsedMedicineItem {
     | 'anytime'
     | string
     | null;
+  isPrn?: boolean;
   asNeeded: boolean;
   durationDays?: number | null;
   durationText?: string | null;
@@ -90,13 +110,17 @@ export interface PrescriptionParseResult {
   warnings: string[];
   doctorName?: string | null;
   clinic?: string | null;
+  specialty?: string | null;
   doctorRegistrationNumber?: string | null;
   patientName?: string | null;
   patientAge?: string | null;
   patientSex?: string | null;
   date?: string | null;
+  diagnosis?: string | null;
+  complaints?: string[];
   followUp?: PrescriptionFollowUp | null;
   notes?: string | null;
+  modelUsed?: string | null;
   medicines: ParsedMedicineItem[];
 }
 
@@ -235,74 +259,60 @@ async function parseDirectlyWithGemini(
     ? options.enhancedImageBase64.replace(/^data:image\/[a-zA-Z+]+;base64,/, '')
     : null;
   const ai = await createDirectGeminiClient(apiKey);
-  let responseText: string | null = null;
-  let lastErr: any = null;
-
-  for (const modelName of CANDIDATE_GEMINI_MODELS) {
-    if (signal?.aborted) throw createAbortError();
-    try {
-      const config: any = {
-        systemInstruction: PRESCRIPTION_OCR_SYSTEM_INSTRUCTION,
-        responseMimeType: 'application/json',
-        responseSchema: PRESCRIPTION_RESPONSE_SCHEMA,
-      };
-      if (!modelName.startsWith('gemini-4')) {
-        config.temperature = 0;
-      }
-
-      const parts: any[] = [
-        {
-          text:
-            cleanEnhanced && cleanEnhanced !== cleanBase64
-              ? 'Inspect BOTH the original prescription photo and the high-contrast enhanced copy carefully from top to bottom. Count every medicine line (including faint, bottom, or unprefixed lines) and return ALL of them in the JSON object matching the schema.'
-              : 'Inspect the entire prescription image from top to bottom, count every medicine line (including faint, bottom, or unprefixed lines), and return ALL of them in ONLY the JSON object matching the schema.',
-        },
-        {
-          inlineData: {
-            mimeType,
-            data: cleanBase64,
-          },
-        },
-      ];
-      if (cleanEnhanced && cleanEnhanced !== cleanBase64) {
-        parts.push({
-          inlineData: {
-            mimeType: 'image/jpeg',
-            data: cleanEnhanced,
-          },
-        });
-      }
-
-      const response = await ai.models.generateContent({
-        model: modelName,
-        contents: { parts },
-        config,
-      });
-
-      if (response.text) {
-        options?.onPhase?.('headers_received', 1);
-        responseText = response.text;
-        break;
-      }
-    } catch (err: any) {
-      lastErr = err;
-      if (!isQuotaExceededError(err)) {
-        console.info(`Direct OCR fallback: ${modelName} unavailable, trying next model.`);
-      }
-    }
+  const imageParts: Array<{ inlineData: { mimeType: string; data: string } }> = [
+    {
+      inlineData: {
+        mimeType,
+        data: cleanBase64,
+      },
+    },
+  ];
+  if (cleanEnhanced && cleanEnhanced !== cleanBase64) {
+    imageParts.push({
+      inlineData: {
+        mimeType: 'image/jpeg',
+        data: cleanEnhanced,
+      },
+    });
   }
 
-  if (!responseText) {
-    const quotaHit = isQuotaExceededError(lastErr);
+  let responseText: string | null = null;
+  let modelUsed = '';
+  try {
+    const out = await runTwoPassPrescriptionOcr({
+      ai,
+      imageParts,
+      models: CANDIDATE_GEMINI_MODELS,
+      isAborted: () => Boolean(signal?.aborted),
+      onPhase: (phase) => {
+        if (phase === 'pass1' || phase === 'pass2') {
+          options?.onPhase?.('awaiting_model', 1);
+        } else if (phase === 'fallback') {
+          options?.onRetry?.(2, 2);
+        }
+      },
+      onModelError: (modelName, err) => {
+        if (!isQuotaExceededError(err)) {
+          console.info(`Direct OCR fallback: ${modelName} unavailable, trying next model.`);
+        }
+      },
+    });
+    options?.onPhase?.('headers_received', 1);
+    responseText = out.rawJson;
+    modelUsed = out.modelUsed;
+  } catch (err: any) {
+    if (err?.name === 'AbortError' || signal?.aborted) throw err;
+    const quotaHit = isQuotaExceededError(err);
     throw new Error(
       quotaHit
         ? 'Gemini API quota limit reached. Please try again shortly or enter medicines manually.'
-        : lastErr?.message || 'Failed to read prescription with Gemini API.'
+        : err?.message || 'Failed to read prescription with Gemini API.'
     );
   }
 
   options?.onPhase?.('validating');
   const data = JSON.parse(responseText) as PrescriptionParseResult;
+  data.modelUsed = modelUsed;
   return normalizeParsedPrescriptionResult(data);
 }
 
@@ -312,11 +322,19 @@ function normalizeParsedPrescriptionResult(data: PrescriptionParseResult): Presc
   }
 
   data.warnings = Array.isArray(data.warnings) ? data.warnings : [];
-  data.medicines = data.medicines.map((m) => {
+  data.complaints = Array.isArray(data.complaints) ? data.complaints : [];
+  if (data.followUp && typeof data.followUp.days === 'number' && Number.isFinite(data.followUp.days)) {
+    data.followUp = {
+      ...data.followUp,
+      days: Math.round(data.followUp.days),
+    };
+  }
+
+  data.medicines = data.medicines.map((m: any) => {
     const inferred = inferFormFromPrescription({
-      name: m.name,
+      name: m.name || m.bestGuess,
       genericName: m.genericName,
-      rawText: m.rawText,
+      rawText: m.rawHandwritingText || m.rawText,
       instructions: m.instructions,
       dose: m.dose,
       route: m.route,
@@ -326,22 +344,81 @@ function normalizeParsedPrescriptionResult(data: PrescriptionParseResult): Presc
     if (inferred.markerFlag && !baseFlags.includes(inferred.markerFlag)) {
       baseFlags.push(inferred.markerFlag);
     }
+
+    // Structured two-pass frequency object { morning, afternoon, night, bedtime } mirrors doseSchedule
+    const freqObj =
+      m.frequency && typeof m.frequency === 'object' && !Array.isArray(m.frequency)
+        ? m.frequency
+        : null;
+    const mergedSchedule: DoseSchedule | null =
+      m.doseSchedule && typeof m.doseSchedule === 'object'
+        ? m.doseSchedule
+        : freqObj
+        ? {
+            morning: freqObj.morning ?? 0,
+            afternoon: freqObj.afternoon ?? 0,
+            night: freqObj.night ?? 0,
+            bedtime: freqObj.bedtime ?? 0,
+          }
+        : null;
+
+    const rawFoodTiming = m.foodTiming || m.timing || null;
+    const nonOral = inferred.form && !isFoodTimingApplicable(inferred.form);
     const resolvedTiming =
-      inferred.form && !isFoodTimingApplicable(inferred.form) ? 'unspecified' : m.timing;
+      nonOral || rawFoodTiming === 'not_related' ? 'unspecified' : rawFoodTiming;
+    const resolvedFoodTiming = nonOral ? 'not_related' : rawFoodTiming;
+
+    const isPrn = Boolean(m.isPrn ?? m.asNeeded);
+    const safeConf =
+      typeof m.confidence === 'number' && Number.isFinite(m.confidence)
+        ? Math.max(0, Math.min(1, m.confidence))
+        : 0.5;
+    const normalizedCandidates: MedicineCandidate[] = Array.isArray(m.candidates)
+      ? m.candidates
+          .filter((c: any) => c && typeof c.name === 'string')
+          .slice(0, 3)
+          .map((c: any) => ({
+            name: c.name,
+            generic: typeof c.generic === 'string' ? c.generic : '',
+            reason: typeof c.reason === 'string' ? c.reason : '',
+          }))
+      : [];
+
+    // Ensure Soap form never falls back to "Use 1 dose."
+    const normalizedDose =
+      inferred.form === 'soap' && (!m.dose || /^\s*(use\s+)?1\s*dose\.?\s*$/i.test(m.dose))
+        ? 'Use as directed during bath'
+        : m.dose;
+
+    const freqString =
+      typeof m.frequency === 'string'
+        ? m.frequency
+        : m.frequencyCode || m.rawTimingShorthand || null;
 
     return {
       ...m,
+      rawText: m.rawText || m.rawHandwritingText || '',
+      rawHandwritingText: m.rawHandwritingText || m.rawText || '',
+      rawTimingShorthand: m.rawTimingShorthand || m.frequencyCode || null,
+      box_2d: Array.isArray(m.box_2d) && m.box_2d.length === 4 ? m.box_2d : null,
+      name: m.name || (safeConf > 0.35 ? m.bestGuess || null : null),
+      bestGuess: m.bestGuess || (safeConf > 0.35 ? m.name || null : null),
+      candidates: normalizedCandidates,
       form: inferred.form,
       applicationArea: inferred.inferredArea || m.applicationArea || null,
       formCorrected: inferred.formCorrected,
       isAmbiguousForm: inferred.isAmbiguousForm,
+      dose: normalizedDose,
+      doseSchedule: mergedSchedule,
+      foodTiming: resolvedFoodTiming,
       timing: resolvedTiming,
-      frequency: m.frequencyCode || m.frequency || null,
+      frequency: freqString,
       flags: baseFlags,
       nameCorrected: !!m.nameCorrected,
-      asNeeded: !!m.asNeeded,
+      isPrn,
+      asNeeded: isPrn,
       illegible: !!m.illegible,
-      confidence: typeof m.confidence === 'number' ? m.confidence : 0.5,
+      confidence: safeConf,
     };
   });
 
