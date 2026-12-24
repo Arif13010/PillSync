@@ -368,7 +368,17 @@ export async function parsePrescriptionWithGemini(
     return runLocalOcrFallback(imageBase64, options);
   }
 
-  const payload = JSON.stringify({ imageBase64, mimeType });
+  const rawEnhanced = options?.enhancedImageBase64;
+  // Send BOTH cropped natural image AND high-contrast ink-boosted image when within budget (~12 MB JSON)
+  const includeEnhanced =
+    Boolean(rawEnhanced) &&
+    rawEnhanced !== imageBase64 &&
+    imageBase64.length + (rawEnhanced?.length || 0) < 12 * 1024 * 1024;
+  const payload = JSON.stringify(
+    includeEnhanced
+      ? { imageBase64, enhancedImageBase64: rawEnhanced, mimeType }
+      : { imageBase64, mimeType }
+  );
 
   let lastError: any = null;
 

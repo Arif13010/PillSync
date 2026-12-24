@@ -71,7 +71,7 @@ app.get('/api/health', (_req: Request, res: Response) => {
 // REAL HANDWRITING READING WITH GEMINI
 app.post('/api/parse-prescription', async (req: Request, res: Response) => {
   try {
-    const { imageBase64, mimeType = 'image/jpeg' } = req.body;
+    const { imageBase64, enhancedImageBase64, mimeType = 'image/jpeg' } = req.body;
 
     if (!imageBase64) {
       return res.status(400).json({
@@ -81,6 +81,11 @@ app.post('/api/parse-prescription', async (req: Request, res: Response) => {
 
     // Strip data URL prefix if present
     const cleanBase64 = imageBase64.replace(/^data:image\/[a-zA-Z+]+;base64,/, '');
+    const cleanEnhanced =
+      typeof enhancedImageBase64 === 'string' && enhancedImageBase64.length > 0
+        ? enhancedImageBase64.replace(/^data:image\/[a-zA-Z+]+;base64,/, '')
+        : null;
+    const hasDualImages = Boolean(cleanEnhanced && cleanEnhanced !== cleanBase64);
 
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
@@ -108,21 +113,31 @@ app.post('/api/parse-prescription', async (req: Request, res: Response) => {
           config.temperature = 0;
         }
 
+        const parts: any[] = [
+          {
+            text: hasDualImages
+              ? 'Inspect BOTH the cropped natural prescription photo and the high-contrast blue-ink-enhanced copy carefully from top to bottom. Count every medicine line (including faint, bottom, or unprefixed lines) and return ALL of them in ONLY the JSON object matching the schema.'
+              : 'Transcribe and structure this prescription image following all rules and returning ONLY the JSON object matching the schema.',
+          },
+          {
+            inlineData: {
+              mimeType,
+              data: cleanBase64,
+            },
+          },
+        ];
+        if (hasDualImages && cleanEnhanced) {
+          parts.push({
+            inlineData: {
+              mimeType: 'image/jpeg',
+              data: cleanEnhanced,
+            },
+          });
+        }
+
         const response = await ai.models.generateContent({
           model: modelName,
-          contents: {
-            parts: [
-              {
-                text: 'Transcribe and structure this prescription image following all rules and returning ONLY the JSON object matching the schema.',
-              },
-              {
-                inlineData: {
-                  mimeType,
-                  data: cleanBase64,
-                },
-              },
-            ],
-          },
+          contents: { parts },
           config,
         });
 

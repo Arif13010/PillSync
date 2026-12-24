@@ -61,7 +61,13 @@ import {
 } from '../services/db';
 import { authService } from '../services/auth';
 import { prescriptionCrypto } from '../services/crypto';
-import { ImageAnalysisService, QualityAnalysisResult } from '../services/imageAnalysis';
+import {
+  CropRect,
+  FULL_CROP,
+  ImageAnalysisService,
+  QualityAnalysisResult,
+  preprocessPrescriptionImage,
+} from '../services/imageAnalysis';
 import {
   parsePrescriptionWithGemini,
   ParsedMedicineItem,
@@ -107,6 +113,7 @@ import {
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { isOralForm, isTopicalForm, normalizeFormId } from '../config/medicineForms';
 import { QualityCheckModal } from './QualityCheckModal';
+import { PrescriptionCropModal } from './PrescriptionCropModal';
 import { AddProfileModal } from './AddProfileModal';
 import { ManualMedicineModal } from './ManualMedicineModal';
 import { InstallPwaModal } from './InstallPwaModal';
@@ -216,9 +223,13 @@ export const RealPillSyncApp: React.FC = () => {
   const [showAccountPopover, setShowAccountPopover] = useState(false);
   const [settingsReturnScreen, setSettingsReturnScreen] = useState<'home' | 'prescriptions' | 'reminders'>('home');
 
-  // Capture & Quality Check State
+  // Capture, Crop & Quality Check State
   const [showCaptureModal, setShowCaptureModal] = useState(false);
+  const [showCropModal, setShowCropModal] = useState(false);
+  const [originalCapturedBase64, setOriginalCapturedBase64] = useState<string | null>(null);
+  const [activeCropRect, setActiveCropRect] = useState<CropRect | null>(null);
   const [capturedBase64, setCapturedBase64] = useState<string | null>(null);
+  const [enhancedOcrBase64, setEnhancedOcrBase64] = useState<string | null>(null);
   const [capturedFileSize, setCapturedFileSize] = useState<number>(0);
   const [qualityAnalysis, setQualityAnalysis] = useState<QualityAnalysisResult | null>(null);
   const [showQualityModal, setShowQualityModal] = useState(false);
@@ -974,19 +985,56 @@ export const RealPillSyncApp: React.FC = () => {
     }
   };
 
-  // ---------------- CAPTURE & QUALITY ANALYSIS ----------------
+  // ---------------- CAPTURE, CROP & QUALITY ANALYSIS ----------------
 
   const processCapturedImage = async (base64: string, sizeBytes: number) => {
     try {
-      const img = await ImageAnalysisService.loadImage(base64);
-      const analysis = await ImageAnalysisService.analyzeQuality(img, sizeBytes);
+      await ImageAnalysisService.loadImage(base64);
+      setOriginalCapturedBase64(base64);
       setCapturedBase64(base64);
+      setEnhancedOcrBase64(null);
+      setActiveCropRect(null);
       setCapturedFileSize(sizeBytes);
-      setQualityAnalysis(analysis);
-      setShowQualityModal(true);
+      setShowQualityModal(false);
+      setShowCropModal(true);
     } catch (err) {
       console.error('Failed to process image:', err);
       alert('Could not decode the selected image file.');
+    }
+  };
+
+  const handleRotateRawForCrop = async () => {
+    const src = originalCapturedBase64 || capturedBase64;
+    if (!src) return;
+    try {
+      const rotated = await ImageAnalysisService.rotateImage(src, 90);
+      setOriginalCapturedBase64(rotated);
+      setCapturedBase64(rotated);
+      setEnhancedOcrBase64(null);
+      setActiveCropRect(null);
+    } catch (err) {
+      console.error('Rotate failed:', err);
+    }
+  };
+
+  const handleConfirmCrop = async (cropRect: CropRect) => {
+    const src = originalCapturedBase64 || capturedBase64;
+    if (!src) return;
+    setShowCropModal(false);
+    setActiveCropRect(cropRect);
+    try {
+      const processed = await preprocessPrescriptionImage(src, { cropRect });
+      setCapturedBase64(processed.croppedBase64);
+      setEnhancedOcrBase64(processed.enhancedBase64);
+      setCapturedFileSize(processed.croppedSizeBytes);
+      setQualityAnalysis(processed.quality);
+      setShowQualityModal(true);
+    } catch (err) {
+      console.error('Preprocess failed:', err);
+      const img = await ImageAnalysisService.loadImage(src);
+      const analysis = await ImageAnalysisService.analyzeQuality(img, capturedFileSize, cropRect);
+      setQualityAnalysis(analysis);
+      setShowQualityModal(true);
     }
   };
 
@@ -994,9 +1042,11 @@ export const RealPillSyncApp: React.FC = () => {
     if (!capturedBase64) return;
     try {
       const rotated = await ImageAnalysisService.rotateImage(capturedBase64, 90);
+      const enhanced = await ImageAnalysisService.enhanceForHandwritingOcr(rotated);
       setCapturedBase64(rotated);
+      setEnhancedOcrBase64(enhanced);
       const img = await ImageAnalysisService.loadImage(rotated);
-      const analysis = await ImageAnalysisService.analyzeQuality(img, capturedFileSize);
+      const analysis = await ImageAnalysisService.analyzeQuality(img, capturedFileSize, FULL_CROP);
       setQualityAnalysis(analysis);
     } catch (err) {
       console.error('Rotate failed:', err);
@@ -1006,17 +1056,7 @@ export const RealPillSyncApp: React.FC = () => {
   const handleProceedAfterQuality = async () => {
     setShowQualityModal(false);
     if (!capturedBase64) return;
-
-    try {
-      const img = await ImageAnalysisService.loadImage(capturedBase64);
-      const { base64: optimizedBase64, sizeBytes } = await ImageAnalysisService.resizeAndCompress(img);
-      setCapturedBase64(optimizedBase64);
-      setCapturedFileSize(sizeBytes);
-      setCurrentScreen('capture-metadata');
-    } catch (err) {
-      console.error('Resize failed:', err);
-      setCurrentScreen('capture-metadata');
-    }
+    setCurrentScreen('capture-metadata');
   };
 
   // ---------------- GEMINI HANDWRITING READING OR OFFLINE QUEUE ----------------
@@ -1129,19 +1169,23 @@ export const RealPillSyncApp: React.FC = () => {
       });
 
     try {
-      // STEP 1 (0 -> 15%): Real image resize, contrast verification & JPEG compression
+      // STEP 1 (0 -> 15%): Real crop, 1800-2048px resize, blue-ink boost & local contrast enhancement
       setReadProgress(6);
-      const img = await ImageAnalysisService.loadImage(capturedBase64);
-      if (abortController.signal.aborted) throw Object.assign(new Error('Cancelled'), { name: 'AbortError' });
+      let preparedBase64 = capturedBase64;
+      let enhancedBase64 = enhancedOcrBase64;
 
-      const { base64: preparedBase64, sizeBytes } = await ImageAnalysisService.resizeAndCompress(img);
-      if (abortController.signal.aborted) throw Object.assign(new Error('Cancelled'), { name: 'AbortError' });
+      if (!enhancedBase64) {
+        const processed = await preprocessPrescriptionImage(originalCapturedBase64 || capturedBase64, {
+          cropRect: activeCropRect || undefined,
+        });
+        if (abortController.signal.aborted) throw Object.assign(new Error('Cancelled'), { name: 'AbortError' });
+        preparedBase64 = processed.croppedBase64;
+        enhancedBase64 = processed.enhancedBase64;
+        setCapturedBase64(preparedBase64);
+        setEnhancedOcrBase64(enhancedBase64);
+        setCapturedFileSize(processed.croppedSizeBytes);
+      }
 
-      const enhancedBase64 = await ImageAnalysisService.enhanceForHandwritingOcr(preparedBase64);
-      if (abortController.signal.aborted) throw Object.assign(new Error('Cancelled'), { name: 'AbortError' });
-
-      setCapturedBase64(preparedBase64);
-      setCapturedFileSize(sizeBytes);
       setReadProgress(15);
 
       // STEP 2 (15 -> 30%): Request sent & response headers received
@@ -3177,7 +3221,7 @@ export const RealPillSyncApp: React.FC = () => {
       {currentScreen === 'review-confirm' && capturedBase64 && (
         <React.Suspense fallback={<div className="flex-1 bg-[#F7F8F6]" />}>
           <ReviewMedicinesScreen
-          imageBase64={capturedBase64}
+          imageBase64={originalCapturedBase64 || capturedBase64}
           isPrescription={ocrResult?.isPrescription ?? true}
           imageQuality={ocrResult?.imageQuality || 'good'}
           warnings={ocrResult?.warnings || []}
@@ -3311,7 +3355,20 @@ export const RealPillSyncApp: React.FC = () => {
         </React.Suspense>
       )}
 
-      {/* QUALITY CHECK MODAL (Real Canvas Blur & Darkness analysis) */}
+      {/* INTERACTIVE MOBILE CROP MODAL (Removes dark table margins before AI call) */}
+      <PrescriptionCropModal
+        isOpen={showCropModal}
+        imageBase64={originalCapturedBase64 || capturedBase64 || ''}
+        initialCropRect={activeCropRect}
+        onCancel={() => {
+          setShowCropModal(false);
+          setShowCaptureModal(true);
+        }}
+        onRotate={handleRotateRawForCrop}
+        onConfirmCrop={handleConfirmCrop}
+      />
+
+      {/* REAL READABILITY GATE (Paper-region Laplacian variance, fill ratio, glare, ink contrast) */}
       <QualityCheckModal
         isOpen={showQualityModal}
         imageBase64={capturedBase64 || ''}
@@ -3319,6 +3376,10 @@ export const RealPillSyncApp: React.FC = () => {
         onRetake={() => {
           setShowQualityModal(false);
           setShowCaptureModal(true);
+        }}
+        onAdjustCrop={() => {
+          setShowQualityModal(false);
+          setShowCropModal(true);
         }}
         onRotate={handleRotateCaptured}
         onProceed={handleProceedAfterQuality}
