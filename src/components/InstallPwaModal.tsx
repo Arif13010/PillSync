@@ -49,7 +49,7 @@ export const InstallPwaModal: React.FC<InstallPwaModalProps> = ({ isOpen, onClos
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-blue-100 text-[#1E88E5] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-2xl bg-blue-100 text-[#0F6E63] flex items-center justify-center">
               <Download className="w-5 h-5" />
             </div>
             <div>
@@ -77,7 +77,7 @@ export const InstallPwaModal: React.FC<InstallPwaModalProps> = ({ isOpen, onClos
         {deferredPrompt && (
           <button
             onClick={handleInstallClick}
-            className="w-full mb-3 h-12 bg-[#1E88E5] hover:bg-blue-700 text-white font-bold rounded-2xl shadow-md text-xs flex items-center justify-center gap-2"
+            className="w-full mb-3 h-12 bg-[#0F6E63] hover:bg-blue-700 text-white font-bold rounded-2xl shadow-md text-xs flex items-center justify-center gap-2"
           >
             <Download className="w-4 h-4" />
             <span>Install App Now (1 Tap)</span>

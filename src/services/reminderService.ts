@@ -157,7 +157,7 @@ export class ReminderService {
           visibility: 1,
           vibration: true,
           lights: true,
-          lightColor: '#1E88E5',
+          lightColor: '#0F6E63',
         });
 
         await LocalNotifications.registerActionTypes({
@@ -384,7 +384,7 @@ export class ReminderService {
               channelId: ANDROID_ALARM_CHANNEL_ID,
               actionTypeId: meta?.reminderId ? ANDROID_DOSE_ACTION_TYPE_ID : undefined,
               smallIcon: 'ic_stat_pillsync',
-              iconColor: '#1E88E5',
+              iconColor: '#0F6E63',
               foreground: true,
               isExactNotification: true,
               extra: {

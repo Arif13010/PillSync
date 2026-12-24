@@ -198,7 +198,7 @@ export const ManualMedicineModal: React.FC<ManualMedicineModalProps> = ({
       <div className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl text-slate-800 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-emerald-100 text-[#2E9E6B] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-2xl bg-emerald-100 text-[#0F6E63] flex items-center justify-center">
               <Pill className="w-5 h-5" />
             </div>
             <div>
@@ -242,7 +242,7 @@ export const ManualMedicineModal: React.FC<ManualMedicineModalProps> = ({
                 setName(e.target.value);
                 if (error) setError('');
               }}
-              className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl font-medium focus:ring-2 focus:ring-[#1E88E5] focus:outline-none"
+              className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl font-medium focus:ring-2 focus:ring-[#0F6E63] focus:outline-none"
             />
           </div>
 
@@ -256,7 +256,7 @@ export const ManualMedicineModal: React.FC<ManualMedicineModalProps> = ({
                 placeholder="e.g. 500 mg, 1%"
                 value={strength}
                 onChange={(e) => setStrength(e.target.value)}
-                className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl font-medium focus:ring-2 focus:ring-[#1E88E5] focus:outline-none"
+                className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl font-medium focus:ring-2 focus:ring-[#0F6E63] focus:outline-none"
               />
             </div>
 
@@ -295,7 +295,7 @@ export const ManualMedicineModal: React.FC<ManualMedicineModalProps> = ({
                       onClick={() => setApplicationArea(area.id)}
                       className={`px-2.5 min-h-[36px] rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
                         active
-                          ? 'bg-[#2E9E6B] text-white border-[#2E9E6B] shadow-xs'
+                          ? 'bg-[#0F6E63] text-white border-[#0F6E63] shadow-xs'
                           : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-300'
                       }`}
                     >
@@ -323,7 +323,7 @@ export const ManualMedicineModal: React.FC<ManualMedicineModalProps> = ({
                       onClick={() => handleFormChange(site.formId)}
                       className={`px-3 min-h-[36px] rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
                         active
-                          ? 'bg-[#1E88E5] text-white border-[#1E88E5] shadow-xs'
+                          ? 'bg-[#0F6E63] text-white border-[#0F6E63] shadow-xs'
                           : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300'
                       }`}
                     >
@@ -349,7 +349,7 @@ export const ManualMedicineModal: React.FC<ManualMedicineModalProps> = ({
                 }
                 value={dose}
                 onChange={(e) => setDose(e.target.value)}
-                className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl font-medium focus:ring-2 focus:ring-[#1E88E5] focus:outline-none"
+                className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl font-medium focus:ring-2 focus:ring-[#0F6E63] focus:outline-none"
               />
             </div>
 
@@ -360,7 +360,7 @@ export const ManualMedicineModal: React.FC<ManualMedicineModalProps> = ({
               <select
                 value={frequency}
                 onChange={(e) => setFrequency(e.target.value)}
-                className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl font-medium focus:ring-2 focus:ring-[#1E88E5] focus:outline-none"
+                className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl font-medium focus:ring-2 focus:ring-[#0F6E63] focus:outline-none"
               >
                 <option value="1-0-1">Twice daily (Morning &amp; Night)</option>
                 <option value="1-0-0">Once daily (Morning)</option>
@@ -380,7 +380,7 @@ export const ManualMedicineModal: React.FC<ManualMedicineModalProps> = ({
                 <select
                   value={timing}
                   onChange={(e) => setTiming(e.target.value)}
-                  className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl font-medium focus:ring-2 focus:ring-[#1E88E5] focus:outline-none"
+                  className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl font-medium focus:ring-2 focus:ring-[#0F6E63] focus:outline-none"
                 >
                   <option value="after food">{reviewUi.afterFood}</option>
                   <option value="before food">{reviewUi.beforeFood}</option>
@@ -405,7 +405,7 @@ export const ManualMedicineModal: React.FC<ManualMedicineModalProps> = ({
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl font-medium focus:ring-2 focus:ring-[#1E88E5] focus:outline-none"
+                  className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl font-medium focus:ring-2 focus:ring-[#0F6E63] focus:outline-none"
                 />
               </div>
             ) : (
@@ -419,7 +419,7 @@ export const ManualMedicineModal: React.FC<ManualMedicineModalProps> = ({
                   max="365"
                   value={durationDays}
                   onChange={(e) => setDurationDays(parseInt(e.target.value, 10) || 1)}
-                  className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl font-medium focus:ring-2 focus:ring-[#1E88E5] focus:outline-none"
+                  className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl font-medium focus:ring-2 focus:ring-[#0F6E63] focus:outline-none"
                 />
               </div>
             )}
@@ -436,7 +436,7 @@ export const ManualMedicineModal: React.FC<ManualMedicineModalProps> = ({
                 max="365"
                 value={durationDays}
                 onChange={(e) => setDurationDays(parseInt(e.target.value, 10) || 1)}
-                className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl font-medium focus:ring-2 focus:ring-[#1E88E5] focus:outline-none"
+                className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl font-medium focus:ring-2 focus:ring-[#0F6E63] focus:outline-none"
               />
             </div>
           )}
@@ -454,7 +454,7 @@ export const ManualMedicineModal: React.FC<ManualMedicineModalProps> = ({
               }
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
-              className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl font-medium focus:ring-2 focus:ring-[#1E88E5] focus:outline-none"
+              className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl font-medium focus:ring-2 focus:ring-[#0F6E63] focus:outline-none"
             />
           </div>
 
@@ -468,7 +468,7 @@ export const ManualMedicineModal: React.FC<ManualMedicineModalProps> = ({
             </button>
             <button
               type="submit"
-              className="flex-1 h-11 bg-[#2E9E6B] hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow-md transition-all flex items-center justify-center gap-1.5"
+              className="flex-1 h-11 bg-[#0F6E63] hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow-md transition-all flex items-center justify-center gap-1.5"
             >
               {isEditing ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
               <span>{isEditing ? 'Save Changes' : 'Confirm & Save'}</span>

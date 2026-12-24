@@ -100,7 +100,7 @@ export const ConfirmScheduleModal: React.FC<ConfirmScheduleModalProps> = ({
       <div className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl text-slate-800 max-h-[90vh] overflow-y-auto space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-blue-100 text-[#1E88E5] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-2xl bg-blue-100 text-[#0F6E63] flex items-center justify-center">
               <AlarmClock className="w-5 h-5" />
             </div>
             <div>
@@ -136,7 +136,7 @@ export const ConfirmScheduleModal: React.FC<ConfirmScheduleModalProps> = ({
               }}
               className={`p-3 rounded-2xl border text-left text-xs flex items-center justify-between transition-all ${
                 presetMode === 'next'
-                  ? 'bg-blue-50 border-[#1E88E5] text-[#1E88E5] font-bold'
+                  ? 'bg-blue-50 border-[#0F6E63] text-[#0F6E63] font-bold'
                   : 'bg-white border-slate-200 text-slate-700'
               }`}
             >
@@ -155,7 +155,7 @@ export const ConfirmScheduleModal: React.FC<ConfirmScheduleModalProps> = ({
               }}
               className={`p-3 rounded-2xl border text-left text-xs flex items-center justify-between transition-all ${
                 presetMode === 'tomorrow'
-                  ? 'bg-blue-50 border-[#1E88E5] text-[#1E88E5] font-bold'
+                  ? 'bg-blue-50 border-[#0F6E63] text-[#0F6E63] font-bold'
                   : 'bg-white border-slate-200 text-slate-700'
               }`}
             >
@@ -170,7 +170,7 @@ export const ConfirmScheduleModal: React.FC<ConfirmScheduleModalProps> = ({
               onClick={() => setPresetMode('custom')}
               className={`p-3 rounded-2xl border text-left text-xs flex items-center justify-between transition-all ${
                 presetMode === 'custom'
-                  ? 'bg-blue-50 border-[#1E88E5] text-[#1E88E5] font-bold'
+                  ? 'bg-blue-50 border-[#0F6E63] text-[#0F6E63] font-bold'
                   : 'bg-white border-slate-200 text-slate-700'
               }`}
             >
@@ -246,7 +246,7 @@ export const ConfirmScheduleModal: React.FC<ConfirmScheduleModalProps> = ({
                       }
                       className={`flex-1 h-9 px-2.5 rounded-lg text-[11px] font-bold border transition-all ${
                         isOngoing
-                          ? 'bg-[#1E88E5] text-white border-[#1E88E5]'
+                          ? 'bg-[#0F6E63] text-white border-[#0F6E63]'
                           : 'bg-slate-50 text-slate-700 border-slate-200'
                       }`}
                     >
@@ -295,7 +295,7 @@ export const ConfirmScheduleModal: React.FC<ConfirmScheduleModalProps> = ({
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 h-11 bg-[#F6F7F5] border border-[#E3E7E4] hover:bg-[#E3E7E4]/40 text-[#111613] font-semibold rounded-[12px] text-[15px]"
+            className="flex-1 h-11 bg-[#F7F8F6] border border-[#E4E8E5] hover:bg-[#E4E8E5]/40 text-[#111817] font-semibold rounded-[12px] text-[15px]"
           >
             Back
           </button>
@@ -310,7 +310,7 @@ export const ConfirmScheduleModal: React.FC<ConfirmScheduleModalProps> = ({
                 importantByMedicineTempId: importantMap,
               })
             }
-            className="flex-[1.5] h-11 bg-[#0F766E] hover:bg-[#0D655E] text-white font-semibold rounded-[12px] text-[15px] flex items-center justify-center gap-2"
+            className="flex-[1.5] h-11 bg-[#0F6E63] hover:bg-[#0B5A51] text-white font-semibold rounded-[12px] text-[15px] flex items-center justify-center gap-2"
           >
             <Check className="w-5 h-5" strokeWidth={1.75} />
             <span>Confirm &amp; Create Reminders</span>
@@ -345,7 +345,7 @@ export const RemindersCreatedSummaryModal: React.FC<RemindersCreatedSummaryProps
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
       <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl text-slate-800 space-y-4 text-center">
-        <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-[#2E9E6B] flex items-center justify-center mx-auto">
+        <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-[#0F6E63] flex items-center justify-center mx-auto">
           <CheckCircle2 className="w-7 h-7" />
         </div>
         <div className="space-y-1">
@@ -363,7 +363,7 @@ export const RemindersCreatedSummaryModal: React.FC<RemindersCreatedSummaryProps
           <button
             type="button"
             onClick={onReviewReminders}
-            className="w-full h-11 bg-[#0F766E] hover:bg-[#0D655E] text-white font-semibold rounded-[12px] text-[15px]"
+            className="w-full h-11 bg-[#0F6E63] hover:bg-[#0B5A51] text-white font-semibold rounded-[12px] text-[15px]"
           >
             Review reminders
           </button>
@@ -401,13 +401,13 @@ export const FriendlyPermissionModal: React.FC<FriendlyPermissionModalProps> = (
   const isDenied = permissionState === 'denied';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111613]/40">
-      <div className="w-full max-w-sm bg-[#FFFFFF] border border-[#E3E7E4] rounded-[16px] p-6 text-[#111613] space-y-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111817]/40">
+      <div className="w-full max-w-sm bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-6 text-[#111817] space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div
               className={`w-10 h-10 rounded-[12px] flex items-center justify-center ${
-                isDenied ? 'bg-[#FEF5E6] text-[#D97706]' : 'bg-[#E9F7EE] text-[#16A34A]'
+                isDenied ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-[#E7F3F1] text-[#15803D]'
               }`}
             >
               {isDenied ? (
@@ -416,7 +416,7 @@ export const FriendlyPermissionModal: React.FC<FriendlyPermissionModalProps> = (
                 <Bell className="w-5 h-5" strokeWidth={1.75} />
               )}
             </div>
-            <h3 className="ps-section-header text-[#111613]">
+            <h3 className="ps-section-header text-[#111817]">
               {isDenied
                 ? 'Battery Saver Blocking Alerts'
                 : 'Keep Persistent Alerts On'}
@@ -426,25 +426,25 @@ export const FriendlyPermissionModal: React.FC<FriendlyPermissionModalProps> = (
             type="button"
             onClick={onClose}
             aria-label="Close permission dialog"
-            className="w-8 h-8 rounded-[12px] bg-[#F6F7F5] border border-[#E3E7E4] text-[#5F6B64] flex items-center justify-center"
+            className="w-8 h-8 rounded-[12px] bg-[#F7F8F6] border border-[#E4E8E5] text-[#5A6B68] flex items-center justify-center"
           >
             <X className="w-5 h-5" strokeWidth={1.75} />
           </button>
         </div>
 
         {isDenied ? (
-          <div className="space-y-4 text-[15px] text-[#5F6B64] leading-[1.45]">
-            <p className="text-[#111613]">
+          <div className="space-y-4 text-[15px] text-[#5A6B68] leading-[1.45]">
+            <p className="text-[#111817]">
               Your phone&apos;s battery saver will silence tonight&apos;s 9:00 PM reminder. You set
               persistent alerts so doses don&apos;t slip — allow background priority to keep them on.
             </p>
             {isNativeCapacitorApp() ? (
-              <div className="p-4 bg-[#F6F7F5] rounded-[12px] border border-[#E3E7E4] text-[13px] text-[#111613]">
+              <div className="p-4 bg-[#F7F8F6] rounded-[12px] border border-[#E4E8E5] text-[13px] text-[#111817]">
                 Open <strong>Phone Settings &rarr; Apps &rarr; PillSync &rarr; Notifications</strong> and
                 turn on <strong>Allow notifications</strong> and <strong>Alarms &amp; reminders</strong>.
               </div>
             ) : (
-              <div className="p-4 bg-[#F6F7F5] rounded-[12px] border border-[#E3E7E4] space-y-2 text-[13px] text-[#111613]">
+              <div className="p-4 bg-[#F7F8F6] rounded-[12px] border border-[#E4E8E5] space-y-2 text-[13px] text-[#111817]">
                 <div>
                   <strong>Chrome:</strong> Tap the site settings icon next to the address bar &rarr;{' '}
                   <strong>Notifications</strong> &rarr; <strong>Allow</strong>.
@@ -458,14 +458,14 @@ export const FriendlyPermissionModal: React.FC<FriendlyPermissionModalProps> = (
             <button
               type="button"
               onClick={onClose}
-              className="w-full h-11 bg-[#0F766E] hover:bg-[#0D655E] text-white font-semibold rounded-[12px] text-[15px]"
+              className="w-full h-11 bg-[#0F6E63] hover:bg-[#0B5A51] text-white font-semibold rounded-[12px] text-[15px]"
             >
               Got it
             </button>
           </div>
         ) : (
-          <div className="space-y-4 text-[15px] text-[#5F6B64] leading-[1.45]">
-            <p className="text-[#111613]">
+          <div className="space-y-4 text-[15px] text-[#5A6B68] leading-[1.45]">
+            <p className="text-[#111817]">
               Your phone&apos;s battery saver will silence tonight&apos;s 9:00 PM reminder. You set
               persistent alerts so doses don&apos;t slip — allow background priority to keep them on.
             </p>
@@ -473,14 +473,14 @@ export const FriendlyPermissionModal: React.FC<FriendlyPermissionModalProps> = (
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 h-11 bg-[#F6F7F5] border border-[#E3E7E4] text-[#111613] font-semibold rounded-[12px] text-[15px]"
+                className="flex-1 h-11 bg-[#F7F8F6] border border-[#E4E8E5] text-[#111817] font-semibold rounded-[12px] text-[15px]"
               >
                 Not now
               </button>
               <button
                 type="button"
                 onClick={onAllowClick}
-                className="flex-[1.5] h-11 bg-[#0F766E] hover:bg-[#0D655E] text-white font-semibold rounded-[12px] text-[15px]"
+                className="flex-[1.5] h-11 bg-[#0F6E63] hover:bg-[#0B5A51] text-white font-semibold rounded-[12px] text-[15px]"
               >
                 Allow Priority
               </button>
@@ -650,7 +650,7 @@ export const ReminderFormModal: React.FC<ReminderFormModalProps> = ({
       <div className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl text-slate-800 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-2xl bg-emerald-100 text-[#2E9E6B] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-2xl bg-emerald-100 text-[#0F6E63] flex items-center justify-center">
               <AlarmClock className="w-5 h-5" />
             </div>
             <div>
@@ -691,7 +691,7 @@ export const ReminderFormModal: React.FC<ReminderFormModalProps> = ({
                   onClick={() => setEditScope('edit_one')}
                   className={`h-9 rounded-xl text-[11px] font-bold border transition-all ${
                     editScope === 'edit_one'
-                      ? 'bg-[#1E88E5] text-white border-[#1E88E5]'
+                      ? 'bg-[#0F6E63] text-white border-[#0F6E63]'
                       : 'bg-white text-slate-700 border-slate-200'
                   }`}
                 >
@@ -702,7 +702,7 @@ export const ReminderFormModal: React.FC<ReminderFormModalProps> = ({
                   onClick={() => setEditScope('edit_all')}
                   className={`h-9 rounded-xl text-[11px] font-bold border transition-all ${
                     editScope === 'edit_all'
-                      ? 'bg-[#1E88E5] text-white border-[#1E88E5]'
+                      ? 'bg-[#0F6E63] text-white border-[#0F6E63]'
                       : 'bg-white text-slate-700 border-slate-200'
                   }`}
                 >
@@ -797,7 +797,7 @@ export const ReminderFormModal: React.FC<ReminderFormModalProps> = ({
                   onClick={() => setCustomDays(opt.id as any)}
                   className={`h-9 rounded-xl text-[11px] font-bold border ${
                     customDays === opt.id
-                      ? 'bg-[#2E9E6B] text-white border-[#2E9E6B]'
+                      ? 'bg-[#0F6E63] text-white border-[#0F6E63]'
                       : 'bg-slate-50 text-slate-700 border-slate-200'
                   }`}
                 >
@@ -815,7 +815,7 @@ export const ReminderFormModal: React.FC<ReminderFormModalProps> = ({
                     onClick={() => toggleWeekday(idx)}
                     className={`flex-1 h-9 rounded-lg text-[10px] font-bold border ${
                       weekdays.includes(idx)
-                        ? 'bg-[#1E88E5] text-white border-[#1E88E5]'
+                        ? 'bg-[#0F6E63] text-white border-[#0F6E63]'
                         : 'bg-white text-slate-600 border-slate-200'
                     }`}
                   >
@@ -873,7 +873,7 @@ export const ReminderFormModal: React.FC<ReminderFormModalProps> = ({
               onClick={() => setSoundEnabled(!soundEnabled)}
               className={`h-10 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1 ${
                 soundEnabled
-                  ? 'bg-blue-50 text-[#1E88E5] border-blue-300'
+                  ? 'bg-blue-50 text-[#0F6E63] border-blue-300'
                   : 'bg-slate-50 text-slate-500 border-slate-200'
               }`}
             >
@@ -899,7 +899,7 @@ export const ReminderFormModal: React.FC<ReminderFormModalProps> = ({
               onClick={() => setIsActive(!isActive)}
               className={`h-10 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1 ${
                 isActive
-                  ? 'bg-emerald-50 text-[#2E9E6B] border-emerald-300'
+                  ? 'bg-emerald-50 text-[#0F6E63] border-emerald-300'
                   : 'bg-slate-100 text-slate-500 border-slate-200'
               }`}
             >
@@ -918,7 +918,7 @@ export const ReminderFormModal: React.FC<ReminderFormModalProps> = ({
             </button>
             <button
               type="submit"
-              className="flex-1 h-11 bg-[#2E9E6B] hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow-sm"
+              className="flex-1 h-11 bg-[#0F6E63] hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow-sm"
             >
               Save Custom Reminder
             </button>
@@ -973,20 +973,20 @@ export const ActiveAlarmBanner: React.FC<ActiveAlarmBannerProps> = ({
     <div
       role="alertdialog"
       aria-label="Medication alarm"
-      className="fixed top-4 left-1/2 -translate-x-1/2 w-[94%] max-w-md z-50 p-4 bg-[#FFFFFF] text-[#111613] rounded-[16px] border border-[#E3E7E4] space-y-4"
+      className="fixed top-4 left-1/2 -translate-x-1/2 w-[94%] max-w-md z-50 p-4 bg-[#FFFFFF] text-[#111817] rounded-[16px] border border-[#E4E8E5] space-y-4"
     >
       <div className="flex items-start gap-4">
-        <div className="w-10 h-10 rounded-[12px] bg-[#FEF5E6] text-[#D97706] flex items-center justify-center shrink-0">
+        <div className="w-10 h-10 rounded-[12px] bg-[#FEF3C7] text-[#B45309] flex items-center justify-center shrink-0">
           <AlarmClock className="w-5 h-5" strokeWidth={1.75} />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="ps-metric-label text-[#D97706] tabular-nums">
+          <div className="ps-metric-label text-[#B45309] tabular-nums">
             PERSISTENT DOSE ALERT · {formatAlarmTime12h(reminder.doseTime)}
           </div>
-          <div className="ps-section-header text-[#111613] truncate mt-1">
+          <div className="ps-section-header text-[#111817] truncate mt-1">
             {hideMedicineName ? 'Time for your medicine' : reminder.medicineName}
           </div>
-          <div className="ps-body-brief text-[#5F6B64] mt-1">
+          <div className="ps-body-brief text-[#5A6B68] mt-1">
             {hideMedicineName
               ? 'Your scheduled dose is waiting.'
               : cleanSub ||
@@ -999,7 +999,7 @@ export const ActiveAlarmBanner: React.FC<ActiveAlarmBannerProps> = ({
         <button
           type="button"
           onClick={() => onTaken(reminder)}
-          className="flex-1 h-11 bg-[#0F766E] hover:bg-[#0D655E] text-white font-semibold rounded-[12px] text-[15px] flex items-center justify-center gap-2"
+          className="flex-1 h-11 bg-[#0F6E63] hover:bg-[#0B5A51] text-white font-semibold rounded-[12px] text-[15px] flex items-center justify-center gap-2"
         >
           <Check className="w-5 h-5" strokeWidth={1.75} />
           <span>Mark Taken</span>
@@ -1007,15 +1007,15 @@ export const ActiveAlarmBanner: React.FC<ActiveAlarmBannerProps> = ({
         <button
           type="button"
           onClick={() => onSnooze(reminder, snoozeMinutes || 15)}
-          className="h-11 px-4 bg-[#F6F7F5] border border-[#E3E7E4] text-[#111613] hover:bg-[#E3E7E4]/40 font-semibold rounded-[12px] text-[15px] flex items-center justify-center gap-2"
+          className="h-11 px-4 bg-[#F7F8F6] border border-[#E4E8E5] text-[#111817] hover:bg-[#E4E8E5]/40 font-semibold rounded-[12px] text-[15px] flex items-center justify-center gap-2"
         >
-          <Clock className="w-5 h-5 text-[#5F6B64]" strokeWidth={1.75} />
+          <Clock className="w-5 h-5 text-[#5A6B68]" strokeWidth={1.75} />
           <span className="tabular-nums">Snooze {snoozeMinutes || 15}m</span>
         </button>
         <button
           type="button"
           onClick={() => onSkip(reminder)}
-          className="h-11 px-3 bg-[#FFFFFF] border border-[#E3E7E4] text-[#5F6B64] hover:text-[#111613] font-semibold rounded-[12px] text-[15px] flex items-center justify-center"
+          className="h-11 px-3 bg-[#FFFFFF] border border-[#E4E8E5] text-[#5A6B68] hover:text-[#111817] font-semibold rounded-[12px] text-[15px] flex items-center justify-center"
           aria-label="Skip dose"
         >
           <SkipForward className="w-5 h-5" strokeWidth={1.75} />
@@ -1092,7 +1092,7 @@ export const MissedDosesSheet: React.FC<MissedDosesSheetProps> = ({
                   <button
                     type="button"
                     onClick={() => onMarkTaken(reminder, dateStr)}
-                    className="h-10 bg-[#2E9E6B] hover:bg-emerald-700 text-white rounded-xl text-[11px] font-bold"
+                    className="h-10 bg-[#0F6E63] hover:bg-emerald-700 text-white rounded-xl text-[11px] font-bold"
                   >
                     Taken
                   </button>
@@ -1126,7 +1126,7 @@ export const MissedDosesSheet: React.FC<MissedDosesSheetProps> = ({
                         onMarkTaken(reminder, dateStr, customTimeValue);
                         setCustomTimeRowKey(null);
                       }}
-                      className="px-3 h-9 bg-[#1E88E5] text-white rounded-lg text-[11px] font-bold"
+                      className="px-3 h-9 bg-[#0F6E63] text-white rounded-lg text-[11px] font-bold"
                     >
                       Save time
                     </button>
@@ -1138,7 +1138,7 @@ export const MissedDosesSheet: React.FC<MissedDosesSheetProps> = ({
                       setCustomTimeRowKey(rowKey);
                       setCustomTimeValue(reminder.doseTime || '09:00');
                     }}
-                    className="text-[11px] text-[#1E88E5] font-semibold hover:underline"
+                    className="text-[11px] text-[#0F6E63] font-semibold hover:underline"
                   >
                     Taken at a different time
                   </button>
@@ -1220,7 +1220,7 @@ export const PauseRemindersModal: React.FC<PauseModalProps> = ({
               <button
                 type="button"
                 onClick={() => chosenDate && onPause(chosenDate)}
-                className="px-4 h-10 bg-[#1E88E5] text-white font-bold rounded-lg text-xs"
+                className="px-4 h-10 bg-[#0F6E63] text-white font-bold rounded-lg text-xs"
               >
                 Pause
               </button>
@@ -1287,7 +1287,7 @@ export const CourseExtensionModal: React.FC<CourseExtensionModalProps> = ({
           <button
             type="button"
             onClick={() => onExtend(medicine, extraDays)}
-            className="flex-1 h-11 bg-[#2E9E6B] text-white font-bold rounded-xl text-xs"
+            className="flex-1 h-11 bg-[#0F6E63] text-white font-bold rounded-xl text-xs"
           >
             Rebuild Reminders
           </button>

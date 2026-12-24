@@ -273,7 +273,7 @@ export class FileImportService {
     stitched.height = totalHeight + gapPx * (renderedPages.length - 1);
     const sCtx = stitched.getContext('2d');
     if (!sCtx) throw new Error('Canvas 2D context unavailable');
-    sCtx.fillStyle = '#E3E7E4';
+    sCtx.fillStyle = '#E4E8E5';
     sCtx.fillRect(0, 0, stitched.width, stitched.height);
 
     let yOffset = 0;

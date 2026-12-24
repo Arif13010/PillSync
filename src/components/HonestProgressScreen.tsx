@@ -124,8 +124,8 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
       style={{ fontFamily: language.fontFamily }}
       className={
         compact
-          ? 'w-full bg-[#FFFFFF] border border-[#E3E7E4] rounded-[16px] p-4 space-y-4'
-          : 'flex-1 min-h-full bg-[#F6F7F5] flex flex-col items-center justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 overflow-y-auto'
+          ? 'w-full bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-4 space-y-4'
+          : 'flex-1 min-h-full bg-[#F7F8F6] flex flex-col items-center justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 overflow-y-auto'
       }
     >
       {/* Screen reader polite region: announces step & state transitions only */}
@@ -153,12 +153,12 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
               {!isError && !isComplete && !reducedMotion && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[#0F766E] animate-ps-scan"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[#0F6E63] animate-ps-scan"
                 />
               )}
               {isComplete && (
-                <div className="absolute inset-0 bg-[#2E9E6B]/20 flex items-center justify-center">
-                  <div className="w-9 h-9 rounded-full bg-[#2E9E6B] text-white flex items-center justify-center shadow-sm">
+                <div className="absolute inset-0 bg-[#0F6E63]/20 flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-full bg-[#0F6E63] text-white flex items-center justify-center shadow-sm">
                     <Check className="w-5 h-5" />
                   </div>
                 </div>
@@ -175,10 +175,10 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
             <div
               className={`w-14 h-14 rounded-2xl flex items-center justify-center ${
                 isError
-                  ? 'bg-[#FDECEC] text-[#DC2626] border border-[#DC2626]/30'
+                  ? 'bg-[#FEE2E2] text-[#B91C1C] border border-[#B91C1C]/30'
                   : isComplete
-                  ? 'bg-[#E9F7EE] text-[#16A34A] border border-[#16A34A]/30'
-                  : 'bg-[#F6F7F5] text-[#0F766E] border border-[#E3E7E4]'
+                  ? 'bg-[#E7F3F1] text-[#15803D] border border-[#15803D]/30'
+                  : 'bg-[#F7F8F6] text-[#0F6E63] border border-[#E4E8E5]'
               }`}
             >
               {isError ? (
@@ -209,7 +209,7 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
                   : isRetrying
                   ? 'text-amber-700 font-semibold'
                   : isComplete
-                  ? 'text-[#2E9E6B] font-semibold'
+                  ? 'text-[#0F6E63] font-semibold'
                   : 'text-slate-600'
               }`}
             >
@@ -239,10 +239,10 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
                 reducedMotion ? '' : 'transition-transform duration-150 ease-out'
               } ${
                 isError
-                  ? 'bg-[#DC2626]'
+                  ? 'bg-[#B91C1C]'
                   : isComplete
-                  ? 'bg-[#16A34A]'
-                  : 'bg-[#0F766E]'
+                  ? 'bg-[#15803D]'
+                  : 'bg-[#0F6E63]'
               }`}
               style={{
                 transform: `translateX(${fillTranslatePercent}%)`,
@@ -265,7 +265,7 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
             dir="ltr"
             className={`font-bold tabular-nums shrink-0 min-w-[3ch] text-right ${
               isLargeText ? 'text-base' : 'text-sm'
-            } ${isError ? 'text-amber-700' : isComplete ? 'text-[#2E9E6B]' : 'text-slate-900'}`}
+            } ${isError ? 'text-amber-700' : isComplete ? 'text-[#0F6E63]' : 'text-slate-900'}`}
           >
             {displayPercent}%
           </span>
@@ -279,11 +279,11 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
             return (
               <li key={idx} className="flex items-center gap-3">
                 {stepDone ? (
-                  <span className="w-5 h-5 rounded-full bg-[#2E9E6B]/15 text-[#2E9E6B] flex items-center justify-center shrink-0">
+                  <span className="w-5 h-5 rounded-full bg-[#0F6E63]/15 text-[#0F6E63] flex items-center justify-center shrink-0">
                     <Check className="w-3.5 h-3.5" strokeWidth={2.75} />
                   </span>
                 ) : stepCurrent ? (
-                  <span className="w-5 h-5 rounded-full bg-blue-50 text-[#1E88E5] flex items-center justify-center shrink-0">
+                  <span className="w-5 h-5 rounded-full bg-blue-50 text-[#0F6E63] flex items-center justify-center shrink-0">
                     <Loader2
                       className={`w-3.5 h-3.5 ${reducedMotion ? '' : 'animate-spin'}`}
                     />
@@ -299,7 +299,7 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
                       : stepCurrent
                       ? isError
                         ? 'text-amber-800 font-bold'
-                        : 'text-[#1E88E5] font-bold'
+                        : 'text-[#0F6E63] font-bold'
                       : 'text-slate-400 font-medium'
                   }`}
                 >
@@ -324,7 +324,7 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
                 <button
                   type="button"
                   onClick={onConfigureAi}
-                  className="w-full min-h-[44px] px-4 py-2.5 bg-[#2E9E6B] hover:bg-emerald-700 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-colors"
+                  className="w-full min-h-[44px] px-4 py-2.5 bg-[#0F6E63] hover:bg-emerald-700 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-colors"
                 >
                   <Sparkles className="w-4 h-4" />
                   <span>{configureAiLabel}</span>
@@ -335,7 +335,7 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
                 <button
                   type="button"
                   onClick={onRetry}
-                  className="w-full min-h-[44px] px-4 py-2.5 bg-[#1E88E5] hover:bg-blue-700 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-colors"
+                  className="w-full min-h-[44px] px-4 py-2.5 bg-[#0F6E63] hover:bg-blue-700 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-colors"
                 >
                   <RefreshCw className="w-4 h-4" />
                   <span>{retryLabel}</span>
@@ -357,7 +357,7 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
                   <button
                     type="button"
                     onClick={onSaveForLater}
-                    className="min-h-[44px] px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-[#2E9E6B] border border-emerald-200 rounded-xl font-semibold text-xs transition-colors"
+                    className="min-h-[44px] px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-[#0F6E63] border border-emerald-200 rounded-xl font-semibold text-xs transition-colors"
                   >
                     {saveForLaterLabel}
                   </button>
@@ -451,7 +451,7 @@ export const OfflineQueuedConfirmation: React.FC<OfflineQueuedConfirmationProps>
         <button
           type="button"
           onClick={onDone}
-          className="w-full min-h-[44px] bg-[#2E9E6B] hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition-colors"
+          className="w-full min-h-[44px] bg-[#0F6E63] hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition-colors"
         >
           {doneLabel}
         </button>

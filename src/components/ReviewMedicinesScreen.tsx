@@ -540,7 +540,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
   // Non-prescription or Reading Failure State
   if (readingFailed || (!isPrescription && meds.length === 0)) {
     return (
-      <div className="flex-1 flex flex-col p-4 bg-[#F6F7F5] items-center justify-center text-center">
+      <div className="flex-1 flex flex-col p-4 bg-[#F7F8F6] items-center justify-center text-center">
         <div className="w-14 h-14 rounded-full bg-red-100 text-red-600 flex items-center justify-center mb-3">
           <ShieldAlert className="w-8 h-8" />
         </div>
@@ -557,7 +557,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
         <div className="mt-5 w-full max-w-xs space-y-2.5">
           <button
             onClick={onRetryReading}
-            className="w-full h-11 bg-[#0F766E] hover:bg-blue-600 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-2"
+            className="w-full h-11 bg-[#0F6E63] hover:bg-blue-600 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-2"
           >
             <RefreshCw className="w-4 h-4" />
             <span>Retry Reading with Gemini</span>
@@ -567,7 +567,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
             onClick={() => setShowAddModal(true)}
             className="w-full h-11 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold rounded-xl text-xs flex items-center justify-center gap-2"
           >
-            <Plus className="w-4 h-4 text-[#0F766E]" />
+            <Plus className="w-4 h-4 text-[#0F6E63]" />
             <span>Enter Medicines Manually</span>
           </button>
 
@@ -580,8 +580,8 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
         </div>
 
         {showAddModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111613]/40">
-            <div className="w-full max-w-sm bg-white rounded-[16px] p-5 border border-[#E3E7E4] text-left text-slate-800">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111817]/40">
+            <div className="w-full max-w-sm bg-white rounded-[16px] p-5 border border-[#E4E8E5] text-left text-slate-800">
               <h4 className="text-sm font-bold text-slate-900 mb-2">Add Medicine Manually</h4>
               <form onSubmit={handleAddManual} className="space-y-3">
                 <input
@@ -618,7 +618,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 h-9 bg-[#0F766E] text-white rounded-xl text-xs font-bold"
+                    className="flex-1 h-9 bg-[#0F6E63] text-white rounded-xl text-xs font-bold"
                   >
                     Add
                   </button>
@@ -760,7 +760,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
               <button
                 type="button"
                 onClick={onConfigureAi}
-                className="mt-1.5 w-full h-9 bg-[#0F766E] hover:bg-blue-700 text-white rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5"
+                className="mt-1.5 w-full h-9 bg-[#0F6E63] hover:bg-blue-700 text-white rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Add Free Gemini API Key &amp; Re-read Handwriting</span>
@@ -859,7 +859,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="text-[11px] text-[#0F766E] font-semibold flex items-center gap-1 hover:underline"
+            className="text-[11px] text-[#0F6E63] font-semibold flex items-center gap-1 hover:underline"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{labels.addMedicine}</span>
@@ -872,7 +872,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
-              className="mt-2 text-xs text-[#0F766E] font-bold underline"
+              className="mt-2 text-xs text-[#0F6E63] font-bold underline"
             >
               {labels.addMedicine}
             </button>
@@ -1044,14 +1044,14 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                       <div
                         className={`p-3 rounded-[12px] border text-[12px] space-y-2 ${
                           allShelfReplaced
-                            ? 'bg-[#E9F7EE] border-[#16A34A]/30 text-[#111613]'
-                            : 'bg-[#FEF5E6] border-[#D97706]/30 text-[#111613]'
+                            ? 'bg-[#E7F3F1] border-[#15803D]/30 text-[#111817]'
+                            : 'bg-[#FEF3C7] border-[#B45309]/30 text-[#111817]'
                         }`}
                       >
                         <div className="flex items-start gap-2">
                           <AlertTriangle
                             className={`w-4 h-4 shrink-0 mt-0.5 ${
-                              allShelfReplaced ? 'text-[#16A34A]' : 'text-[#D97706]'
+                              allShelfReplaced ? 'text-[#15803D]' : 'text-[#B45309]'
                             }`}
                             strokeWidth={1.75}
                           />
@@ -1089,8 +1089,8 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                               }
                               className={`h-8 px-3 rounded-[12px] text-[12px] font-semibold border transition-colors ${
                                 allShelfReplaced
-                                  ? 'bg-[#FFFFFF] border-[#16A34A] text-[#16A34A]'
-                                  : 'bg-[#FFFFFF] border-[#D97706]/40 text-[#111613] hover:border-[#0F766E]'
+                                  ? 'bg-[#FFFFFF] border-[#15803D] text-[#15803D]'
+                                  : 'bg-[#FFFFFF] border-[#B45309]/40 text-[#111817] hover:border-[#0F6E63]'
                               }`}
                             >
                               {allShelfReplaced ? 'Replacing previous bottle' : 'Replace previous'}
@@ -1099,7 +1099,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                           <button
                             type="button"
                             onClick={() => deleteMedicine(med.id)}
-                            className="h-8 px-3 rounded-[12px] text-[12px] font-semibold bg-[#FFFFFF] border border-[#E3E7E4] text-[#DC2626] hover:border-[#DC2626]"
+                            className="h-8 px-3 rounded-[12px] text-[12px] font-semibold bg-[#FFFFFF] border border-[#E4E8E5] text-[#B91C1C] hover:border-[#B91C1C]"
                           >
                             Remove duplicate
                           </button>
@@ -1129,7 +1129,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                 {isTopical && (
                   <div className="p-2.5 rounded-2xl bg-blue-50/50 border border-blue-100 space-y-1.5">
                     <label className="text-[10px] font-bold text-slate-700 flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-[#0F766E]" />
+                      <MapPin className="w-3.5 h-3.5 text-[#0F6E63]" />
                       <span>{labels.whereToApply}</span>
                     </label>
                     <div className="flex flex-wrap gap-1.5">
@@ -1144,8 +1144,8 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                             }
                             className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
                               isSelected
-                                ? 'bg-[#0F766E] text-white border-[#0F766E] shadow-xs'
-                                : 'bg-white text-slate-700 border-slate-200 hover:border-[#0F766E]'
+                                ? 'bg-[#0F6E63] text-white border-[#0F6E63] shadow-xs'
+                                : 'bg-white text-slate-700 border-slate-200 hover:border-[#0F6E63]'
                             }`}
                           >
                             {area.label[langCode]}
@@ -1172,8 +1172,8 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                             onClick={() => handleSelectForm(med, site.formId)}
                             className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                               isSelected
-                                ? 'bg-[#0F766E] text-white border-[#0F766E] shadow-xs'
-                                : 'bg-white text-slate-700 border-slate-200 hover:border-[#0F766E]'
+                                ? 'bg-[#0F6E63] text-white border-[#0F6E63] shadow-xs'
+                                : 'bg-white text-slate-700 border-slate-200 hover:border-[#0F6E63]'
                             }`}
                           >
                             {site.label[langCode]}
@@ -1195,7 +1195,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                       placeholder={labels.notWritten}
                       value={med.strength || ''}
                       onChange={(e) => updateMedicine(med.id, { strength: e.target.value || null })}
-                      className={`w-full h-9 px-2.5 bg-slate-50 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0F766E] ${
+                      className={`w-full h-9 px-2.5 bg-slate-50 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0F6E63] ${
                         strengthUncertain
                           ? 'border-2 border-red-400'
                           : 'border border-slate-200'
@@ -1212,7 +1212,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                       placeholder={dosePlaceholder}
                       value={med.dose || ''}
                       onChange={(e) => updateMedicine(med.id, { dose: e.target.value || null })}
-                      className={`w-full h-9 px-2.5 bg-slate-50 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0F766E] ${
+                      className={`w-full h-9 px-2.5 bg-slate-50 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0F6E63] ${
                         doseUncertain
                           ? 'border-2 border-red-400'
                           : 'border border-slate-200'
@@ -1235,7 +1235,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                           durationDays: e.target.value ? parseInt(e.target.value, 10) : null,
                         })
                       }
-                      className={`w-full h-9 px-2.5 bg-slate-50 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0F766E] ${
+                      className={`w-full h-9 px-2.5 bg-slate-50 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0F6E63] ${
                         durationUncertain
                           ? 'border-2 border-red-400'
                           : 'border border-slate-200'
@@ -1255,7 +1255,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                       {labels.frequencyLabel}
                     </span>
                     {med.scheduleSuggested && (
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-[#0F766E] border border-blue-200">
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-[#0F6E63] border border-blue-200">
                         {labels.suggestedBadge}
                       </span>
                     )}
@@ -1270,7 +1270,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                           key={chip.key}
                           className={`rounded-2xl p-2 border transition-all flex flex-col justify-between gap-1.5 ${
                             isActive
-                              ? 'bg-blue-50 border-[#0F766E] shadow-xs'
+                              ? 'bg-blue-50 border-[#0F6E63] shadow-xs'
                               : 'bg-white border-slate-200'
                           }`}
                         >
@@ -1284,7 +1284,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                             {chip.icon}
                             <span
                               className={`text-xs font-bold ${
-                                isActive ? 'text-[#0F766E]' : 'text-slate-700'
+                                isActive ? 'text-[#0F6E63]' : 'text-slate-700'
                               }`}
                             >
                               {chip.label}
@@ -1307,7 +1307,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                             <span
                               dir="ltr"
                               className={`text-xs font-extrabold tabular-nums ${
-                                isActive ? 'text-[#0F766E]' : 'text-slate-400'
+                                isActive ? 'text-[#0F6E63]' : 'text-slate-400'
                               }`}
                             >
                               {chip.qty}
@@ -1349,7 +1349,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                           }));
                         }
                       }}
-                      className="text-[11px] font-semibold text-[#0F766E] hover:underline inline-flex items-center gap-1"
+                      className="text-[11px] font-semibold text-[#0F6E63] hover:underline inline-flex items-center gap-1"
                     >
                       <Keyboard className="w-3.5 h-3.5" />
                       <span>{labels.typeCustomPattern}</span>
@@ -1380,12 +1380,12 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                                 handleApplyCustomPattern(med);
                               }
                             }}
-                            className="flex-1 h-9 px-2.5 bg-white border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-[#0F766E] focus:outline-none font-sans"
+                            className="flex-1 h-9 px-2.5 bg-white border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-[#0F6E63] focus:outline-none font-sans"
                           />
                           <button
                             type="button"
                             onClick={() => handleApplyCustomPattern(med)}
-                            className="px-3 h-9 bg-[#0F766E] hover:bg-blue-700 text-white rounded-xl text-xs font-bold shrink-0"
+                            className="px-3 h-9 bg-[#0F6E63] hover:bg-blue-700 text-white rounded-xl text-xs font-bold shrink-0"
                           >
                             {labels.applyPattern}
                           </button>
@@ -1417,7 +1417,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                           className={`text-[10px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
                             med.timingSuggestionSource === 'ai'
                               ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                              : 'bg-blue-50 text-[#0F766E] border border-blue-200'
+                              : 'bg-blue-50 text-[#0F6E63] border border-blue-200'
                           }`}
                         >
                           {med.timingSuggestionSource === 'ai' && (
@@ -1442,11 +1442,11 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                             onClick={() => handleSelectFoodTiming(med, opt.value)}
                             className={`min-h-[44px] px-2.5 py-2 rounded-2xl border text-xs font-bold flex items-center gap-2 transition-all text-left cursor-pointer ${
                               isSelected
-                                ? 'bg-[#0F766E] text-white border-[#0F766E] shadow-xs'
+                                ? 'bg-[#0F6E63] text-white border-[#0F6E63] shadow-xs'
                                 : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
                             }`}
                           >
-                            <span className={isSelected ? 'text-white' : 'text-[#0F766E]'}>
+                            <span className={isSelected ? 'text-white' : 'text-[#0F6E63]'}>
                               {opt.icon}
                             </span>
                             <span className="leading-tight">{opt.label}</span>
@@ -1484,12 +1484,12 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                         onChange={() =>
                           updateMedicine(med.id, { isCheckedByUser: !med.isCheckedByUser })
                         }
-                        className="w-4 h-4 text-[#0F766E] rounded border-slate-300 focus:ring-[#0F766E]"
+                        className="w-4 h-4 text-[#0F6E63] rounded border-slate-300 focus:ring-[#0F6E63]"
                       />
                       <span
                         className={
                           med.isCheckedByUser
-                            ? 'font-bold text-[#0F766E]'
+                            ? 'font-bold text-[#0F6E63]'
                             : 'font-semibold text-slate-700'
                         }
                       >
@@ -1557,8 +1557,8 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
 
       {/* Manual Add Medicine Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111613]/40">
-          <div className="w-full max-w-sm bg-white rounded-[16px] p-5 border border-[#E3E7E4] text-left text-slate-800 max-h-[88vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111817]/40">
+          <div className="w-full max-w-sm bg-white rounded-[16px] p-5 border border-[#E4E8E5] text-left text-slate-800 max-h-[88vh] overflow-y-auto">
             <h4 className="text-sm font-bold text-slate-900 mb-2">{labels.addMedicine}</h4>
             <form onSubmit={handleAddManual} className="space-y-3">
               <div>
@@ -1606,7 +1606,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                         onClick={() => setNewMedArea(area.id)}
                         className={`px-2 py-1 rounded-lg text-[11px] font-bold border ${
                           newMedArea === area.id
-                            ? 'bg-[#0F766E] text-white border-[#0F766E]'
+                            ? 'bg-[#0F6E63] text-white border-[#0F6E63]'
                             : 'bg-white text-slate-700 border-slate-200'
                         }`}
                       >
@@ -1712,7 +1712,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                   disabled={!newMedName.trim() || !newMedForm}
                   className={`flex-1 h-9 rounded-xl text-xs font-bold ${
                     newMedName.trim() && newMedForm
-                      ? 'bg-[#0F766E] text-white'
+                      ? 'bg-[#0F6E63] text-white'
                       : 'bg-slate-200 text-slate-400 cursor-not-allowed'
                   }`}
                 >

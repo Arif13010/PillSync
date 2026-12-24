@@ -104,7 +104,7 @@ export const AddProfileModal: React.FC<AddProfileModalProps> = ({
       <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl border border-slate-200 text-slate-800">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-blue-100 text-[#1E88E5] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-full bg-blue-100 text-[#0F6E63] flex items-center justify-center">
               <UserPlus className="w-4 h-4" />
             </div>
             <div>
@@ -140,7 +140,7 @@ export const AddProfileModal: React.FC<AddProfileModalProps> = ({
               placeholder="e.g. Smt. Kamala Devi"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full h-10 px-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-[#1E88E5] focus:outline-none"
+              className="w-full h-10 px-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-[#0F6E63] focus:outline-none"
             />
           </div>
 
@@ -158,7 +158,7 @@ export const AddProfileModal: React.FC<AddProfileModalProps> = ({
                     onClick={() => setRelation(rel)}
                     className={`h-8 rounded-lg text-xs font-semibold border transition-all ${
                       relation === rel
-                        ? 'bg-blue-50 border-[#1E88E5] text-[#1E88E5]'
+                        ? 'bg-blue-50 border-[#0F6E63] text-[#0F6E63]'
                         : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                     }`}
                   >
@@ -182,7 +182,7 @@ export const AddProfileModal: React.FC<AddProfileModalProps> = ({
                 required
                 value={age}
                 onChange={(e) => setAge(parseInt(e.target.value, 10) || 0)}
-                className="w-full h-10 px-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-[#1E88E5] focus:outline-none"
+                className="w-full h-10 px-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-[#0F6E63] focus:outline-none"
               />
             </div>
 
@@ -193,7 +193,7 @@ export const AddProfileModal: React.FC<AddProfileModalProps> = ({
               <select
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
-                className="w-full h-10 px-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-[#1E88E5] focus:outline-none"
+                className="w-full h-10 px-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-[#0F6E63] focus:outline-none"
               >
                 {SUPPORTED_LANGUAGES.map((lang) => (
                   <option key={lang.code} value={lang.code}>
@@ -219,7 +219,7 @@ export const AddProfileModal: React.FC<AddProfileModalProps> = ({
             <button
               type="submit"
               disabled={isSaving}
-              className="flex-1 h-11 bg-[#2E9E6B] hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm transition-all"
+              className="flex-1 h-11 bg-[#0F6E63] hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm transition-all"
             >
               <Check className="w-4 h-4" />
               <span>{isSaving ? 'Saving...' : existingProfile ? 'Update Profile' : 'Save Profile'}</span>

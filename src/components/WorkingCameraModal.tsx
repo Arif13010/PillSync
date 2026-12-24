@@ -119,7 +119,7 @@ export const WorkingCameraModal: React.FC<WorkingCameraModalProps> = ({
         {/* Top Header */}
         <div className="p-3.5 bg-slate-900/90 flex items-center justify-between text-white border-b border-slate-800 z-10">
           <div className="flex items-center gap-2">
-            <Camera className="w-5 h-5 text-[#2E9E6B]" />
+            <Camera className="w-5 h-5 text-[#0F6E63]" />
             <span className="text-sm font-bold">Prescription Camera</span>
           </div>
           <button
@@ -140,7 +140,7 @@ export const WorkingCameraModal: React.FC<WorkingCameraModalProps> = ({
               <p className="text-xs leading-relaxed">{cameraError}</p>
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full h-11 bg-[#1E88E5] hover:bg-blue-600 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-2 transition-all"
+                className="w-full h-11 bg-[#0F6E63] hover:bg-blue-600 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-2 transition-all"
               >
                 <Upload className="w-4 h-4" />
                 <span>Use Device File / Camera Picker</span>
@@ -194,7 +194,7 @@ export const WorkingCameraModal: React.FC<WorkingCameraModalProps> = ({
             disabled={!!cameraError}
             onClick={handleSnap}
             className={`w-16 h-16 rounded-full border-4 border-white flex items-center justify-center transition-transform active:scale-95 ${
-              cameraError ? 'opacity-30 cursor-not-allowed bg-slate-700' : 'bg-[#2E9E6B] hover:bg-emerald-600 shadow-lg shadow-emerald-600/40'
+              cameraError ? 'opacity-30 cursor-not-allowed bg-slate-700' : 'bg-[#0F6E63] hover:bg-emerald-600 shadow-lg shadow-emerald-600/40'
             }`}
             title="Take Photo"
           >

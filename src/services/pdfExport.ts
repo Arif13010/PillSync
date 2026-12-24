@@ -115,7 +115,7 @@ export async function generateTranslatedPrescriptionPdf(params: {
   };
 
   // Header Banner
-  ctx.fillStyle = '#1E88E5';
+  ctx.fillStyle = '#0F6E63';
   ctx.fillRect(0, 0, PAGE_W, 130);
   ctx.fillStyle = '#FFFFFF';
   ctx.direction = 'ltr';
@@ -182,7 +182,7 @@ export async function generateTranslatedPrescriptionPdf(params: {
   // Medicines Section Title
   drawTextLine(`${ui.medicationsSectionTitle} (${medicines.length})`, {
     font: `bold 28px ${fontStack}`,
-    color: '#1E88E5',
+    color: '#0F6E63',
     rtl: isRtl,
     lineHeight: 42,
   });

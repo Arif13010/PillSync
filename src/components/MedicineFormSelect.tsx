@@ -122,7 +122,7 @@ export const MedicineFormSelect: React.FC<MedicineFormSelectProps> = ({
         aria-expanded={isOpen}
         className={`w-full ${
           compact ? 'min-h-[40px] px-2.5 py-1.5' : 'min-h-[44px] px-3 py-2'
-        } rounded-xl text-left flex items-center justify-between gap-2 transition-all cursor-pointer bg-slate-50 hover:bg-slate-100/80 focus:outline-none focus:ring-2 focus:ring-[#1E88E5] ${
+        } rounded-xl text-left flex items-center justify-between gap-2 transition-all cursor-pointer bg-slate-50 hover:bg-slate-100/80 focus:outline-none focus:ring-2 focus:ring-[#0F6E63] ${
           hasError || !selectedDef
             ? 'border-2 border-red-400 bg-red-50/40'
             : 'border border-slate-200'
@@ -131,7 +131,7 @@ export const MedicineFormSelect: React.FC<MedicineFormSelectProps> = ({
         <div className="flex items-center gap-2 min-w-0">
           <span
             className={`shrink-0 ${
-              selectedDef ? 'text-[#1E88E5]' : 'text-red-500'
+              selectedDef ? 'text-[#0F6E63]' : 'text-red-500'
             }`}
           >
             {getFormIcon(normalizedId, 'w-4 h-4')}
@@ -164,7 +164,7 @@ export const MedicineFormSelect: React.FC<MedicineFormSelectProps> = ({
             className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 max-h-[82vh] flex flex-col overflow-hidden"
           >
             {/* Header */}
-            <div className="px-4 py-4 bg-[#FFFFFF] border-b border-[#E3E7E4] text-[#111613] flex items-center justify-between shrink-0">
+            <div className="px-4 py-4 bg-[#FFFFFF] border-b border-[#E4E8E5] text-[#111817] flex items-center justify-between shrink-0">
               <div className="min-w-0">
                 <h4 className="text-sm font-extrabold tracking-tight">{labels.formLabel}</h4>
                 <p className="text-[11px] text-white/90">{labels.selectFormPlaceholder}</p>
@@ -185,8 +185,8 @@ export const MedicineFormSelect: React.FC<MedicineFormSelectProps> = ({
                 const items = MEDICINE_FORMS.filter((f) => f.group === groupId);
                 return (
                   <div key={groupId} className="space-y-1.5">
-                    <div className="px-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#1E88E5] flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#2E9E6B]" />
+                    <div className="px-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#0F6E63] flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#0F6E63]" />
                       <span>{MEDICINE_FORM_GROUP_LABELS[groupId][lang]}</span>
                     </div>
 
@@ -205,8 +205,8 @@ export const MedicineFormSelect: React.FC<MedicineFormSelectProps> = ({
                             }}
                             className={`min-h-[46px] px-3 py-2.5 rounded-2xl border text-xs font-bold flex items-center justify-between gap-2 transition-all cursor-pointer ${
                               isSelected
-                                ? 'bg-[#2E9E6B] text-white border-[#2E9E6B] shadow-sm'
-                                : 'bg-white text-slate-800 border-slate-200 hover:border-[#1E88E5] hover:bg-blue-50/50'
+                                ? 'bg-[#0F6E63] text-white border-[#0F6E63] shadow-sm'
+                                : 'bg-white text-slate-800 border-slate-200 hover:border-[#0F6E63] hover:bg-blue-50/50'
                             }`}
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
@@ -214,7 +214,7 @@ export const MedicineFormSelect: React.FC<MedicineFormSelectProps> = ({
                                 className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${
                                   isSelected
                                     ? 'bg-white/20 text-white'
-                                    : 'bg-blue-50 text-[#1E88E5]'
+                                    : 'bg-blue-50 text-[#0F6E63]'
                                 }`}
                               >
                                 {getFormIcon(item.id, 'w-4 h-4')}
