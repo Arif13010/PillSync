@@ -336,8 +336,9 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
               )
             )}
 
-            {/* 2-Second Glance Widget Preview */}
+            {/* 2-Second Glance Widget Preview (Small / Medium toggle) */}
             <GlanceWidget
+              livePreview
               nextDue={nextDue}
               takenCount={takenToday}
               totalCount={totalToday}
