@@ -4,8 +4,6 @@
  * Supports abort signals, transient retries, and honest upload/validation phase callbacks.
  */
 
-import { inferFormFromPrescription } from './formInference';
-import { isFoodTimingApplicable } from '../config/medicineForms';
 import {
   createDirectGeminiClient,
   getGeminiApiKey,
@@ -20,6 +18,7 @@ import {
   isQuotaExceededError,
   runTwoPassPrescriptionOcr,
 } from './geminiPrompts';
+import { normalizeParsedPrescription } from '../utils/normalizeParsedPrescription';
 
 export type PrescriptionFlag =
   | 'name_uncertain'
@@ -97,6 +96,10 @@ export interface ParsedMedicineItem {
   confidence: number;
   illegible: boolean;
   flags: PrescriptionFlag[];
+  timingSource?: 'explicit' | 'inferred';
+  needsReview?: boolean;
+  reviewNote?: string | null;
+  naturalInstruction?: string;
 }
 
 export interface PrescriptionFollowUp {
@@ -119,6 +122,7 @@ export interface PrescriptionParseResult {
   diagnosis?: string | null;
   complaints?: string[];
   followUp?: PrescriptionFollowUp | null;
+  followUpDays?: number | null;
   notes?: string | null;
   modelUsed?: string | null;
   medicines: ParsedMedicineItem[];
@@ -317,112 +321,7 @@ async function parseDirectlyWithGemini(
 }
 
 function normalizeParsedPrescriptionResult(data: PrescriptionParseResult): PrescriptionParseResult {
-  if (typeof data.isPrescription !== 'boolean' || !Array.isArray(data.medicines)) {
-    throw new Error('Transcription validation failed: incomplete prescription structure.');
-  }
-
-  data.warnings = Array.isArray(data.warnings) ? data.warnings : [];
-  data.complaints = Array.isArray(data.complaints) ? data.complaints : [];
-  if (data.followUp && typeof data.followUp.days === 'number' && Number.isFinite(data.followUp.days)) {
-    data.followUp = {
-      ...data.followUp,
-      days: Math.round(data.followUp.days),
-    };
-  }
-
-  data.medicines = data.medicines.map((m: any) => {
-    const inferred = inferFormFromPrescription({
-      name: m.name || m.bestGuess,
-      genericName: m.genericName,
-      rawText: m.rawHandwritingText || m.rawText,
-      instructions: m.instructions,
-      dose: m.dose,
-      route: m.route,
-      modelForm: m.form,
-    });
-    const baseFlags = Array.isArray(m.flags) ? [...m.flags] : [];
-    if (inferred.markerFlag && !baseFlags.includes(inferred.markerFlag)) {
-      baseFlags.push(inferred.markerFlag);
-    }
-
-    // Structured two-pass frequency object { morning, afternoon, night, bedtime } mirrors doseSchedule
-    const freqObj =
-      m.frequency && typeof m.frequency === 'object' && !Array.isArray(m.frequency)
-        ? m.frequency
-        : null;
-    const mergedSchedule: DoseSchedule | null =
-      m.doseSchedule && typeof m.doseSchedule === 'object'
-        ? m.doseSchedule
-        : freqObj
-        ? {
-            morning: freqObj.morning ?? 0,
-            afternoon: freqObj.afternoon ?? 0,
-            night: freqObj.night ?? 0,
-            bedtime: freqObj.bedtime ?? 0,
-          }
-        : null;
-
-    const rawFoodTiming = m.foodTiming || m.timing || null;
-    const nonOral = inferred.form && !isFoodTimingApplicable(inferred.form);
-    const resolvedTiming =
-      nonOral || rawFoodTiming === 'not_related' ? 'unspecified' : rawFoodTiming;
-    const resolvedFoodTiming = nonOral ? 'not_related' : rawFoodTiming;
-
-    const isPrn = Boolean(m.isPrn ?? m.asNeeded);
-    const safeConf =
-      typeof m.confidence === 'number' && Number.isFinite(m.confidence)
-        ? Math.max(0, Math.min(1, m.confidence))
-        : 0.5;
-    const normalizedCandidates: MedicineCandidate[] = Array.isArray(m.candidates)
-      ? m.candidates
-          .filter((c: any) => c && typeof c.name === 'string')
-          .slice(0, 3)
-          .map((c: any) => ({
-            name: c.name,
-            generic: typeof c.generic === 'string' ? c.generic : '',
-            reason: typeof c.reason === 'string' ? c.reason : '',
-          }))
-      : [];
-
-    // Ensure Soap form never falls back to "Use 1 dose."
-    const normalizedDose =
-      inferred.form === 'soap' && (!m.dose || /^\s*(use\s+)?1\s*dose\.?\s*$/i.test(m.dose))
-        ? 'Use as directed during bath'
-        : m.dose;
-
-    const freqString =
-      typeof m.frequency === 'string'
-        ? m.frequency
-        : m.frequencyCode || m.rawTimingShorthand || null;
-
-    return {
-      ...m,
-      rawText: m.rawText || m.rawHandwritingText || '',
-      rawHandwritingText: m.rawHandwritingText || m.rawText || '',
-      rawTimingShorthand: m.rawTimingShorthand || m.frequencyCode || null,
-      box_2d: Array.isArray(m.box_2d) && m.box_2d.length === 4 ? m.box_2d : null,
-      name: m.name || (safeConf > 0.35 ? m.bestGuess || null : null),
-      bestGuess: m.bestGuess || (safeConf > 0.35 ? m.name || null : null),
-      candidates: normalizedCandidates,
-      form: inferred.form,
-      applicationArea: inferred.inferredArea || m.applicationArea || null,
-      formCorrected: inferred.formCorrected,
-      isAmbiguousForm: inferred.isAmbiguousForm,
-      dose: normalizedDose,
-      doseSchedule: mergedSchedule,
-      foodTiming: resolvedFoodTiming,
-      timing: resolvedTiming,
-      frequency: freqString,
-      flags: baseFlags,
-      nameCorrected: !!m.nameCorrected,
-      isPrn,
-      asNeeded: isPrn,
-      illegible: !!m.illegible,
-      confidence: safeConf,
-    };
-  });
-
-  return data;
+  return normalizeParsedPrescription(data);
 }
 
 export async function parsePrescriptionWithGemini(

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ZoomIn,
   ZoomOut,
@@ -67,8 +67,14 @@ import { MedicineFormSelect } from './MedicineFormSelect';
 import { CustomCheckbox } from './ui/CustomCheckbox';
 import { inferTimingHintFromText, TimingSlotKey } from '../utils/timingHintParser';
 import { formatHumanDate } from '../utils/dateFormat';
+import {
+  normalizeFollowUp,
+  normalizeParsedPrescription,
+  type NormalizedParsedMedicine,
+} from '../utils/normalizeParsedPrescription';
+import { MedicineLineCropStrip } from './MedicineLineCropStrip';
 
-export interface EditableMedicine extends ParsedMedicineItem {
+export interface EditableMedicine extends NormalizedParsedMedicine {
   id: string;
   name: string;
   form: MedicineFormId | null;
@@ -98,6 +104,8 @@ export interface EditableMedicine extends ParsedMedicineItem {
 
 interface ReviewMedicinesScreenProps {
   imageBase64: string;
+  /** Exact image sent to Gemini so box_2d crops match 1:1 even after user cropping. */
+  lineCropImageBase64?: string;
   isPrescription?: boolean;
   imageQuality?: string;
   warnings?: string[];
@@ -109,6 +117,7 @@ interface ReviewMedicinesScreenProps {
   patientSex?: string | null;
   prescriptionDate?: string | null;
   followUp?: PrescriptionFollowUp | null;
+  followUpDays?: number | null;
   notes?: string | null;
   medicines: ParsedMedicineItem[];
   existingMedicines?: StoredMedicine[];
@@ -151,14 +160,15 @@ function stepValue(current: number, direction: 1 | -1): number {
   return lower ?? 0;
 }
 
-function initializeEditableMedicine(m: ParsedMedicineItem, idx: number): EditableMedicine {
+function initializeEditableMedicine(m: NormalizedParsedMedicine, idx: number): EditableMedicine {
   const safeConfidence =
     typeof m.confidence === 'number' && Number.isFinite(m.confidence)
       ? Math.max(0, Math.min(1, m.confidence))
       : 0.5;
   const flags = Array.isArray(m.flags) ? [...m.flags] : [];
   const hasCriticalFlag = flags.some((f) => SAFETY_CRITICAL_FLAGS.has(f));
-  const isFlagged = safeConfidence < 0.75 || m.illegible || !m.name || hasCriticalFlag;
+  const isFlagged =
+    Boolean(m.needsReview) || safeConfidence < 0.75 || m.illegible || !m.name || hasCriticalFlag;
 
   const inferred = inferFormFromPrescription({
     name: m.name,
@@ -234,10 +244,12 @@ function initializeEditableMedicine(m: ParsedMedicineItem, idx: number): Editabl
     normFreq.specialCode !== null ||
     normFreq.everyHours !== null;
 
+  let resolvedTimingSource = m.timingSource;
   if (!hasAnyActiveSlot && timingHint.suggestedSchedule) {
     schedule = { ...timingHint.suggestedSchedule };
     canonicalFreq = scheduleToCode(schedule);
     scheduleSuggested = true;
+    resolvedTimingSource = 'inferred';
   }
 
   const resolvedDurationDays = m.durationDays ?? timingHint.suggestedDurationDays ?? null;
@@ -250,7 +262,10 @@ function initializeEditableMedicine(m: ParsedMedicineItem, idx: number): Editabl
     name: typeof m.name === 'string' ? m.name : m.name ? String(m.name) : '',
     confidence: safeConfidence,
     form: resolvedForm,
-    applicationArea: inferred.inferredArea || m.applicationArea || null,
+    applicationArea:
+      m.applicationArea && !/^affected[_\s]*area$/i.test(m.applicationArea)
+        ? m.applicationArea
+        : inferred.inferredArea || m.applicationArea || null,
     formCorrected: inferred.formCorrected || m.formCorrected || false,
     isAmbiguousForm: inferred.isAmbiguousForm || m.isAmbiguousForm || false,
     userEditedForm: false,
@@ -261,10 +276,11 @@ function initializeEditableMedicine(m: ParsedMedicineItem, idx: number): Editabl
     everyHours: normFreq.everyHours,
     durationDays: resolvedDurationDays,
     timing: resolvedTiming,
+    timingSource: resolvedTimingSource,
     timingSuggested,
     timingSuggestionSource,
     userEditedTiming: false,
-    scheduleSuggested,
+    scheduleSuggested: scheduleSuggested || resolvedTimingSource === 'inferred',
     timingHintPhrase: timingHint.matchedPhrase,
     timingHintPillLabel: timingHint.pillLabel,
     timingHintSlot: timingHint.suggestedSlot,
@@ -277,6 +293,7 @@ function initializeEditableMedicine(m: ParsedMedicineItem, idx: number): Editabl
 
 export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
   imageBase64,
+  lineCropImageBase64,
   isPrescription = true,
   imageQuality = 'good',
   warnings = [],
@@ -288,6 +305,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
   patientSex,
   prescriptionDate: initialDate = '',
   followUp,
+  followUpDays: initialFollowUpDays = null,
   notes: initialNotes = '',
   medicines: initialMedicines,
   existingMedicines = [],
@@ -309,11 +327,26 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
 
   const [doctorName, setDoctorName] = useState(initialDoctor || '');
   const [clinic, setClinic] = useState(initialClinic || '');
+  const nameInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
-  // Initialize medicines strictly preserving uncertainties while applying frequency normalization & reference timings
-  const [meds, setMeds] = useState<EditableMedicine[]>(() =>
-    initialMedicines.map((m, idx) => initializeEditableMedicine(m, idx))
+  // Run deterministic post-processing before rendering Review Scan (idempotent safeguard)
+  const [meds, setMeds] = useState<EditableMedicine[]>(() => {
+    const normalized = normalizeParsedPrescription({
+      isPrescription,
+      imageQuality,
+      warnings,
+      followUp: followUp ?? (initialFollowUpDays != null ? { days: initialFollowUpDays } : null),
+      medicines: initialMedicines,
+    });
+    return normalized.medicines.map((m, idx) => initializeEditableMedicine(m, idx));
+  });
+
+  const normalizedFollowUp = normalizeFollowUp(
+    followUp ?? (initialFollowUpDays != null ? { days: initialFollowUpDays } : null)
   );
+  const displayFollowUpText = normalizedFollowUp.followUp?.text || null;
+  const displayFollowUpDays = initialFollowUpDays ?? normalizedFollowUp.followUpDays;
+  const cropSourceImage = lineCropImageBase64 || imageBase64;
 
   // Per-card UI state for "Type a custom pattern"
   const [openCustomId, setOpenCustomId] = useState<string | null>(null);
@@ -414,6 +447,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
       frequency: nextCode,
       frequencyCode: nextCode,
       scheduleSuggested: false,
+      timingSource: 'explicit',
       timingConflict: nextConflict,
     });
   };
@@ -816,9 +850,9 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
       <div className="flex-1 overflow-y-auto p-3 space-y-3">
         {/* OCR Warnings Banner (e.g., struck-through line ignored, poor image quality) */}
         {warnings.length > 0 && (
-          <div className="p-3 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-900 space-y-1">
-            <div className="font-bold flex items-center gap-1.5 text-amber-800">
-              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+          <div className="p-3 bg-[#FEF3C7] border border-[#B45309]/25 rounded-[16px] text-[12px] text-[#111817] space-y-1">
+            <div className="font-semibold flex items-center gap-1.5 text-[#B45309]">
+              <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0" strokeWidth={1.75} />
               <span>Prescription Notices</span>
             </div>
             <ul className="list-disc pl-5 text-[11px] space-y-0.5">
@@ -898,22 +932,21 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
             </div>
           )}
 
-          {(followUp?.text || initialNotes) && (
-            <div className="pt-1.5 border-t border-slate-100 space-y-1 text-[11px]">
-              {followUp?.text && (
+          {(displayFollowUpText || displayFollowUpDays !== null || initialNotes) && (
+            <div className="pt-1.5 border-t border-[#E4E8E5] space-y-1 text-[11px]">
+              {(displayFollowUpText || displayFollowUpDays !== null) && (
                 <div className="flex items-center gap-1.5 text-[#0F6E63] font-semibold">
-                  <Calendar className="w-3.5 h-3.5 shrink-0" />
-                  <span>
-                    Follow-up: {followUp.text}
-                    {followUp.days && !followUp.text.toLowerCase().includes('day')
-                      ? ` (${followUp.days} days)`
-                      : ''}
+                  <Calendar className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                  <span className="tabular-nums">
+                    Follow-up:{' '}
+                    {displayFollowUpText ||
+                      `${displayFollowUpDays} day${displayFollowUpDays === 1 ? '' : 's'}`}
                   </span>
                 </div>
               )}
               {initialNotes && (
-                <div className="flex items-start gap-1.5 text-slate-600">
-                  <Info className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                <div className="flex items-start gap-1.5 text-[#5A6B68]">
+                  <Info className="w-3.5 h-3.5 text-[#5A6B68] shrink-0 mt-0.5" strokeWidth={1.75} />
                   <span>Notes: {initialNotes}</span>
                 </div>
               )}
@@ -1081,9 +1114,23 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                 key={med.id}
                 className="p-4 bg-[#FFFFFF] rounded-[16px] border border-[#E4E8E5] space-y-4"
               >
-                {/* 1. MEDICINE NAME STACKED ABOVE SEMANTIC CONFIDENCE BADGE (never truncates) */}
+                {/* 1. LINE-CROP (for <85% confidence / flagged) + FULL-WIDTH MEDICINE NAME + CANDIDATE CHIPS */}
                 <div className="space-y-2">
+                  {(safeConf < 0.85 || !med.name.trim() || med.isFlagged || med.needsReview) &&
+                    Array.isArray(med.box_2d) &&
+                    med.box_2d.length === 4 && (
+                      <MedicineLineCropStrip
+                        imageBase64={cropSourceImage}
+                        box2d={med.box_2d}
+                        rawHandwritingText={med.rawHandwritingText || med.rawText}
+                        alt={`Handwritten line for ${med.name || 'medicine'}`}
+                      />
+                    )}
+
                   <input
+                    ref={(el) => {
+                      nameInputRefs.current[med.id] = el;
+                    }}
                     type="text"
                     placeholder="Enter medicine name *"
                     value={med.name}
@@ -1097,6 +1144,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                         : null;
                       updateMedicine(med.id, {
                         name: nextName,
+                        reviewNote: null,
                         timingConflict: nextConflict,
                       });
                     }}
@@ -1106,6 +1154,62 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                         : 'border border-[#E4E8E5]'
                     }`}
                   />
+
+                  {/* Candidate chips directly below Medicine Name for 1-tap verification */}
+                  {Array.isArray(med.candidates) && med.candidates.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {med.candidates.slice(0, 3).map((cand, cIdx) => {
+                        const isPicked =
+                          med.name.trim().toLowerCase() === cand.name.trim().toLowerCase();
+                        return (
+                          <button
+                            key={`${med.id}_cand_${cIdx}`}
+                            type="button"
+                            title={cand.reason || cand.generic || cand.name}
+                            onClick={() => {
+                              const nextGeneric = cand.generic || med.genericName || null;
+                              const refEntry = isOral
+                                ? lookupDrugTimingReference(cand.name, nextGeneric)
+                                : null;
+                              const nextConflict = isOral
+                                ? detectTimingConflict(refEntry, med.doseSchedule, currentTiming)
+                                : null;
+                              updateMedicine(med.id, {
+                                name: cand.name,
+                                genericName: nextGeneric,
+                                reviewNote: null,
+                                needsReview: false,
+                                timingConflict: nextConflict,
+                              });
+                            }}
+                            className={`min-h-[36px] px-3 py-1.5 rounded-[9999px] text-[12px] font-semibold border transition-colors text-left leading-tight ${
+                              isPicked
+                                ? 'bg-[#0F6E63] text-white border-[#0F6E63]'
+                                : 'bg-[#F1F4F2] text-[#5A6B68] border-[#E4E8E5] hover:border-[#0F6E63] hover:text-[#111817]'
+                            }`}
+                          >
+                            <span>{cand.name}</span>
+                            {cand.generic && (
+                              <span
+                                className={`ml-1 font-normal ${
+                                  isPicked ? 'text-white/80' : 'text-[#5A6B68]'
+                                }`}
+                              >
+                                · {cand.generic}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        onClick={() => nameInputRefs.current[med.id]?.focus()}
+                        className="min-h-[36px] px-2 text-[12px] font-semibold text-[#0F6E63] hover:underline"
+                      >
+                        Type manually
+                      </button>
+                    </div>
+                  )}
 
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span
@@ -1127,16 +1231,17 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                     )}
                   </div>
 
-                  {cardInlineIssue && !isLow && (
+                  {(med.reviewNote || cardInlineIssue) && !isLow && (
                     <p className="text-[12px] text-[#B45309] flex items-center gap-1.5 leading-snug">
                       <AlertTriangle className="w-3.5 h-3.5 text-[#B45309] shrink-0" strokeWidth={1.75} />
-                      <span>{cardInlineIssue}</span>
+                      <span>{med.reviewNote || cardInlineIssue}</span>
                     </p>
                   )}
 
                   {isLow && (
                     <p className="text-[13px] text-[#B91C1C] bg-[#FEE2E2] border border-[#B91C1C]/20 rounded-[16px] px-3 py-2 leading-snug">
-                      Handwriting got tricky here ({pct}% sure). Zoom in on the label above and type the exact name before saving.
+                      {med.reviewNote ||
+                        `Handwriting got tricky here (${pct}% sure). Zoom in on the label above and type the exact name before saving.`}
                     </p>
                   )}
 
@@ -1364,9 +1469,13 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                     <span className="text-[11px] font-semibold text-[#5A6B68] uppercase tracking-[0.06em]">
                       {labels.frequencyLabel}
                     </span>
-                    {med.scheduleSuggested && (
+                    {(med.scheduleSuggested || med.timingSource === 'inferred') && (
                       <span className="text-[11px] font-semibold px-2 py-0.5 rounded-[9999px] bg-[#E7F3F1] text-[#0F6E63]">
-                        {med.timingHintPhrase ? `Matched "${med.timingHintPhrase}"` : labels.suggestedBadge}
+                        {med.timingHintPhrase
+                          ? `Matched "${med.timingHintPhrase}"`
+                          : med.timingSource === 'inferred'
+                          ? 'Auto-filled from note'
+                          : labels.suggestedBadge}
                       </span>
                     )}
                     {!hasActiveFreq && med.timingHintSlot && med.timingHintPillLabel && (
@@ -1576,8 +1685,8 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
 
                     {/* Quiet reference conflict note (never overrides written prescription) */}
                     {med.timingConflict && (
-                      <div className="text-[11px] text-amber-800 bg-amber-50/80 border border-amber-200/80 rounded-xl px-2.5 py-1.5 flex items-start gap-1.5">
-                        <Info className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                      <div className="text-[12px] text-[#B45309] bg-[#FEF3C7] border border-[#B45309]/25 rounded-[12px] px-2.5 py-1.5 flex items-start gap-1.5">
+                        <Info className="w-3.5 h-3.5 text-[#B45309] shrink-0 mt-0.5" strokeWidth={1.75} />
                         <span>
                           {med.timingConflict === 'usually_night'
                             ? labels.usuallyNightConflict

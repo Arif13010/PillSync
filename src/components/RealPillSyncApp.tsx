@@ -1341,7 +1341,7 @@ export const RealPillSyncApp: React.FC = () => {
         imageQuality: ocrResult?.imageQuality || undefined,
         warnings: ocrResult?.warnings || undefined,
         followUpText: ocrResult?.followUp?.text || undefined,
-        followUpDays: ocrResult?.followUp?.days ?? undefined,
+        followUpDays: ocrResult?.followUpDays ?? ocrResult?.followUp?.days ?? undefined,
         notes: ocrNotes || undefined,
         createdAt: new Date().toISOString(),
       };
@@ -3224,6 +3224,7 @@ export const RealPillSyncApp: React.FC = () => {
           >
             <ReviewMedicinesScreen
               imageBase64={originalCapturedBase64 || capturedBase64 || ''}
+              lineCropImageBase64={capturedBase64 || originalCapturedBase64 || ''}
               isPrescription={ocrResult?.isPrescription ?? true}
               imageQuality={ocrResult?.imageQuality || 'good'}
               warnings={ocrResult?.warnings || []}
@@ -3235,6 +3236,7 @@ export const RealPillSyncApp: React.FC = () => {
               patientSex={ocrResult?.patientSex}
               prescriptionDate={ocrResult?.date || rxDate}
               followUp={ocrResult?.followUp}
+              followUpDays={ocrResult?.followUpDays ?? ocrResult?.followUp?.days ?? null}
               notes={ocrNotes}
               medicines={ocrMedicines}
               existingMedicines={medicines.filter(

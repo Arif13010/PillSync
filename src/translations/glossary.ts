@@ -1654,7 +1654,7 @@ export const REVIEW_CARD_LABELS: Record<SupportedLangCode, ReviewCardLabels> = {
     verifiedAgainstRx: 'Verified against the original prescription',
     checkAgainstRx: 'I checked this against the original Rx',
     fillAllNames: 'Please fill in all medicine names before confirming',
-    flaggedRemaining: (n) => `${n} item${n > 1 ? 's' : ''} need verification before confirming`,
+    flaggedRemaining: (n) => `${n} item${n === 1 ? ' needs' : 's need'} verification before confirming`,
     confirmAllBtn: 'Confirm All & Save Medicines',
     footerDisclaimer: 'AI can misread handwriting. Verify every medicine and dose against the original, or ask your pharmacist.',
     formLabel: 'Form',
