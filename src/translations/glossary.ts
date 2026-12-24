@@ -12,6 +12,7 @@ import {
 import {
   getMedicineFormDef,
   isFoodTimingApplicable,
+  isOralForm,
   isTopicalForm,
   isDropsForm,
   normalizeFormId,
@@ -1059,17 +1060,45 @@ export function buildMedicineSentenceFromTemplate(
       !!medicine.asNeeded
     );
     const freqEn = buildEnglishFrequencySentence(norm, medicine.form, medicine.dose);
+    const hasNoSlots =
+      !norm.specialCode &&
+      !norm.everyHours &&
+      norm.schedule.morning === 0 &&
+      norm.schedule.afternoon === 0 &&
+      norm.schedule.night === 0 &&
+      norm.schedule.bedtime === 0;
+
+    // Never contradict zeroed frequency slots (0 / 0 / 0 / 0) with "Take 1 tablet, for 2 days."
+    if (hasNoSlots) {
+      return 'Pick when to take this';
+    }
+
     const freqLower =
-      freqEn && freqEn !== 'No times selected'
+      freqEn && freqEn !== 'Pick when to take this'
         ? `${freqEn.charAt(0).toLowerCase()}${freqEn.slice(1)}`
         : '';
     const { morning: m, afternoon: a, night: n, bedtime: b } = norm.schedule;
     const hasVaryingCounts = [m, a, n, b].some((v) => v > 0 && v !== 1);
 
+    const soapCheckText = `${medicine.name || ''} ${medicine.form || ''} ${medicine.instructions || ''}`;
+    const isSoapItem = /\b(soap|cleanser|face\s*wash|body\s*wash|bath\s*bar)\b/i.test(soapCheckText);
+    if (isSoapItem) {
+      const flowParts = ['Use as directed during bath', freqLower, durationPhrase].filter(Boolean);
+      return `${flowParts.join(' ')}.`;
+    }
+
     // 1. Topical form sentence:
-    // e.g. "Apply a thin layer on the affected area twice a day for 5 days."
+    // e.g. "Apply a thin layer to affected area once a day, at night for 2 days."
     if (isTopical) {
-      const lead = areaPhrase ? `Apply ${doseAndForm} ${areaPhrase}` : `Apply ${doseAndForm}`;
+      const cleanedDose =
+        !medicine.dose || /^\s*(use\s+)?1\s*dose\.?\s*$/i.test(medicine.dose)
+          ? 'a thin layer'
+          : doseAndForm;
+      const areaClause =
+        areaPhrase && !cleanedDose.toLowerCase().includes('affected area')
+          ? areaPhrase.replace(/^on\s+the\s+/i, 'to ')
+          : '';
+      const lead = areaClause ? `Apply ${cleanedDose} ${areaClause}` : `Apply ${cleanedDose}`;
       const flowParts = [lead, freqLower, durationPhrase].filter(Boolean);
       return `${flowParts.join(' ')}.`;
     }
@@ -1087,6 +1116,15 @@ export function buildMedicineSentenceFromTemplate(
           : '';
       const lead = siteClause ? `Put ${doseAndForm} ${siteClause}` : `Use ${doseAndForm}`;
       const flowParts = [lead, freqLower, durationPhrase].filter(Boolean);
+      return `${flowParts.join(' ')}.`;
+    }
+
+    // Never output generic "Use 1 dose." for non-oral items
+    const isGenericOtherDose =
+      !isOralForm(formId) &&
+      (!medicine.dose || /^\s*(use\s+)?1\s*dose\.?\s*$/i.test(medicine.dose));
+    if (isGenericOtherDose) {
+      const flowParts = ['Use as directed', freqLower, durationPhrase].filter(Boolean);
       return `${flowParts.join(' ')}.`;
     }
 

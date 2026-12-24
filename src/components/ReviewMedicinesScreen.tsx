@@ -21,9 +21,10 @@ import {
   Utensils,
   Coffee,
   Clock,
-  Sparkles,
   Keyboard,
   MapPin,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import {
   ParsedMedicineItem,
@@ -63,6 +64,9 @@ import { inferFormFromPrescription } from '../services/formInference';
 import type { StoredMedicine } from '../services/db';
 import { findDuplicateWarnings } from '../utils/duplicateGuard';
 import { MedicineFormSelect } from './MedicineFormSelect';
+import { CustomCheckbox } from './ui/CustomCheckbox';
+import { inferTimingHintFromText, TimingSlotKey } from '../utils/timingHintParser';
+import { formatHumanDate } from '../utils/dateFormat';
 
 export interface EditableMedicine extends ParsedMedicineItem {
   id: string;
@@ -84,6 +88,9 @@ export interface EditableMedicine extends ParsedMedicineItem {
   timingSuggestionSource?: 'reference' | 'ai';
   userEditedTiming: boolean;
   scheduleSuggested: boolean;
+  timingHintPhrase?: string | null;
+  timingHintPillLabel?: string | null;
+  timingHintSlot?: TimingSlotKey | null;
   timingConflict: TimingConflictType;
   isFlagged: boolean;
   isCheckedByUser: boolean;
@@ -207,6 +214,30 @@ function initializeEditableMedicine(m: ParsedMedicineItem, idx: number): Editabl
     scheduleSuggested = true;
   }
 
+  // Stage 2 Wave 3: Auto-map plain-English timing hints from Special Instructions / rawText
+  // (e.g., "at night", "for 2 nights", "after dinner") so medicines don't drop into "No times selected".
+  const timingHint = inferTimingHintFromText({
+    instructions: m.instructions,
+    rawText: m.rawText,
+    frequencyPlain: m.frequencyPlain,
+    durationText: m.durationText,
+  });
+  const hasAnyActiveSlot =
+    schedule.morning > 0 ||
+    schedule.afternoon > 0 ||
+    schedule.night > 0 ||
+    schedule.bedtime > 0 ||
+    normFreq.specialCode !== null ||
+    normFreq.everyHours !== null;
+
+  if (!hasAnyActiveSlot && timingHint.suggestedSchedule) {
+    schedule = { ...timingHint.suggestedSchedule };
+    canonicalFreq = scheduleToCode(schedule);
+    scheduleSuggested = true;
+  }
+
+  const resolvedDurationDays = m.durationDays ?? timingHint.suggestedDurationDays ?? null;
+
   const timingConflict = oral ? detectTimingConflict(refEntry, schedule, explicitTiming) : null;
 
   return {
@@ -223,11 +254,15 @@ function initializeEditableMedicine(m: ParsedMedicineItem, idx: number): Editabl
     doseSchedule: schedule,
     specialFreqCode: normFreq.specialCode,
     everyHours: normFreq.everyHours,
+    durationDays: resolvedDurationDays,
     timing: resolvedTiming,
     timingSuggested,
     timingSuggestionSource,
     userEditedTiming: false,
     scheduleSuggested,
+    timingHintPhrase: timingHint.matchedPhrase,
+    timingHintPillLabel: timingHint.pillLabel,
+    timingHintSlot: timingHint.suggestedSlot,
     timingConflict,
     flags,
     isFlagged,
@@ -265,6 +300,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
 
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
+  const [isViewerExpanded, setIsViewerExpanded] = useState(false);
 
   const [doctorName, setDoctorName] = useState(initialDoctor || '');
   const [clinic, setClinic] = useState(initialClinic || '');
@@ -650,12 +686,12 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
       style={{ fontFamily: language.fontFamily }}
       className="flex-1 flex flex-col bg-[#F7F8F6] overflow-hidden"
     >
-      {/* Top Header */}
+      {/* Top Header — Shortened "Review Scan" title */}
       <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 bg-[#FFFFFF] border-b border-[#E4E8E5] flex items-center justify-between gap-2 shrink-0">
         <div className="min-w-0">
           <h3 className="text-[17px] font-semibold text-[#111817] flex items-center gap-2">
             <CheckCircle className="w-5 h-5 text-[#0F6E63] shrink-0" strokeWidth={1.75} />
-            <span className="truncate">{labels.reviewTitle}</span>
+            <span className="truncate">Review Scan</span>
           </h3>
           <p className="text-[12px] text-[#5A6B68] truncate mt-0.5">{labels.reviewSubtitle}</p>
         </div>
@@ -663,7 +699,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
           <span
             className={`text-[11px] font-semibold px-2 py-0.5 rounded-[9999px] uppercase ${
               imageQuality === 'good'
-                ? 'bg-[#DCFCE7] text-[#15803D]'
+                ? 'bg-[#F1F4F2] text-[#5A6B68]'
                 : imageQuality === 'fair'
                 ? 'bg-[#FEF3C7] text-[#B45309]'
                 : 'bg-[#FEE2E2] text-[#B91C1C]'
@@ -674,59 +710,75 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
           <button
             type="button"
             onClick={onCancel}
-            className="text-[13px] text-[#5A6B68] hover:text-[#111817] font-semibold"
+            className="text-[13px] text-[#5A6B68] hover:text-[#111817] font-semibold min-h-[36px] px-1"
           >
             {labels.cancel}
           </button>
         </div>
       </div>
 
-      {/* PINNED ORIGINAL PRESCRIPTION IMAGE VIEWER ("View original") */}
-      <div className="bg-slate-900 p-2.5 border-b border-slate-800 shrink-0" dir="ltr">
-        <div className="flex items-center justify-between text-white text-[11px] mb-1.5 px-1">
-          <span className="font-semibold text-slate-300 flex items-center gap-1.5">
-            <FileText className="w-3.5 h-3.5 text-[#E7F3F1]" />
+      {/* PINNED COMPACT ORIGINAL PRESCRIPTION VIEWER (180px default, 1-tap Expand toggle) */}
+      <div className="bg-[#111817] px-3 py-2 border-b border-[#111817] shrink-0" dir="ltr">
+        <div className="flex items-center justify-between text-white text-[11px] mb-1.5">
+          <span className="font-semibold text-white/80 flex items-center gap-1.5">
+            <FileText className="w-3.5 h-3.5 text-white/70" strokeWidth={1.75} />
             <span>{labels.viewOriginalPhoto}</span>
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={handleZoomOut}
-              className="p-1 bg-slate-800 hover:bg-slate-700 rounded text-slate-300"
+              className="p-1.5 bg-white/10 hover:bg-white/20 rounded-[8px] text-white/85"
               title="Zoom out"
+              aria-label="Zoom out"
             >
-              <ZoomOut className="w-3.5 h-3.5" />
+              <ZoomOut className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
             <button
               type="button"
               onClick={handleZoomIn}
-              className="p-1 bg-slate-800 hover:bg-slate-700 rounded text-slate-300"
+              className="p-1.5 bg-white/10 hover:bg-white/20 rounded-[8px] text-white/85"
               title="Zoom in"
+              aria-label="Zoom in"
             >
-              <ZoomIn className="w-3.5 h-3.5" />
+              <ZoomIn className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
             <button
               type="button"
               onClick={handleRotate}
-              className="p-1 bg-slate-800 hover:bg-slate-700 rounded text-slate-300"
+              className="p-1.5 bg-white/10 hover:bg-white/20 rounded-[8px] text-white/85"
               title="Rotate 90 degrees"
+              aria-label="Rotate"
             >
-              <RotateCw className="w-3.5 h-3.5" />
+              <RotateCw className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
             <button
               type="button"
-              onClick={() => {
-                setZoom(1);
-                setRotation(0);
-              }}
-              className="text-[10px] text-[#E7F3F1] hover:underline px-1"
+              onClick={() => setIsViewerExpanded((v) => !v)}
+              className="px-2 py-1 bg-white/15 hover:bg-white/25 rounded-[8px] text-white text-[11px] font-semibold inline-flex items-center gap-1"
+              title={isViewerExpanded ? 'Collapse preview' : 'Expand preview'}
             >
-              Reset
+              {isViewerExpanded ? (
+                <>
+                  <Minimize2 className="w-3 h-3" strokeWidth={1.75} />
+                  <span>Collapse</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="w-3 h-3" strokeWidth={1.75} />
+                  <span>Expand</span>
+                </>
+              )}
             </button>
           </div>
         </div>
 
-        <div className="w-full h-32 bg-black/70 rounded-2xl overflow-hidden relative flex items-center justify-center border border-slate-800">
+        <div
+          className={`w-full bg-black/70 rounded-[12px] overflow-hidden relative flex items-center justify-center border border-white/10 transition-[height] duration-200 ${
+            isViewerExpanded ? 'h-[46vh]' : 'h-[144px]'
+          }`}
+          style={!isViewerExpanded ? { maxHeight: '180px' } : undefined}
+        >
           <img
             src={imageBase64}
             alt="Original Prescription"
@@ -736,9 +788,22 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
             }}
             className="max-h-full max-w-full object-contain cursor-grab active:cursor-grabbing select-none"
           />
-          <div className="absolute bottom-1 left-2 bg-black/60 px-2 py-0.5 rounded text-[9px] text-slate-300 pointer-events-none">
-            {labels.zoomHint}
-          </div>
+          {zoom !== 1 || rotation !== 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                setZoom(1);
+                setRotation(0);
+              }}
+              className="absolute bottom-2 right-2 bg-black/75 px-2 py-0.5 rounded-[9999px] text-[10px] font-semibold text-white"
+            >
+              Reset
+            </button>
+          ) : (
+            <div className="absolute bottom-1.5 left-2 bg-black/60 px-2 py-0.5 rounded-[9999px] text-[10px] text-white/80 pointer-events-none">
+              {labels.zoomHint}
+            </div>
+          )}
         </div>
       </div>
 
@@ -760,9 +825,9 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
               <button
                 type="button"
                 onClick={onConfigureAi}
-                className="mt-1.5 w-full h-9 bg-[#0F6E63] hover:bg-[#0B5A51] text-white rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5"
+                className="mt-1.5 w-full h-10 bg-[#0F6E63] hover:bg-[#0B5A51] text-white rounded-[16px] text-[13px] font-semibold flex items-center justify-center gap-1.5"
               >
-                <Sparkles className="w-3.5 h-3.5" />
+                <Info className="w-4 h-4" strokeWidth={1.75} />
                 <span>Add Free Gemini API Key &amp; Re-read Handwriting</span>
               </button>
             )}
@@ -821,8 +886,8 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                 </span>
               )}
               {initialDate && (
-                <span>
-                  Date: <strong>{initialDate}</strong>
+                <span className="whitespace-nowrap tabular-nums">
+                  Date: <strong>{formatHumanDate(initialDate)}</strong>
                 </span>
               )}
             </div>
@@ -948,37 +1013,64 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
               {
                 key: 'morning',
                 label: labels.morning,
-                icon: <Sunrise className="w-3.5 h-3.5 text-amber-500" />,
+                icon: (
+                  <Sunrise
+                    className={`w-3.5 h-3.5 ${med.doseSchedule.morning > 0 ? 'text-[#0F6E63]' : 'text-[#5A6B68]'}`}
+                    strokeWidth={1.75}
+                  />
+                ),
                 qty: med.doseSchedule.morning,
               },
               {
                 key: 'afternoon',
                 label: labels.afternoon,
-                icon: <Sun className="w-3.5 h-3.5 text-orange-500" />,
+                icon: (
+                  <Sun
+                    className={`w-3.5 h-3.5 ${med.doseSchedule.afternoon > 0 ? 'text-[#0F6E63]' : 'text-[#5A6B68]'}`}
+                    strokeWidth={1.75}
+                  />
+                ),
                 qty: med.doseSchedule.afternoon,
               },
               {
                 key: 'night',
                 label: labels.night,
-                icon: <Moon className="w-3.5 h-3.5 text-[#5A6B68]" />,
+                icon: (
+                  <Moon
+                    className={`w-3.5 h-3.5 ${med.doseSchedule.night > 0 ? 'text-[#0F6E63]' : 'text-[#5A6B68]'}`}
+                    strokeWidth={1.75}
+                  />
+                ),
                 qty: med.doseSchedule.night,
               },
               {
                 key: 'bedtime',
                 label: labels.bedtime,
-                icon: <BedDouble className="w-3.5 h-3.5 text-[#0F6E63]" />,
+                icon: (
+                  <BedDouble
+                    className={`w-3.5 h-3.5 ${med.doseSchedule.bedtime > 0 ? 'text-[#0F6E63]' : 'text-[#5A6B68]'}`}
+                    strokeWidth={1.75}
+                  />
+                ),
                 qty: med.doseSchedule.bedtime,
               },
             ];
 
+            // Single subtle inline issue hint per card (no stacked thick red boxes)
+            const cardInlineIssue = nameUncertain
+              ? 'Check medicine name against the photo above.'
+              : formMissing
+              ? labels.pleaseSelectForm
+              : freqUncertain
+              ? 'Pick when to take this medicine.'
+              : durationUncertain
+              ? 'Add how many days (or set in the next step).'
+              : null;
+
             return (
               <div
                 key={med.id}
-                className={`p-4 bg-white rounded-[16px] shadow-xs space-y-3.5 ${
-                  formMissing
-                    ? 'border-2 border-red-400'
-                    : 'border border-slate-200'
-                }`}
+                className="p-4 bg-[#FFFFFF] rounded-[16px] border border-[#E4E8E5] space-y-4"
               >
                 {/* 1. MEDICINE NAME STACKED ABOVE SEMANTIC CONFIDENCE BADGE (never truncates) */}
                 <div className="space-y-2">
@@ -1001,7 +1093,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                     }}
                     className={`w-full h-12 px-4 rounded-[16px] text-[15px] font-semibold text-[#111817] bg-[#F7F8F6] focus:bg-[#FFFFFF] focus:outline-none focus:ring-2 focus:ring-[#0F6E63] ${
                       nameUncertain
-                        ? 'border-2 border-[#B91C1C]'
+                        ? 'border border-[#B91C1C]'
                         : 'border border-[#E4E8E5]'
                     }`}
                   />
@@ -1010,7 +1102,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                     <span
                       className={`text-[11px] font-semibold px-2 py-0.5 rounded-[9999px] tabular-nums ${
                         isHigh
-                          ? 'bg-[#DCFCE7] text-[#15803D]'
+                          ? 'bg-[#F1F4F2] text-[#5A6B68]'
                           : isMedium
                           ? 'bg-[#FEF3C7] text-[#B45309]'
                           : 'bg-[#FEE2E2] text-[#B91C1C]'
@@ -1025,6 +1117,13 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                       </span>
                     )}
                   </div>
+
+                  {cardInlineIssue && !isLow && (
+                    <p className="text-[12px] text-[#B45309] flex items-center gap-1.5 leading-snug">
+                      <AlertTriangle className="w-3.5 h-3.5 text-[#B45309] shrink-0" strokeWidth={1.75} />
+                      <span>{cardInlineIssue}</span>
+                    </p>
+                  )}
 
                   {isLow && (
                     <p className="text-[13px] text-[#B91C1C] bg-[#FEE2E2] border border-[#B91C1C]/20 rounded-[16px] px-3 py-2 leading-snug">
@@ -1184,27 +1283,10 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                   </div>
                 )}
 
-                {/* 2. STRENGTH, DOSE, DURATION */}
-                <div className="grid grid-cols-3 gap-2">
+                {/* 2. MOBILE COLUMN RULE (<= 400px): Full-width Dose row + 2-col Strength/Duration */}
+                <div className="space-y-2">
                   <div>
-                    <label className="text-[10px] font-semibold text-slate-500 block mb-1">
-                      {labels.strength}
-                    </label>
-                    <input
-                      type="text"
-                      placeholder={labels.notWritten}
-                      value={med.strength || ''}
-                      onChange={(e) => updateMedicine(med.id, { strength: e.target.value || null })}
-                      className={`w-full h-9 px-2.5 bg-slate-50 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0F6E63] ${
-                        strengthUncertain
-                          ? 'border-2 border-red-400'
-                          : 'border border-slate-200'
-                      }`}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-[10px] font-semibold text-slate-500 block mb-1">
+                    <label className="text-[11px] font-semibold text-[#5A6B68] uppercase tracking-[0.06em] block mb-1">
                       {labels.dose}
                     </label>
                     <input
@@ -1212,52 +1294,80 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                       placeholder={dosePlaceholder}
                       value={med.dose || ''}
                       onChange={(e) => updateMedicine(med.id, { dose: e.target.value || null })}
-                      className={`w-full h-9 px-2.5 bg-slate-50 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0F6E63] ${
+                      className={`w-full h-11 px-3 bg-[#F7F8F6] focus:bg-[#FFFFFF] rounded-[16px] text-[15px] font-semibold text-[#111817] focus:outline-none focus:ring-2 focus:ring-[#0F6E63] ${
                         doseUncertain
-                          ? 'border-2 border-red-400'
-                          : 'border border-slate-200'
+                          ? 'border border-[#B91C1C]'
+                          : 'border border-[#E4E8E5]'
                       }`}
                     />
                   </div>
 
-                  <div>
-                    <label className="text-[10px] font-semibold text-slate-500 block mb-1">
-                      {labels.durationDays}
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={365}
-                      placeholder={med.durationText || labels.daysPlaceholder}
-                      value={med.durationDays ?? ''}
-                      onChange={(e) =>
-                        updateMedicine(med.id, {
-                          durationDays: e.target.value ? parseInt(e.target.value, 10) : null,
-                        })
-                      }
-                      className={`w-full h-9 px-2.5 bg-slate-50 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0F6E63] ${
-                        durationUncertain
-                          ? 'border-2 border-red-400'
-                          : 'border border-slate-200'
-                      }`}
-                    />
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[11px] font-semibold text-[#5A6B68] uppercase tracking-[0.06em] block mb-1">
+                        {labels.strength}
+                      </label>
+                      <input
+                        type="text"
+                        placeholder={labels.notWritten}
+                        value={med.strength || ''}
+                        onChange={(e) => updateMedicine(med.id, { strength: e.target.value || null })}
+                        className={`w-full h-11 px-3 bg-[#F7F8F6] focus:bg-[#FFFFFF] rounded-[16px] text-[15px] font-semibold text-[#111817] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0F6E63] ${
+                          strengthUncertain
+                            ? 'border border-[#B91C1C]'
+                            : 'border border-[#E4E8E5]'
+                        }`}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-semibold text-[#5A6B68] uppercase tracking-[0.06em] block mb-1">
+                        {labels.durationDays}
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={365}
+                        placeholder={med.durationText || labels.daysPlaceholder}
+                        value={med.durationDays ?? ''}
+                        onChange={(e) =>
+                          updateMedicine(med.id, {
+                            durationDays: e.target.value ? parseInt(e.target.value, 10) : null,
+                          })
+                        }
+                        className={`w-full h-11 px-3 bg-[#F7F8F6] focus:bg-[#FFFFFF] rounded-[16px] text-[15px] font-semibold text-[#111817] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0F6E63] ${
+                          durationUncertain
+                            ? 'border border-[#B91C1C]'
+                            : 'border border-[#E4E8E5]'
+                        }`}
+                      />
+                    </div>
                   </div>
                 </div>
 
                 {/* 3. FREQUENCY: 4 CHIPS WITH STEPPERS (0, 0.5, 1, 1.5, 2, 3) + PLAIN SENTENCE */}
                 <div
-                  className={`p-3 rounded-2xl bg-slate-50/70 space-y-2.5 ${
-                    freqUncertain ? 'border-2 border-red-400' : 'border border-slate-200'
+                  className={`p-3 rounded-[16px] bg-[#F7F8F6] space-y-2.5 ${
+                    freqUncertain ? 'border border-[#B45309]/50' : 'border border-[#E4E8E5]'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-slate-700">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-[11px] font-semibold text-[#5A6B68] uppercase tracking-[0.06em]">
                       {labels.frequencyLabel}
                     </span>
                     {med.scheduleSuggested && (
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#E7F3F1] text-[#0F6E63] border border-[#0F6E63]/25">
-                        {labels.suggestedBadge}
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-[9999px] bg-[#E7F3F1] text-[#0F6E63]">
+                        {med.timingHintPhrase ? `Matched "${med.timingHintPhrase}"` : labels.suggestedBadge}
                       </span>
+                    )}
+                    {!hasActiveFreq && med.timingHintSlot && med.timingHintPillLabel && (
+                      <button
+                        type="button"
+                        onClick={() => handleSlotChange(med, med.timingHintSlot!, 1)}
+                        className="text-[11px] font-semibold px-3 py-1 rounded-[9999px] bg-[#E7F3F1] text-[#0F6E63] hover:bg-[#0F6E63] hover:text-white transition-colors"
+                      >
+                        {med.timingHintPillLabel}
+                      </button>
                     )}
                   </div>
 
@@ -1403,25 +1513,25 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                 {/* 4. FOOD TIMING OPTIONS (ONLY FOR ORAL FORMS) */}
                 {isOral ? (
                   <div
-                    className={`p-3 rounded-2xl bg-slate-50/70 space-y-2 ${
-                      timingUncertain ? 'border-2 border-red-400' : 'border border-slate-200'
+                    className={`p-3 rounded-[16px] bg-[#F7F8F6] space-y-2 ${
+                      timingUncertain ? 'border border-[#B45309]/50' : 'border border-[#E4E8E5]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-[11px] font-bold text-slate-700">
+                      <span className="text-[11px] font-semibold text-[#5A6B68] uppercase tracking-[0.06em]">
                         {labels.foodTimingLabel}
                       </span>
 
                       {med.timingSuggested && (
                         <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
+                          className={`text-[11px] font-semibold px-2 py-0.5 rounded-[9999px] inline-flex items-center gap-1 ${
                             med.timingSuggestionSource === 'ai'
-                              ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                              : 'bg-[#E7F3F1] text-[#0F6E63] border border-[#0F6E63]/25'
+                              ? 'bg-[#FEF3C7] text-[#B45309]'
+                              : 'bg-[#E7F3F1] text-[#0F6E63]'
                           }`}
                         >
                           {med.timingSuggestionSource === 'ai' && (
-                            <Sparkles className="w-3 h-3 shrink-0" />
+                            <Info className="w-3 h-3 shrink-0" strokeWidth={1.75} />
                           )}
                           <span>
                             {med.timingSuggestionSource === 'ai'
@@ -1474,28 +1584,26 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                   </div>
                 )}
 
-                {/* 5. VERIFICATION CHECKBOX (IF FLAGGED INTERNALLY) + DELETE BUTTON AT END */}
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                {/* 5. CUSTOM #0F6E63 VERIFICATION CHECKBOX + DELETE BUTTON */}
+                <div className="pt-2 border-t border-[#E4E8E5] flex items-center justify-between gap-2">
                   {med.isFlagged ? (
-                    <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer flex-1 min-h-[36px]">
-                      <input
-                        type="checkbox"
-                        checked={med.isCheckedByUser}
-                        onChange={() =>
-                          updateMedicine(med.id, { isCheckedByUser: !med.isCheckedByUser })
-                        }
-                        className="w-4 h-4 text-[#0F6E63] rounded border-slate-300 focus:ring-[#0F6E63]"
-                      />
-                      <span
-                        className={
-                          med.isCheckedByUser
-                            ? 'font-bold text-[#0F6E63]'
-                            : 'font-semibold text-slate-700'
-                        }
-                      >
-                        {med.isCheckedByUser ? labels.verifiedAgainstRx : labels.checkAgainstRx}
-                      </span>
-                    </label>
+                    <CustomCheckbox
+                      id={`verify_${med.id}`}
+                      checked={med.isCheckedByUser}
+                      onChange={(next) => updateMedicine(med.id, { isCheckedByUser: next })}
+                      className="flex-1 min-h-[36px] items-center"
+                      label={
+                        <span
+                          className={`text-[13px] ${
+                            med.isCheckedByUser
+                              ? 'font-semibold text-[#0F6E63]'
+                              : 'font-medium text-[#111817]'
+                          }`}
+                        >
+                          {med.isCheckedByUser ? labels.verifiedAgainstRx : labels.checkAgainstRx}
+                        </span>
+                      }
+                    />
                   ) : (
                     <div />
                   )}
@@ -1503,10 +1611,10 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => deleteMedicine(med.id)}
-                    className="min-h-[36px] px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center gap-1 transition-colors shrink-0"
+                    className="min-h-[36px] px-2.5 py-1.5 rounded-[12px] text-[12px] font-semibold text-[#5A6B68] hover:text-[#B91C1C] hover:bg-[#FEE2E2] flex items-center gap-1 transition-colors shrink-0"
                     title={labels.removeMedicine}
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-4 h-4" strokeWidth={1.75} />
                     <span>{labels.removeMedicine}</span>
                   </button>
                 </div>
@@ -1516,8 +1624,11 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
         )}
       </div>
 
-      {/* Bottom Confirmation Bar (respects Android/iOS safe-area-inset-bottom) */}
-      <div className="px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] bg-[#FFFFFF] border-t border-[#E4E8E5] shrink-0 space-y-2">
+      {/* Bottom Sticky Confirmation Footer (compact + safe-area-inset-bottom) */}
+      <div
+        className="px-4 pt-3 bg-[#FFFFFF] border-t border-[#E4E8E5] shrink-0 space-y-2"
+        style={{ paddingBottom: 'calc(16px + env(safe-area-inset-bottom))' }}
+      >
         {!canConfirm && meds.length > 0 && (
           <div className="text-[12px] text-[#B45309] font-semibold text-center flex items-center justify-center gap-1">
             <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0" strokeWidth={1.75} />
@@ -1549,10 +1660,6 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
           <Check className="w-5 h-5" strokeWidth={1.75} />
           <span>{labels.confirmAllBtn}</span>
         </button>
-
-        <p className="text-[11px] text-[#5A6B68] text-center leading-snug">
-          {labels.footerDisclaimer}
-        </p>
       </div>
 
       {/* Manual Add Medicine Modal */}

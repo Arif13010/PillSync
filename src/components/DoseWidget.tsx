@@ -5,6 +5,7 @@ import type { StoredReminder } from '../services/db';
 import { HeroRing } from './ui/HeroRing';
 import { CoachLine } from './ui/CoachLine';
 import { SPRING_CONFIG } from './ui/RollingNumber';
+import { formatTime12h, getDayPeriodLabel } from '../utils/dateFormat';
 
 export type DoseWidgetSize = 'small' | 'medium';
 
@@ -13,6 +14,8 @@ export interface DoseWidgetProps {
   takenCount: number;
   totalCount: number;
   daysLeft?: number | null;
+  followUpDays?: number | null;
+  firstDosePending?: boolean;
   size?: DoseWidgetSize;
   /** When true, renders a subtle Small/Medium live preview switcher frame */
   livePreview?: boolean;
@@ -23,12 +26,11 @@ export interface DoseWidgetProps {
   markTakenLabel?: string;
 }
 
-function getTargetEpochMillis(hhmm: string): { minsUntil: number; targetEpochMillis: number } | null {
+function getTargetEpochMillis(hhmm: string, now: Date = new Date()): { minsUntil: number; targetEpochMillis: number } | null {
   const [hStr, mStr] = hhmm.split(':');
   const h = parseInt(hStr, 10);
   const m = parseInt(mStr, 10);
   if (Number.isNaN(h) || Number.isNaN(m)) return null;
-  const now = new Date();
   const target = new Date(now);
   target.setHours(h, m, 0, 0);
   const diffMs = target.getTime() - now.getTime();
@@ -55,18 +57,37 @@ export function buildGlanceCoachLine(params: {
   takenCount: number;
   totalCount: number;
   daysLeft?: number | null;
+  followUpDays?: number | null;
+  firstDosePending?: boolean;
   allSyncedLabel?: string;
 }): string {
-  const { nextDue, takenCount, totalCount, daysLeft, allSyncedLabel = 'All doses logged' } = params;
+  const {
+    nextDue,
+    takenCount,
+    totalCount,
+    daysLeft,
+    followUpDays = null,
+    firstDosePending = false,
+    allSyncedLabel = 'All doses logged',
+  } = params;
   if (totalCount === 0) return 'Your shelf is clear';
   if (!nextDue) {
     return takenCount >= totalCount ? allSyncedLabel : 'All doses logged';
+  }
+  const time12h = formatTime12h(nextDue.doseTime);
+  if (firstDosePending || (takenCount === 0 && typeof followUpDays === 'number' && followUpDays > 0)) {
+    const period = getDayPeriodLabel(nextDue.doseTime, true, false).toLowerCase();
+    const followUpSuffix =
+      typeof followUpDays === 'number' && followUpDays > 0
+        ? ` · ${followUpDays}-day follow-up`
+        : '';
+    return `First dose ${period} at ${time12h}${followUpSuffix}`;
   }
   const timingPart = formatMealCoachPart(nextDue);
   if (typeof daysLeft === 'number' && daysLeft >= 0) {
     return `${timingPart} · ${daysLeft}d left`;
   }
-  return `${timingPart} · ${nextDue.doseTime}`;
+  return `${timingPart} · ${time12h}`;
 }
 
 export function computeGlanceWidgetSnapshot(params: {
@@ -74,24 +95,30 @@ export function computeGlanceWidgetSnapshot(params: {
   takenCount: number;
   totalCount: number;
   daysLeft?: number | null;
+  followUpDays?: number | null;
+  firstDosePending?: boolean;
   nextDoseLabel?: string;
   todayLabel?: string;
   allSyncedLabel?: string;
   markTakenLabel?: string;
   dateStr?: string;
+  now?: Date;
 }) {
   const {
     nextDue,
     takenCount,
     totalCount,
     daysLeft = null,
+    followUpDays = null,
+    firstDosePending = false,
     nextDoseLabel = 'NEXT DOSE',
     todayLabel = 'TODAY',
     allSyncedLabel = 'All doses logged',
     markTakenLabel = 'Mark Taken',
     dateStr = '',
+    now = new Date(),
   } = params;
-  const timing = nextDue ? getTargetEpochMillis(nextDue.doseTime) : null;
+  const timing = nextDue ? getTargetEpochMillis(nextDue.doseTime, now) : null;
   const minsUntil = timing ? timing.minsUntil : null;
   const showCountdown = nextDue !== null && minsUntil !== null && minsUntil >= 0 && minsUntil <= 90;
   const progressPercent =
@@ -101,6 +128,8 @@ export function computeGlanceWidgetSnapshot(params: {
     takenCount,
     totalCount,
     daysLeft,
+    followUpDays,
+    firstDosePending,
     allSyncedLabel,
   });
 
@@ -133,6 +162,8 @@ export const DoseWidget: React.FC<DoseWidgetProps> = ({
   takenCount,
   totalCount,
   daysLeft = null,
+  followUpDays = null,
+  firstDosePending = false,
   size = 'medium',
   livePreview = false,
   onMarkTaken,
@@ -151,6 +182,8 @@ export const DoseWidget: React.FC<DoseWidgetProps> = ({
     takenCount,
     totalCount,
     daysLeft,
+    followUpDays,
+    firstDosePending,
     nextDoseLabel,
     todayLabel,
     allSyncedLabel,

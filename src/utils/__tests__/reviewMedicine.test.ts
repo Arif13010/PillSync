@@ -153,4 +153,27 @@ for (const lang of SUPPORTED_LANGUAGES) {
   assert.ok(lbl.suggestedTag && lbl.aiSuggestedTag && lbl.usuallyNightConflict);
 }
 
+// 7. Human clinical copy rules (DESIGN.md Section 10)
+{
+  const zeroSlotSentence = buildMedicineSentenceFromTemplate(
+    { name: 'Mystery Tab', form: 'tablet', dose: '1 tablet', frequency: '0-0-0-0', doseSchedule: { morning: 0, afternoon: 0, night: 0, bedtime: 0 }, durationDays: 2 },
+    'en'
+  );
+  assert.equal(zeroSlotSentence, 'Pick when to take this');
+
+  const soapSentence = buildMedicineSentenceFromTemplate(
+    { name: 'Perobar Soap', form: 'solution', dose: '1 dose', frequency: '1-0-1', doseSchedule: { morning: 1, afternoon: 0, night: 1, bedtime: 0 }, durationDays: 5 },
+    'en'
+  );
+  assert.match(soapSentence, /Use as directed during bath/i);
+  assert.doesNotMatch(soapSentence, /Use 1 dose/i);
+
+  const creamSentence = buildMedicineSentenceFromTemplate(
+    { name: 'Candid Cream', form: 'cream', applicationArea: 'affected_area', dose: '1 dose', frequency: '0-0-1', doseSchedule: { morning: 0, afternoon: 0, night: 1, bedtime: 0 }, durationDays: 2 },
+    'en'
+  );
+  assert.match(creamSentence, /Apply a thin layer to affected area/i);
+  assert.doesNotMatch(creamSentence, /Use 1 dose/i);
+}
+
 console.log('All PillSync Review Card & Timing Reference Tests PASSED!');

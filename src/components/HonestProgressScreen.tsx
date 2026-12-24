@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Check, CheckCircle2, AlertTriangle, RefreshCw, Loader2, Sparkles, Clock } from 'lucide-react';
+import { AlertTriangle, Clock, RefreshCw } from 'lucide-react';
 import { LanguageConfig } from '../data/translations';
+import { HeroRing } from './ui/HeroRing';
+import { CoachLine } from './ui/CoachLine';
 
 export type HonestProgressStatus = 'running' | 'slow' | 'retrying' | 'error' | 'complete';
 
@@ -29,6 +31,12 @@ export interface HonestProgressScreenProps {
   configureAiLabel?: string;
 }
 
+/**
+ * Reading Progress Screen — locked Data genre:
+ * 1 centered spring-animated Hero Progress Ring (`tabular-nums` rolling `%`) in #0F6E63
+ * paired with 1 plain-English live status line below (no horizontal bar, no blue spinner,
+ * no duplicated status text).
+ */
 export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
   title,
   subtitle,
@@ -37,7 +45,6 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
   currentStepIndex,
   status,
   errorMessage,
-  thumbnailBase64,
   tips = [],
   language,
   isLargeText = false,
@@ -62,7 +69,6 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
   const isComplete = status === 'complete';
   const isRetrying = status === 'retrying';
 
-  // Observe prefers-reduced-motion media query
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -72,7 +78,6 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
     return () => mq.removeEventListener?.('change', handler);
   }, []);
 
-  // Rotating helpful tips every 4 seconds with gentle opacity fade
   useEffect(() => {
     if (!tips || tips.length <= 1 || isError || isComplete) return;
     let fadeTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -93,286 +98,147 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
     };
   }, [tips, isError, isComplete, reducedMotion]);
 
-  // Clamp progress & quantize slightly in reduced motion mode
   const clamped = Math.max(0, Math.min(100, progress));
   const roundedPercent = Math.round(clamped);
-  const steppedPercent = reducedMotion ? Math.round(roundedPercent / 5) * 5 : roundedPercent;
-  const displayPercent = isComplete ? 100 : steppedPercent;
+  const displayPercent = isComplete ? 100 : roundedPercent;
 
-  // Compositor-only transform: fills from left in LTR, from right in RTL
-  const fillTranslatePercent = isRtl ? 100 - displayPercent : displayPercent - 100;
+  // Single live status line (never duplicated between subtitle and checklist)
+  const liveStatusLine = isError
+    ? errorMessage || subtitle
+    : subtitle || steps[Math.min(Math.max(0, currentStepIndex), Math.max(0, steps.length - 1))] || '';
 
-  const currentStepLabel =
-    isComplete
-      ? subtitle
-      : isError
-      ? errorMessage || subtitle
-      : steps[Math.min(Math.max(0, currentStepIndex), steps.length - 1)] || subtitle;
-
-  // Announce ONLY step/status changes in aria-live="polite" (never every 1%)
-  const liveAnnouncement = isError
-    ? `${subtitle}. ${errorMessage || ''}`
-    : isComplete
-    ? `${title} ${subtitle}`
-    : isRetrying
-    ? subtitle
-    : steps[currentStepIndex] || subtitle;
+  const ringTone = isError ? 'danger' : isComplete ? 'good' : isRetrying ? 'warn' : 'accent';
+  const ringLabel = isError ? 'PAUSED' : isComplete ? 'READY' : isRetrying ? 'RETRYING' : 'READING';
 
   return (
     <div
       dir={isRtl ? 'rtl' : 'ltr'}
-      style={{ fontFamily: language.fontFamily }}
+      style={{
+        fontFamily: language.fontFamily,
+        paddingBottom: compact ? undefined : 'calc(16px + env(safe-area-inset-bottom))',
+      }}
       className={
         compact
           ? 'w-full bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-4 space-y-4'
-          : 'flex-1 min-h-full bg-[#F7F8F6] flex flex-col items-center justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 overflow-y-auto'
+          : 'flex-1 min-h-full bg-[#F7F8F6] flex flex-col items-center justify-center px-4 pt-[max(16px,env(safe-area-inset-top))] overflow-y-auto'
       }
     >
-      {/* Screen reader polite region: announces step & state transitions only */}
+      {/* Screen reader polite region: announces state/step changes only */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
-        {liveAnnouncement}
+        {liveStatusLine}
       </div>
 
       <div
         className={
           compact
-            ? 'w-full space-y-4'
-            : 'w-full max-w-md bg-white border border-[#DFDDD4] rounded-2xl p-6 space-y-5'
+            ? 'w-full flex flex-col items-center text-center space-y-4'
+            : 'w-full max-w-md bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-6 flex flex-col items-center text-center space-y-6'
         }
       >
-        {/* Top Visual: 96px captured prescription thumbnail with soft green scan line, or translation emblem */}
-        <div className="flex flex-col items-center text-center space-y-3">
-          {thumbnailBase64 ? (
-            <div className="relative w-24 h-24 rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 shadow-xs shrink-0">
-              <img
-                src={thumbnailBase64}
-                alt="Captured prescription"
-                className="w-full h-full object-cover"
-              />
-              {/* Soft green scanning line moving up and down via transform + opacity */}
-              {!isError && !isComplete && !reducedMotion && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[#0F6E63] animate-ps-scan"
-                />
-              )}
-              {isComplete && (
-                <div className="absolute inset-0 bg-[#0F6E63]/20 flex items-center justify-center">
-                  <div className="w-9 h-9 rounded-full bg-[#0F6E63] text-white flex items-center justify-center shadow-sm">
-                    <Check className="w-5 h-5" />
-                  </div>
-                </div>
-              )}
-              {isError && (
-                <div className="absolute inset-0 bg-amber-500/20 flex items-center justify-center">
-                  <div className="w-9 h-9 rounded-full bg-amber-600 text-white flex items-center justify-center shadow-sm">
-                    <AlertTriangle className="w-5 h-5" />
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div
-              className={`w-14 h-14 rounded-2xl flex items-center justify-center ${
-                isError
-                  ? 'bg-[#FEE2E2] text-[#B91C1C] border border-[#B91C1C]/30'
-                  : isComplete
-                  ? 'bg-[#E7F3F1] text-[#15803D] border border-[#15803D]/30'
-                  : 'bg-[#F7F8F6] text-[#0F6E63] border border-[#E4E8E5]'
-              }`}
-            >
-              {isError ? (
-                <AlertTriangle className="w-7 h-7" />
-              ) : isComplete ? (
-                <CheckCircle2 className="w-7 h-7" />
-              ) : (
-                <Sparkles className="w-6 h-6" />
-              )}
-            </div>
-          )}
+        <h2
+          className={`font-semibold text-[#111817] tracking-[-0.02em] leading-snug ${
+            isLargeText ? 'text-[22px]' : 'text-[17px]'
+          }`}
+        >
+          {title}
+        </h2>
 
-          {/* Title & One-Line Plain Subtitle */}
-          <div className="space-y-1 max-w-sm">
-            <h2
-              className={`font-bold text-slate-900 leading-snug ${
-                isLargeText ? 'text-xl' : 'text-lg'
-              }`}
-            >
-              {title}
-            </h2>
-            <p
-              className={`leading-snug flex items-center justify-center gap-1.5 ${
-                isLargeText ? 'text-sm' : 'text-xs'
-              } ${
-                isError
-                  ? 'text-amber-800 font-semibold'
-                  : isRetrying
-                  ? 'text-amber-700 font-semibold'
-                  : isComplete
-                  ? 'text-[#0F6E63] font-semibold'
-                  : 'text-slate-600'
-              }`}
-            >
-              {isRetrying && (
+        {/* 1 Centered Spring-Animated Hero Progress Ring */}
+        <HeroRing
+          value={displayPercent}
+          max={100}
+          size={compact ? 136 : 184}
+          strokeWidth={compact ? 12 : 14}
+          tone={ringTone}
+          suffix="%"
+          label={ringLabel}
+          ariaLabel={`${displayPercent}% — ${liveStatusLine}`}
+        />
+
+        {/* 1 Plain-English Live Status Line */}
+        <CoachLine
+          tone={isError ? 'danger' : isComplete ? 'good' : isRetrying ? 'warn' : 'neutral'}
+          className={`max-w-xs ${isLargeText ? 'text-[16px]' : 'text-[15px]'}`}
+        >
+          {liveStatusLine}
+        </CoachLine>
+
+        {/* Minimal Teal Step Indicator Dots (no duplicate step text, no blue spinner) */}
+        {!isError && !isComplete && steps.length > 1 && (
+          <div className="flex items-center justify-center gap-2" aria-hidden="true">
+            {steps.map((_, idx) => {
+              const isActive = idx <= currentStepIndex;
+              const isCurrent = idx === currentStepIndex;
+              return (
                 <span
-                  aria-hidden="true"
-                  className="w-2 h-2 rounded-full bg-amber-500 shrink-0 inline-block"
-                />
-              )}
-              <span>{subtitle}</span>
-            </p>
-          </div>
-        </div>
-
-        {/* 12px Rounded Progress Bar + Bold Percentage */}
-        <div className="flex items-center gap-3">
-          <div
-            role="progressbar"
-            aria-valuenow={displayPercent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuetext={currentStepLabel}
-            className="flex-1 h-3 bg-slate-100 border border-slate-200/80 rounded-full overflow-hidden relative"
-          >
-            <div
-              className={`w-full h-full rounded-full relative overflow-hidden ${
-                reducedMotion ? '' : 'transition-transform duration-150 ease-out'
-              } ${
-                isError
-                  ? 'bg-[#B91C1C]'
-                  : isComplete
-                  ? 'bg-[#15803D]'
-                  : 'bg-[#0F6E63]'
-              }`}
-              style={{
-                transform: `translateX(${fillTranslatePercent}%)`,
-                willChange: 'transform',
-              }}
-            >
-              {/* Subtle progress highlight paused on retry, error, complete, or reduced motion */}
-              {!isError && !isComplete && !isRetrying && !reducedMotion && (
-                <div
-                  aria-hidden="true"
-                  className={`absolute inset-y-0 w-1/3 bg-white/25 ${
-                    isRtl ? 'animate-ps-shimmer-rtl' : 'animate-ps-shimmer-ltr'
+                  key={idx}
+                  className={`h-1.5 rounded-[9999px] transition-all duration-300 ${
+                    isCurrent
+                      ? 'w-6 bg-[#0F6E63]'
+                      : isActive
+                      ? 'w-2 bg-[#0F6E63]/50'
+                      : 'w-2 bg-[#E4E8E5]'
                   }`}
                 />
-              )}
-            </div>
+              );
+            })}
           </div>
+        )}
 
-          <span
-            dir="ltr"
-            className={`font-bold tabular-nums shrink-0 min-w-[3ch] text-right ${
-              isLargeText ? 'text-base' : 'text-sm'
-            } ${isError ? 'text-amber-700' : isComplete ? 'text-[#0F6E63]' : 'text-slate-900'}`}
-          >
-            {displayPercent}%
-          </span>
-        </div>
-
-        {/* Vertical Step Checklist */}
-        <ul className="space-y-2.5 pt-1" aria-label={title}>
-          {steps.map((stepLabel, idx) => {
-            const stepDone = isComplete || idx < currentStepIndex;
-            const stepCurrent = !isComplete && !isError && idx === currentStepIndex;
-            return (
-              <li key={idx} className="flex items-center gap-3">
-                {stepDone ? (
-                  <span className="w-5 h-5 rounded-full bg-[#0F6E63]/15 text-[#0F6E63] flex items-center justify-center shrink-0">
-                    <Check className="w-3.5 h-3.5" strokeWidth={2.75} />
-                  </span>
-                ) : stepCurrent ? (
-                  <span className="w-5 h-5 rounded-full bg-blue-50 text-[#0F6E63] flex items-center justify-center shrink-0">
-                    <Loader2
-                      className={`w-3.5 h-3.5 ${reducedMotion ? '' : 'animate-spin'}`}
-                    />
-                  </span>
-                ) : (
-                  <span className="w-5 h-5 rounded-full border border-slate-300 bg-white shrink-0" />
-                )}
-
-                <span
-                  className={`leading-snug ${isLargeText ? 'text-sm' : 'text-xs'} ${
-                    stepDone
-                      ? 'text-slate-800 font-semibold'
-                      : stepCurrent
-                      ? isError
-                        ? 'text-amber-800 font-bold'
-                        : 'text-[#0F6E63] font-bold'
-                      : 'text-slate-400 font-medium'
-                  }`}
-                >
-                  {stepLabel}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-
-        {/* Error Box & Recovery Buttons */}
+        {/* Error Recovery Actions */}
         {isError ? (
-          <div className="space-y-3 pt-1">
-            {errorMessage && (
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-900 leading-relaxed">
-                {errorMessage}
-              </div>
+          <div className="w-full space-y-2 pt-2">
+            {onConfigureAi && (
+              <button
+                type="button"
+                onClick={onConfigureAi}
+                className="w-full min-h-[44px] px-4 py-2 bg-[#0F6E63] hover:bg-[#0B5A51] text-white rounded-[16px] font-semibold text-[15px] flex items-center justify-center gap-2 transition-colors"
+              >
+                <AlertTriangle className="w-4 h-4" strokeWidth={1.75} />
+                <span>{configureAiLabel}</span>
+              </button>
             )}
 
-            <div className="grid grid-cols-1 gap-2">
-              {onConfigureAi && (
+            {onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="w-full min-h-[44px] px-4 py-2 bg-[#0F6E63] hover:bg-[#0B5A51] text-white rounded-[16px] font-semibold text-[15px] flex items-center justify-center gap-2 transition-colors"
+              >
+                <RefreshCw className="w-4 h-4" strokeWidth={1.75} />
+                <span>{retryLabel}</span>
+              </button>
+            )}
+
+            <div className="grid grid-cols-2 gap-2">
+              {onEnterManually && (
                 <button
                   type="button"
-                  onClick={onConfigureAi}
-                  className="w-full min-h-[44px] px-4 py-2.5 bg-[#0F6E63] hover:bg-emerald-700 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-colors"
+                  onClick={onEnterManually}
+                  className="min-h-[44px] px-3 py-2 bg-[#F1F4F2] hover:bg-[#E4E8E5] text-[#111817] rounded-[16px] font-semibold text-[14px] transition-colors"
                 >
-                  <Sparkles className="w-4 h-4" />
-                  <span>{configureAiLabel}</span>
+                  {enterManuallyLabel}
                 </button>
               )}
 
-              {onRetry && (
+              {onSaveForLater && (
                 <button
                   type="button"
-                  onClick={onRetry}
-                  className="w-full min-h-[44px] px-4 py-2.5 bg-[#0F6E63] hover:bg-blue-700 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-colors"
+                  onClick={onSaveForLater}
+                  className="min-h-[44px] px-3 py-2 bg-[#E7F3F1] text-[#0F6E63] rounded-[16px] font-semibold text-[14px] transition-colors"
                 >
-                  <RefreshCw className="w-4 h-4" />
-                  <span>{retryLabel}</span>
+                  {saveForLaterLabel}
                 </button>
               )}
-
-              <div className="grid grid-cols-2 gap-2">
-                {onEnterManually && (
-                  <button
-                    type="button"
-                    onClick={onEnterManually}
-                    className="min-h-[44px] px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl font-semibold text-xs transition-colors"
-                  >
-                    {enterManuallyLabel}
-                  </button>
-                )}
-
-                {onSaveForLater && (
-                  <button
-                    type="button"
-                    onClick={onSaveForLater}
-                    className="min-h-[44px] px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-[#0F6E63] border border-emerald-200 rounded-xl font-semibold text-xs transition-colors"
-                  >
-                    {saveForLaterLabel}
-                  </button>
-                )}
-              </div>
             </div>
           </div>
         ) : (
-          /* Rotating Tip every 4s */
           tips.length > 0 &&
           !isComplete && (
-            <div className="pt-2 border-t border-slate-100 text-center min-h-[2.5rem] flex items-center justify-center">
+            <div className="w-full pt-4 border-t border-[#E4E8E5] min-h-[40px] flex items-center justify-center">
               <p
-                className={`text-slate-500 leading-snug ${
-                  isLargeText ? 'text-xs' : 'text-[11px]'
+                className={`text-[#5A6B68] leading-snug ${
+                  isLargeText ? 'text-[14px]' : 'text-[13px]'
                 } ${reducedMotion ? '' : 'transition-opacity duration-200'}`}
                 style={{ opacity: tipVisible ? 1 : 0 }}
               >
@@ -382,17 +248,14 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
           )
         )}
 
-        {/* Bottom Cancel Text Button */}
         {onCancel && !isComplete && (
-          <div className="text-center pt-1">
-            <button
-              type="button"
-              onClick={onCancel}
-              className="min-h-[44px] px-6 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors"
-            >
-              {cancelLabel}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            className="min-h-[44px] px-6 text-[14px] font-semibold text-[#5A6B68] hover:text-[#111817] hover:bg-[#F1F4F2] rounded-[16px] transition-colors"
+          >
+            {cancelLabel}
+          </button>
         )}
       </div>
     </div>
@@ -421,12 +284,15 @@ export const OfflineQueuedConfirmation: React.FC<OfflineQueuedConfirmationProps>
   return (
     <div
       dir={language.isRtl ? 'rtl' : 'ltr'}
-      style={{ fontFamily: language.fontFamily }}
-      className="flex-1 min-h-full bg-[#F4F7FB] flex flex-col items-center justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6"
+      style={{
+        fontFamily: language.fontFamily,
+        paddingBottom: 'calc(16px + env(safe-area-inset-bottom))',
+      }}
+      className="flex-1 min-h-full bg-[#F7F8F6] flex flex-col items-center justify-center px-4 pt-[max(16px,env(safe-area-inset-top))]"
     >
-      <div className="w-full max-w-md bg-white border border-slate-200 rounded-3xl p-6 shadow-sm text-center space-y-4">
+      <div className="w-full max-w-md bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-6 text-center space-y-4">
         {thumbnailBase64 && (
-          <div className="w-24 h-24 rounded-2xl overflow-hidden border border-slate-200 mx-auto">
+          <div className="w-24 h-24 rounded-[16px] overflow-hidden border border-[#E4E8E5] mx-auto">
             <img
               src={thumbnailBase64}
               alt="Saved prescription"
@@ -435,15 +301,15 @@ export const OfflineQueuedConfirmation: React.FC<OfflineQueuedConfirmationProps>
           </div>
         )}
 
-        <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
-          <Clock className="w-6 h-6" />
+        <div className="w-12 h-12 rounded-[16px] bg-[#FEF3C7] text-[#B45309] flex items-center justify-center mx-auto">
+          <Clock className="w-6 h-6" strokeWidth={1.75} />
         </div>
 
-        <div className="space-y-1.5">
-          <h2 className={`font-bold text-slate-900 ${isLargeText ? 'text-xl' : 'text-lg'}`}>
+        <div className="space-y-2">
+          <h2 className={`font-semibold text-[#111817] ${isLargeText ? 'text-[22px]' : 'text-[17px]'}`}>
             {title}
           </h2>
-          <p className={`text-slate-600 leading-relaxed ${isLargeText ? 'text-sm' : 'text-xs'}`}>
+          <p className={`text-[#5A6B68] leading-relaxed ${isLargeText ? 'text-[15px]' : 'text-[14px]'}`}>
             {description}
           </p>
         </div>
@@ -451,7 +317,7 @@ export const OfflineQueuedConfirmation: React.FC<OfflineQueuedConfirmationProps>
         <button
           type="button"
           onClick={onDone}
-          className="w-full min-h-[44px] bg-[#0F6E63] hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition-colors"
+          className="w-full min-h-[44px] bg-[#0F6E63] hover:bg-[#0B5A51] text-white font-semibold rounded-[16px] text-[15px] transition-colors"
         >
           {doneLabel}
         </button>

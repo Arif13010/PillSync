@@ -18,6 +18,7 @@ import {
   buildMedicineSentenceFromTemplate,
   toSupportedLang,
 } from '../translations/glossary';
+import { formatCourseDayLabel, formatTime12h } from '../utils/dateFormat';
 
 export const DEFAULT_MEAL_TIMES: MealTimesConfig = {
   wake: '07:00',
@@ -180,9 +181,9 @@ export function getDefaultFirstDoseSelection(
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
   const candidates = [
-    { time: mealTimes.breakfast, label: 'Morning (Breakfast)' },
-    { time: mealTimes.lunch, label: 'Afternoon (Lunch)' },
-    { time: mealTimes.dinner, label: 'Night (Dinner)' },
+    { time: mealTimes.breakfast, label: 'Morning' },
+    { time: mealTimes.lunch, label: 'Afternoon' },
+    { time: mealTimes.dinner, label: 'Tonight' },
     { time: mealTimes.bedtime, label: 'Bedtime' },
   ];
 
@@ -760,7 +761,8 @@ export function buildReminderNotificationPayload(
   reminder: StoredReminder,
   medicine: StoredMedicine | undefined,
   langCode: string,
-  hideMedicineNamesInNotifications: boolean
+  hideMedicineNamesInNotifications: boolean,
+  dateStr?: string
 ): { title: string; body: string } {
   if (hideMedicineNamesInNotifications) {
     return {
@@ -770,9 +772,48 @@ export function buildReminderNotificationPayload(
   }
 
   const lang = toSupportedLang(langCode);
-  const strengthStr = medicine?.strength ? ` ${medicine.strength}` : '';
+  const strengthStr =
+    medicine?.strength && !reminder.medicineName.toLowerCase().includes(medicine.strength.toLowerCase())
+      ? ` ${medicine.strength}`
+      : '';
   const formId = normalizeFormId(medicine?.form || reminder.medicineForm);
   const formDef = getMedicineFormDef(formId);
+  const humanTime = formatTime12h(reminder.doseTime);
+  const effectiveDate = dateStr || reminder.startDate || getLocalDateStr();
+  const hour = parseInt((reminder.doseTime || '08:00').split(':')[0], 10);
+  const mealSlot =
+    reminder.slotKey === 'morning'
+      ? 'Morning dose'
+      : reminder.slotKey === 'afternoon'
+      ? 'Lunchtime dose'
+      : reminder.slotKey === 'night'
+      ? 'Night dose'
+      : reminder.slotKey === 'bedtime'
+      ? 'Bedtime dose'
+      : hour < 11
+      ? 'Morning dose'
+      : hour < 16
+      ? 'Lunchtime dose'
+      : hour < 21
+      ? 'Night dose'
+      : 'Bedtime dose';
+  const courseDay = formatCourseDayLabel({
+    startDate: reminder.startDate,
+    courseEndDate: reminder.courseEndDate,
+    ongoing: reminder.ongoing,
+    dateStr: effectiveDate,
+    slotKey: reminder.slotKey,
+  });
+  const courseSuffix = courseDay ? ` (${courseDay})` : '';
+  const soapCheckText = `${reminder.medicineName} ${medicine?.form || ''} ${medicine?.instructions || ''}`;
+  const isSoapItem = /\b(soap|cleanser|face\s*wash|body\s*wash|bath\s*bar)\b/i.test(soapCheckText);
+
+  if (isSoapItem && lang === 'en') {
+    return {
+      title: `${reminder.medicineName}${strengthStr} · ${humanTime}`,
+      body: `${mealSlot}: Use ${reminder.medicineName}${strengthStr} as directed during bath${courseSuffix}.`,
+    };
+  }
 
   if (formId && isTopicalForm(formId)) {
     const areaEn = resolveApplicationAreaLabel(
@@ -781,7 +822,7 @@ export function buildReminderNotificationPayload(
     );
     const text =
       lang === 'en'
-        ? `Time to apply ${reminder.medicineName}${strengthStr} on ${areaEn}.`
+        ? `${mealSlot}: Apply ${reminder.medicineName}${strengthStr} on ${areaEn}${courseSuffix}.`
         : buildFormAwareReminderAlertText(
             `${reminder.medicineName}${strengthStr}`,
             formId,
@@ -789,7 +830,7 @@ export function buildReminderNotificationPayload(
             lang
           );
     return {
-      title: `${reminder.medicineName}${strengthStr} (${reminder.doseTime})`,
+      title: `${reminder.medicineName}${strengthStr} · ${humanTime}`,
       body: text,
     };
   }
@@ -801,22 +842,13 @@ export function buildReminderNotificationPayload(
       oral && reminder.foodTiming && reminder.foodTiming !== 'unspecified'
         ? ` ${reminder.foodTiming.replace(/_/g, ' ')}`
         : '';
-    const hour = parseInt((reminder.doseTime || '08:00').split(':')[0], 10);
-    const mealSlot =
-      hour < 11
-        ? 'Morning dose'
-        : hour < 16
-        ? 'Lunchtime dose'
-        : hour < 21
-        ? 'Evening dose'
-        : 'Bedtime dose';
     const actionPrefix =
       formDef && formDef.verb !== 'Take'
         ? `${formDef.verb}: `
         : '';
     return {
-      title: `${reminder.medicineName}${strengthStr} (${reminder.doseTime})`,
-      body: `${mealSlot}: ${actionPrefix}${reminder.medicineName}${strengthStr}${dosePart}${ft}. Tap to log and keep your rhythm steady.`,
+      title: `${reminder.medicineName}${strengthStr} · ${humanTime}`,
+      body: `${mealSlot}: ${actionPrefix}${reminder.medicineName}${strengthStr}${dosePart}${ft}${courseSuffix}. Tap to log and keep your rhythm steady.`,
     };
   }
 
@@ -832,7 +864,7 @@ export function buildReminderNotificationPayload(
         );
 
   return {
-    title: `${reminder.medicineName}${strengthStr} (${reminder.doseTime})`,
+    title: `${reminder.medicineName}${strengthStr} · ${humanTime}`,
     body: localizedSentence,
   };
 }

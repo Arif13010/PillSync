@@ -26,6 +26,7 @@ import {
 } from '../translations/glossary';
 import { generateTranslatedPrescriptionPdf } from '../services/pdfExport';
 import { ensureLanguageFontsLoaded } from '../utils/fontLoader';
+import { formatHumanDate } from '../utils/dateFormat';
 import { MedicineTranslationCard } from './MedicineTranslationCard';
 import { ManualMedicineModal } from './ManualMedicineModal';
 import { HonestProgressScreen, HonestProgressStatus } from './HonestProgressScreen';
@@ -325,9 +326,10 @@ export const PrescriptionTranslationView: React.FC<PrescriptionTranslationViewPr
       return `• ${namePart}: ${sentence}`;
     });
 
+    const humanVisitDate = formatHumanDate(prescription.prescriptionDate);
     const parts = [
       `PillSync — ${ui.headerTitle} (${selectedLanguage.nativeName})`,
-      `${ui.visitDate}: ${prescription.prescriptionDate}`,
+      `${ui.visitDate}: ${humanVisitDate}`,
       prescription.doctorName ? `${ui.doctorLabel}: ${prescription.doctorName}` : '',
       prescription.clinic ? `${ui.clinicLabel}: ${prescription.clinic}` : '',
       rxTexts.followUpText ? `${ui.followUpLabel}: ${rxTexts.followUpText}` : '',
@@ -415,26 +417,30 @@ export const PrescriptionTranslationView: React.FC<PrescriptionTranslationViewPr
       className="flex-1 flex flex-col bg-[#F7F8F6] overflow-y-auto min-h-full"
       style={{ fontFamily: selectedLanguage.fontFamily }}
     >
-      {/* Committed Teal Top Header */}
-      <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3.5 bg-[#0F6E63] text-white sticky top-0 z-20 shrink-0 flex items-center justify-between">
-        <div className="flex items-center gap-2.5 min-w-0">
+      {/* Unified #F7F8F6 Light Header (keeps status-bar icons crisp) */}
+      <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 bg-[#F7F8F6] border-b border-[#E4E8E5] sticky top-0 z-20 shrink-0 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-3 min-w-0">
           <button
+            type="button"
             onClick={onBack}
-            className="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white flex items-center justify-center transition-colors shrink-0"
+            className="w-10 h-10 rounded-[16px] bg-[#FFFFFF] hover:border-[#0F6E63] border border-[#E4E8E5] text-[#111817] flex items-center justify-center transition-colors shrink-0"
             title="Back"
+            aria-label="Back"
           >
-            <ArrowLeft className={`w-4 h-4 ${isUrdu ? 'rotate-180' : ''}`} />
+            <ArrowLeft className={`w-4 h-4 ${isUrdu ? 'rotate-180' : ''}`} strokeWidth={1.75} />
           </button>
           <div className="min-w-0">
-            <h2 className="text-base font-extrabold text-white leading-tight truncate">
-              {ui.headerTitle}
+            <h2 className="text-[17px] font-semibold text-[#111817] leading-tight truncate">
+              Prescription
             </h2>
-            <div className="text-[11px] text-[#CBE4EA] flex items-center gap-1.5 font-sans tabular-nums">
-              <span>{prescription.prescriptionDate}</span>
+            <div className="text-[12px] text-[#5A6B68] flex items-center gap-1.5 font-sans min-w-0 mt-0.5">
+              <span className="whitespace-nowrap tabular-nums">
+                {formatHumanDate(prescription.prescriptionDate)}
+              </span>
               {prescription.doctorName && (
                 <>
-                  <span>·</span>
-                  <span className="font-semibold text-white truncate">
+                  <span className="shrink-0">·</span>
+                  <span className="font-medium text-[#111817] truncate">
                     {prescription.doctorName}
                   </span>
                 </>
@@ -444,52 +450,57 @@ export const PrescriptionTranslationView: React.FC<PrescriptionTranslationViewPr
         </div>
 
         {/* Action Controls: Large Text Toggle (A+) & Share (Text + PDF) */}
-        <div className="flex items-center gap-1.5 relative shrink-0 font-sans">
+        <div className="flex items-center gap-2 relative shrink-0 font-sans">
           <button
+            type="button"
             onClick={() => setIsLargeText(!isLargeText)}
-            className={`h-9 px-2.5 rounded-xl text-xs font-bold border transition-colors flex items-center gap-1 ${
+            className={`h-10 px-3 rounded-[16px] text-[12px] font-semibold border transition-colors flex items-center gap-1 ${
               isLargeText
-                ? 'bg-white text-[#0F6E63] border-white'
-                : 'bg-white/15 text-white border-white/20 hover:bg-white/25'
+                ? 'bg-[#0F6E63] text-white border-[#0F6E63]'
+                : 'bg-[#FFFFFF] text-[#111817] border-[#E4E8E5] hover:border-[#0F6E63]'
             }`}
             title="A+"
           >
-            <Type className="w-3.5 h-3.5" />
-            <span className="text-[11px]">A+</span>
+            <Type className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <span>A+</span>
           </button>
 
           <button
+            type="button"
             onClick={() => setShowShareMenu(!showShareMenu)}
             disabled={isExportingPdf}
-            className="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 transition-colors flex items-center justify-center"
+            className="w-10 h-10 rounded-[16px] bg-[#FFFFFF] hover:border-[#0F6E63] text-[#111817] border border-[#E4E8E5] transition-colors flex items-center justify-center"
             title={ui.shareText}
+            aria-label={ui.shareText}
           >
             {isExportingPdf ? (
-              <RefreshCw className="w-4 h-4 animate-spin text-white" />
+              <RefreshCw className="w-4 h-4 animate-spin text-[#0F6E63]" strokeWidth={1.75} />
             ) : (
-              <Share2 className="w-4 h-4" />
+              <Share2 className="w-4 h-4" strokeWidth={1.75} />
             )}
           </button>
 
           {showShareMenu && (
             <div
-              className={`absolute top-11 ${
+              className={`absolute top-12 ${
                 isUrdu ? 'left-0' : 'right-0'
-              } w-48 bg-white rounded-2xl border border-[#E4E8E5] border border-slate-200 p-1.5 z-30`}
+              } w-48 bg-[#FFFFFF] rounded-[16px] border border-[#E4E8E5] p-1.5 z-30`}
               style={{ fontFamily: selectedLanguage.fontFamily }}
             >
               <button
+                type="button"
                 onClick={handleShareText}
-                className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl flex items-center gap-2"
+                className="w-full px-3 py-2 text-left text-[13px] font-semibold text-[#111817] hover:bg-[#F7F8F6] rounded-[12px] flex items-center gap-2"
               >
-                <FileText className="w-4 h-4 text-[#0F6E63] shrink-0" />
+                <FileText className="w-4 h-4 text-[#5A6B68] shrink-0" strokeWidth={1.75} />
                 <span>{ui.shareText}</span>
               </button>
               <button
+                type="button"
                 onClick={handleSharePdf}
-                className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl flex items-center gap-2"
+                className="w-full px-3 py-2 text-left text-[13px] font-semibold text-[#111817] hover:bg-[#F7F8F6] rounded-[12px] flex items-center gap-2"
               >
-                <FileDown className="w-4 h-4 text-[#0F6E63] shrink-0" />
+                <FileDown className="w-4 h-4 text-[#5A6B68] shrink-0" strokeWidth={1.75} />
                 <span>{ui.sharePdf}</span>
               </button>
             </div>
@@ -498,28 +509,29 @@ export const PrescriptionTranslationView: React.FC<PrescriptionTranslationViewPr
       </div>
 
       {/* 7-LANGUAGE SELECTOR CHIPS */}
-      <div className="p-3 bg-white border-b border-slate-200 shrink-0">
-        <div className="text-[11px] font-bold text-slate-600 mb-2 flex items-center justify-between">
+      <div className="px-4 py-3 bg-[#FFFFFF] border-b border-[#E4E8E5] shrink-0">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A6B68] mb-2 flex items-center justify-between">
           <span>{ui.viewInLabel}</span>
           {isLoading && (
-            <span className="text-[#0F6E63] font-semibold flex items-center gap-1 text-[10px]">
-              <RefreshCw className="w-3 h-3 animate-spin" />
+            <span className="text-[#0F6E63] font-semibold flex items-center gap-1 text-[11px] normal-case tracking-normal">
+              <RefreshCw className="w-3 h-3 animate-spin" strokeWidth={1.75} />
               <span>{ui.translating}</span>
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
           {SUPPORTED_LANGUAGES.map((lang) => {
             const isSelected = selectedLanguage.code === lang.code;
             return (
               <button
                 key={lang.code}
+                type="button"
                 onClick={() => handleSelectLanguage(lang)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 border cursor-pointer ${
+                className={`px-3 py-1.5 rounded-[9999px] text-[12px] font-semibold transition-colors shrink-0 border cursor-pointer ${
                   isSelected
-                    ? 'bg-[#0F6E63] text-white border-[#0F6E63] shadow-xs'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    ? 'bg-[#0F6E63] text-white border-[#0F6E63]'
+                    : 'bg-[#F1F4F2] text-[#5A6B68] border-[#E4E8E5] hover:border-[#0F6E63]'
                 }`}
                 style={{ fontFamily: lang.fontFamily }}
               >
@@ -577,38 +589,46 @@ export const PrescriptionTranslationView: React.FC<PrescriptionTranslationViewPr
           </div>
         )}
 
-        {/* Localized Prescription Metadata Overview */}
-        <div className="p-3.5 bg-white border border-slate-200 rounded-2xl shadow-xs text-xs space-y-1.5 text-slate-700">
-          <div className="flex justify-between items-center font-bold text-slate-900 pb-1 border-b border-slate-100">
+        {/* Localized Prescription Metadata Overview — Neutral #F1F4F2/#5A6B68 badge */}
+        <div className="p-4 bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] text-[13px] space-y-2 text-[#111817]">
+          <div className="flex justify-between items-center font-semibold text-[#111817] pb-2 border-b border-[#E4E8E5]">
             <span>{ui.summaryTitle}</span>
-            <span className="text-[10px] text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
+            <span className="text-[11px] font-semibold text-[#5A6B68] bg-[#F1F4F2] px-2.5 py-0.5 rounded-[9999px] tabular-nums">
               {ui.medicinesCount(medicines.length)}
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 text-[11px] pt-1">
+          <div className="grid grid-cols-2 gap-3 text-[13px] pt-1">
             <div>
-              <span className="text-slate-400 block">{ui.patientProfile}</span>
-              <span className="font-bold text-slate-800">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A6B68] block">
+                {ui.patientProfile}
+              </span>
+              <span className="font-semibold text-[#111817]">
                 {patientProfile?.name || prescription.patientName || 'Me'}
               </span>
             </div>
             <div>
-              <span className="text-slate-400 block">{ui.visitDate}</span>
-              <span className="font-bold text-slate-800 font-sans" dir="ltr">
-                {prescription.prescriptionDate}
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A6B68] block">
+                {ui.visitDate}
+              </span>
+              <span className="font-semibold text-[#111817] font-sans whitespace-nowrap tabular-nums" dir="ltr">
+                {formatHumanDate(prescription.prescriptionDate)}
               </span>
             </div>
             {prescription.doctorName && (
               <div>
-                <span className="text-slate-400 block">{ui.doctorLabel}</span>
-                <span className="font-bold text-slate-800">{prescription.doctorName}</span>
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A6B68] block">
+                  {ui.doctorLabel}
+                </span>
+                <span className="font-semibold text-[#111817]">{prescription.doctorName}</span>
               </div>
             )}
             {prescription.clinic && (
               <div>
-                <span className="text-slate-400 block">{ui.clinicLabel}</span>
-                <span className="font-bold text-slate-800">{prescription.clinic}</span>
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A6B68] block">
+                  {ui.clinicLabel}
+                </span>
+                <span className="font-semibold text-[#111817]">{prescription.clinic}</span>
               </div>
             )}
           </div>
@@ -616,16 +636,16 @@ export const PrescriptionTranslationView: React.FC<PrescriptionTranslationViewPr
 
         {/* Translated Doctor's Notes & Follow-Up Advice */}
         {(rxTexts.followUpText || rxTexts.notesText) && (
-          <div className="p-3.5 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-2.5">
+          <div className="p-4 bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] space-y-3">
             {rxTexts.followUpText && (
               <div className="space-y-1">
-                <div className="text-[11px] font-bold text-emerald-700 flex items-center gap-1.5">
-                  <CalendarClock className="w-3.5 h-3.5" />
+                <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A6B68] flex items-center gap-1.5">
+                  <CalendarClock className="w-3.5 h-3.5 text-[#5A6B68]" strokeWidth={1.75} />
                   <span>{ui.followUpLabel}</span>
                 </div>
                 <div
-                  className={`font-bold text-slate-900 ${
-                    isLargeText ? 'text-base' : 'text-xs'
+                  className={`font-semibold text-[#111817] ${
+                    isLargeText ? 'text-[16px]' : 'text-[14px]'
                   }`}
                 >
                   {rxTexts.followUpText}
@@ -709,10 +729,13 @@ export const PrescriptionTranslationView: React.FC<PrescriptionTranslationViewPr
         }}
       />
 
-      {/* Localized Statutory Medical Footer */}
-      <div className="p-3 bg-white border-t border-slate-200 shrink-0">
-        <div className="p-2.5 bg-blue-50/70 border border-blue-200/60 rounded-xl flex items-start gap-2 text-[11px] text-slate-700">
-          <Info className="w-3.5 h-3.5 text-[#0F6E63] shrink-0 mt-0.5" />
+      {/* Localized Statutory Medical Footer with full bottom safe-area clearance */}
+      <div
+        className="px-4 pt-3 bg-[#F7F8F6] border-t border-[#E4E8E5] shrink-0"
+        style={{ paddingBottom: 'calc(16px + env(safe-area-inset-bottom))' }}
+      >
+        <div className="p-3 bg-[#F1F4F2] border border-[#E4E8E5] rounded-[16px] flex items-start gap-2 text-[12px] text-[#5A6B68]">
+          <Info className="w-4 h-4 text-[#5A6B68] shrink-0 mt-0.5" strokeWidth={1.75} />
           <span>{ui.disclaimer}</span>
         </div>
       </div>

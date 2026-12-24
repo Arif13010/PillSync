@@ -13,7 +13,6 @@ import {
   RefreshCw,
   Shield,
   SkipForward,
-  Sparkles,
   Star,
   Volume2,
   VolumeX,
@@ -28,9 +27,14 @@ import {
   getLocalDateStr,
   validateCustomReminderForm,
 } from '../services/reminderScheduler';
+import { formatFirstDoseLabel, formatHumanDate } from '../utils/dateFormat';
+import { motion, useReducedMotion } from 'motion/react';
+import { SPRING_CONFIG } from './ui/RollingNumber';
 
 // ---------------------------------------------------------------------------
-// 1. FIRST-DOSE & MISSING-DURATION PROMPT ON PRESCRIPTION CONFIRMATION
+// 1. TWO-STEP ONE-JOB WIZARD (`Set Automatic Reminders`)
+//    Step 1: "When will you take your first dose?"
+//    Step 2 (only if any medicine lacks a duration): "How many days should these run?"
 // ---------------------------------------------------------------------------
 
 export interface ConfirmScheduleDecision {
@@ -56,10 +60,13 @@ export const ConfirmScheduleModal: React.FC<ConfirmScheduleModalProps> = ({
   onCancel,
   onConfirmSchedule,
 }) => {
-  const defaultFirst = getDefaultFirstDoseSelection(mealTimes || DEFAULT_MEAL_TIMES);
+  const prefersReduced = useReducedMotion();
+  const activeMealTimes = mealTimes || DEFAULT_MEAL_TIMES;
+  const defaultFirst = getDefaultFirstDoseSelection(activeMealTimes);
   const todayStr = getLocalDateStr();
   const tomorrowStr = addLocalDays(todayStr, 1);
 
+  const [step, setStep] = useState<1 | 2>(1);
   const [startDate, setStartDate] = useState(defaultFirst.startDate);
   const [firstDoseTime, setFirstDoseTime] = useState(defaultFirst.firstDoseTime);
   const [presetMode, setPresetMode] = useState<'next' | 'tomorrow' | 'custom'>('next');
@@ -69,7 +76,8 @@ export const ConfirmScheduleModal: React.FC<ConfirmScheduleModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      const fresh = getDefaultFirstDoseSelection(mealTimes || DEFAULT_MEAL_TIMES);
+      const fresh = getDefaultFirstDoseSelection(activeMealTimes);
+      setStep(1);
       setStartDate(fresh.startDate);
       setFirstDoseTime(fresh.firstDoseTime);
       setPresetMode('next');
@@ -94,232 +102,280 @@ export const ConfirmScheduleModal: React.FC<ConfirmScheduleModalProps> = ({
   const missingDurationMeds = pendingMeds
     .map((m, idx) => ({ med: m, key: m.tempId || String(idx) }))
     .filter(({ med }) => !med.durationDays && !med.asNeeded);
+  const hasMissingDurations = missingDurationMeds.length > 0;
+  const totalSteps = hasMissingDurations ? 2 : 1;
+
+  const nextSlotLabel = formatFirstDoseLabel(defaultFirst.startDate, defaultFirst.firstDoseTime);
+  const tomorrowLabel = formatFirstDoseLabel(tomorrowStr, activeMealTimes.breakfast || '08:00');
+  const customPreviewLabel = formatFirstDoseLabel(startDate, firstDoseTime);
+
+  const submitDecision = () => {
+    onConfirmSchedule({
+      startDate,
+      firstDoseTime,
+      ongoingByMedicineTempId: ongoingMap,
+      durationOverrideByMedicineTempId: durationMap,
+      importantByMedicineTempId: importantMap,
+    });
+  };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
-      <div className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl text-slate-800 max-h-[90vh] overflow-y-auto space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-blue-100 text-[#0F6E63] flex items-center justify-center">
-              <AlarmClock className="w-5 h-5" />
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#111817]/40 p-0 sm:p-4">
+      <motion.div
+        initial={prefersReduced ? false : { opacity: 0, y: 24 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={prefersReduced ? { duration: 0 } : { type: 'spring', ...SPRING_CONFIG }}
+        className="w-full max-w-md bg-[#F7F8F6] border border-[#E4E8E5] rounded-t-[16px] sm:rounded-[16px] text-[#111817] max-h-[90vh] flex flex-col overflow-hidden"
+      >
+        {/* Sheet Header */}
+        <div className="px-4 pt-4 pb-3 bg-[#FFFFFF] border-b border-[#E4E8E5] flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-[12px] bg-[#E7F3F1] text-[#0F6E63] flex items-center justify-center shrink-0">
+              <AlarmClock className="w-5 h-5" strokeWidth={1.75} />
             </div>
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">Set Automatic Reminders</h3>
-              <p className="text-[11px] text-slate-500">
-                Built from your prescription doses &amp; meal times
+            <div className="min-w-0">
+              <h3 className="text-[17px] font-semibold text-[#111817] leading-tight truncate">
+                Set Automatic Reminders
+              </h3>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5A6B68] mt-0.5 tabular-nums">
+                Step {step} of {totalSteps}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            aria-label="Close reminder confirmation"
-            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center"
+            aria-label="Close reminder setup"
+            className="w-9 h-9 rounded-[12px] bg-[#F7F8F6] border border-[#E4E8E5] text-[#5A6B68] hover:text-[#111817] flex items-center justify-center shrink-0"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" strokeWidth={1.75} />
           </button>
         </div>
 
-        {/* First dose prompt */}
-        <div className="space-y-2">
-          <label className="block text-xs font-bold text-slate-900">
-            When will you take the first dose?
-          </label>
-          <div className="grid grid-cols-1 gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                const d = getDefaultFirstDoseSelection(mealTimes || DEFAULT_MEAL_TIMES);
-                setStartDate(d.startDate);
-                setFirstDoseTime(d.firstDoseTime);
-                setPresetMode('next');
-              }}
-              className={`p-3 rounded-2xl border text-left text-xs flex items-center justify-between transition-all ${
-                presetMode === 'next'
-                  ? 'bg-blue-50 border-[#0F6E63] text-[#0F6E63] font-bold'
-                  : 'bg-white border-slate-200 text-slate-700'
-              }`}
-            >
-              <span>Next upcoming slot ({defaultFirst.slotLabel})</span>
-              <span className="font-mono text-[11px]">
-                {defaultFirst.startDate === todayStr ? 'Today' : defaultFirst.startDate} • {defaultFirst.firstDoseTime}
-              </span>
-            </button>
+        {/* Focused One-Question Body */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          {step === 1 ? (
+            <div className="space-y-3">
+              <h4 className="text-[20px] font-semibold text-[#111817] tracking-[-0.02em] leading-snug">
+                When will you take your first dose?
+              </h4>
 
-            <button
-              type="button"
-              onClick={() => {
-                setStartDate(tomorrowStr);
-                setFirstDoseTime(mealTimes?.breakfast || '08:00');
-                setPresetMode('tomorrow');
-              }}
-              className={`p-3 rounded-2xl border text-left text-xs flex items-center justify-between transition-all ${
-                presetMode === 'tomorrow'
-                  ? 'bg-blue-50 border-[#0F6E63] text-[#0F6E63] font-bold'
-                  : 'bg-white border-slate-200 text-slate-700'
-              }`}
-            >
-              <span>Tomorrow morning</span>
-              <span className="font-mono text-[11px]">
-                {tomorrowStr} • {mealTimes?.breakfast || '08:00'}
-              </span>
-            </button>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const d = getDefaultFirstDoseSelection(activeMealTimes);
+                    setStartDate(d.startDate);
+                    setFirstDoseTime(d.firstDoseTime);
+                    setPresetMode('next');
+                  }}
+                  className={`w-full min-h-[52px] px-4 py-3 rounded-[16px] border text-left text-[15px] flex items-center justify-between gap-2 transition-colors ${
+                    presetMode === 'next'
+                      ? 'bg-[#E7F3F1] border-[#0F6E63] text-[#0F6E63] font-semibold'
+                      : 'bg-[#FFFFFF] border-[#E4E8E5] text-[#111817] font-medium'
+                  }`}
+                >
+                  <span className="tabular-nums">{nextSlotLabel}</span>
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] px-2 py-0.5 rounded-[9999px] bg-[#F1F4F2] text-[#5A6B68] shrink-0">
+                    Next up
+                  </span>
+                </button>
 
-            <button
-              type="button"
-              onClick={() => setPresetMode('custom')}
-              className={`p-3 rounded-2xl border text-left text-xs flex items-center justify-between transition-all ${
-                presetMode === 'custom'
-                  ? 'bg-blue-50 border-[#0F6E63] text-[#0F6E63] font-bold'
-                  : 'bg-white border-slate-200 text-slate-700'
-              }`}
-            >
-              <span>Choose another date &amp; first-dose time</span>
-              <Calendar className="w-4 h-4" />
-            </button>
-          </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStartDate(tomorrowStr);
+                    setFirstDoseTime(activeMealTimes.breakfast || '08:00');
+                    setPresetMode('tomorrow');
+                  }}
+                  className={`w-full min-h-[52px] px-4 py-3 rounded-[16px] border text-left text-[15px] flex items-center justify-between gap-2 transition-colors ${
+                    presetMode === 'tomorrow'
+                      ? 'bg-[#E7F3F1] border-[#0F6E63] text-[#0F6E63] font-semibold'
+                      : 'bg-[#FFFFFF] border-[#E4E8E5] text-[#111817] font-medium'
+                  }`}
+                >
+                  <span className="tabular-nums">{tomorrowLabel}</span>
+                </button>
 
-          {presetMode === 'custom' && (
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
-                  Start Date
-                </label>
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full h-10 px-2.5 border border-slate-300 rounded-xl text-xs"
-                />
+                <button
+                  type="button"
+                  onClick={() => setPresetMode('custom')}
+                  className={`w-full min-h-[52px] px-4 py-3 rounded-[16px] border text-left text-[15px] flex items-center justify-between gap-2 transition-colors ${
+                    presetMode === 'custom'
+                      ? 'bg-[#E7F3F1] border-[#0F6E63] text-[#0F6E63] font-semibold'
+                      : 'bg-[#FFFFFF] border-[#E4E8E5] text-[#111817] font-medium'
+                  }`}
+                >
+                  <span>Pick another time</span>
+                  <Calendar className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                </button>
               </div>
-              <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
-                  First Dose Time
-                </label>
-                <input
-                  type="time"
-                  value={firstDoseTime}
-                  onChange={(e) => setFirstDoseTime(e.target.value)}
-                  className="w-full h-10 px-2.5 border border-slate-300 rounded-xl text-xs"
-                />
+
+              {presetMode === 'custom' && (
+                <div className="p-4 bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] space-y-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A6B68] mb-1">
+                        Date
+                      </label>
+                      <input
+                        type="date"
+                        value={startDate}
+                        onChange={(e) => setStartDate(e.target.value)}
+                        className="w-full h-11 px-3 bg-[#F7F8F6] border border-[#E4E8E5] rounded-[16px] text-[14px] font-semibold text-[#111817] focus:outline-none focus:ring-2 focus:ring-[#0F6E63]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A6B68] mb-1">
+                        Time
+                      </label>
+                      <input
+                        type="time"
+                        value={firstDoseTime}
+                        onChange={(e) => setFirstDoseTime(e.target.value)}
+                        className="w-full h-11 px-3 bg-[#F7F8F6] border border-[#E4E8E5] rounded-[16px] text-[14px] font-semibold text-[#111817] focus:outline-none focus:ring-2 focus:ring-[#0F6E63]"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[13px] font-semibold text-[#0F6E63] tabular-nums">
+                    Starts {customPreviewLabel}
+                  </p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <h4 className="text-[20px] font-semibold text-[#111817] tracking-[-0.02em] leading-snug">
+                How many days should these run?
+              </h4>
+
+              <div className="space-y-3">
+                {missingDurationMeds.map(({ med, key }) => {
+                  const isOngoing = !!ongoingMap[key];
+                  return (
+                    <div
+                      key={key}
+                      className="p-4 bg-[#FFFFFF] rounded-[16px] border border-[#E4E8E5] space-y-3"
+                    >
+                      <div className="text-[15px] font-semibold text-[#111817] leading-snug">
+                        {med.name}
+                      </div>
+                      <input
+                        type="number"
+                        min={1}
+                        max={365}
+                        disabled={isOngoing}
+                        placeholder="Number of days (e.g. 5)"
+                        value={isOngoing ? '' : durationMap[key] || ''}
+                        onChange={(e) => {
+                          const val = parseInt(e.target.value, 10);
+                          setOngoingMap((prev) => ({ ...prev, [key]: false }));
+                          setDurationMap((prev) => ({
+                            ...prev,
+                            [key]: Number.isFinite(val) && val > 0 ? val : undefined,
+                          }));
+                        }}
+                        className="w-full h-11 px-3 bg-[#F7F8F6] border border-[#E4E8E5] rounded-[16px] text-[15px] font-semibold text-[#111817] tabular-nums disabled:opacity-50 focus:bg-[#FFFFFF] focus:outline-none focus:ring-2 focus:ring-[#0F6E63]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOngoingMap((prev) => ({ ...prev, [key]: !prev[key] }))
+                        }
+                        className={`w-full min-h-[44px] px-4 py-2 rounded-[16px] text-[14px] font-semibold border transition-colors leading-snug text-center ${
+                          isOngoing
+                            ? 'bg-[#0F6E63] text-white border-[#0F6E63]'
+                            : 'bg-[#F1F4F2] text-[#5A6B68] border-[#E4E8E5] hover:border-[#0F6E63]'
+                        }`}
+                      >
+                        Until doctor advises
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
+
+              {pendingMeds.length > 0 && (
+                <div className="pt-2 space-y-2">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A6B68]">
+                    Important during quiet hours (optional)
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {pendingMeds.map((m, idx) => {
+                      const key = m.tempId || String(idx);
+                      const active = !!importantMap[key];
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() =>
+                            setImportantMap((prev) => ({ ...prev, [key]: !prev[key] }))
+                          }
+                          className={`min-h-[36px] px-3 py-1 rounded-[9999px] text-[12px] font-semibold border flex items-center gap-1.5 transition-colors ${
+                            active
+                              ? 'bg-[#FEF3C7] text-[#B45309] border-[#B45309]/40'
+                              : 'bg-[#F1F4F2] text-[#5A6B68] border-[#E4E8E5]'
+                          }`}
+                        >
+                          <Star
+                            className={`w-3.5 h-3.5 ${active ? 'fill-[#B45309] text-[#B45309]' : 'text-[#5A6B68]'}`}
+                            strokeWidth={1.75}
+                          />
+                          <span>{m.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
 
-        {/* Medicines with empty duration -> ask days OR "Until my doctor says" */}
-        {missingDurationMeds.length > 0 && (
-          <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-2xl space-y-2.5">
-            <div className="text-xs font-bold text-amber-900">
-              How many days should these reminders run?
-            </div>
-            {missingDurationMeds.map(({ med, key }) => {
-              const isOngoing = !!ongoingMap[key];
-              return (
-                <div
-                  key={key}
-                  className="p-2.5 bg-white rounded-xl border border-amber-200/80 space-y-2"
-                >
-                  <div className="text-xs font-bold text-slate-900">{med.name}</div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      min={1}
-                      max={365}
-                      disabled={isOngoing}
-                      placeholder="Days (e.g. 5)"
-                      value={isOngoing ? '' : durationMap[key] || ''}
-                      onChange={(e) => {
-                        const val = parseInt(e.target.value, 10);
-                        setOngoingMap((prev) => ({ ...prev, [key]: false }));
-                        setDurationMap((prev) => ({
-                          ...prev,
-                          [key]: Number.isFinite(val) && val > 0 ? val : undefined,
-                        }));
-                      }}
-                      className="w-28 h-9 px-2.5 border border-slate-300 rounded-lg text-xs disabled:bg-slate-100"
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setOngoingMap((prev) => ({ ...prev, [key]: !prev[key] }))
-                      }
-                      className={`flex-1 h-9 px-2.5 rounded-lg text-[11px] font-bold border transition-all ${
-                        isOngoing
-                          ? 'bg-[#0F6E63] text-white border-[#0F6E63]'
-                          : 'bg-slate-50 text-slate-700 border-slate-200'
-                      }`}
-                    >
-                      Until my doctor says
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Quiet hours override opt-in for critical medicines */}
-        {pendingMeds.length > 0 && (
-          <div className="space-y-1.5">
-            <div className="text-[11px] font-bold text-slate-600">
-              Mark critical medicines as Important (always alert during quiet hours):
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {pendingMeds.map((m, idx) => {
-                const key = m.tempId || String(idx);
-                const active = !!importantMap[key];
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() =>
-                      setImportantMap((prev) => ({ ...prev, [key]: !prev[key] }))
-                    }
-                    className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border flex items-center gap-1 transition-all ${
-                      active
-                        ? 'bg-amber-100 text-amber-900 border-amber-400'
-                        : 'bg-slate-50 text-slate-600 border-slate-200'
-                    }`}
-                  >
-                    <Star className={`w-3 h-3 ${active ? 'fill-amber-500 text-amber-600' : ''}`} />
-                    <span>{m.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        <div className="flex gap-2 pt-2">
+        {/* Pinned Footer with safe-area-inset-bottom */}
+        <div
+          className="px-4 pt-3 bg-[#FFFFFF] border-t border-[#E4E8E5] shrink-0 flex gap-2"
+          style={{ paddingBottom: 'calc(16px + env(safe-area-inset-bottom))' }}
+        >
           <button
             type="button"
-            onClick={onCancel}
-            className="flex-1 h-11 bg-[#F7F8F6] border border-[#E4E8E5] hover:bg-[#E4E8E5]/40 text-[#111817] font-semibold rounded-[12px] text-[15px]"
+            onClick={() => {
+              if (step === 2) {
+                setStep(1);
+              } else {
+                onCancel();
+              }
+            }}
+            className="h-12 px-4 bg-[#F7F8F6] border border-[#E4E8E5] hover:bg-[#F1F4F2] text-[#111817] font-semibold rounded-[16px] text-[15px]"
           >
             Back
           </button>
-          <button
-            type="button"
-            onClick={() =>
-              onConfirmSchedule({
-                startDate,
-                firstDoseTime,
-                ongoingByMedicineTempId: ongoingMap,
-                durationOverrideByMedicineTempId: durationMap,
-                importantByMedicineTempId: importantMap,
-              })
-            }
-            className="flex-[1.5] h-11 bg-[#0F6E63] hover:bg-[#0B5A51] text-white font-semibold rounded-[12px] text-[15px] flex items-center justify-center gap-2"
-          >
-            <Check className="w-5 h-5" strokeWidth={1.75} />
-            <span>Confirm &amp; Create Reminders</span>
-          </button>
+
+          {step === 1 && hasMissingDurations ? (
+            <button
+              type="button"
+              onClick={() => setStep(2)}
+              className="flex-1 h-12 bg-[#0F6E63] hover:bg-[#0B5A51] text-white font-semibold rounded-[16px] text-[15px] flex items-center justify-center gap-2"
+            >
+              <span>Next: Set Durations</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={submitDecision}
+              className="flex-1 h-12 bg-[#0F6E63] hover:bg-[#0B5A51] text-white font-semibold rounded-[16px] text-[15px] flex items-center justify-center gap-2"
+            >
+              <Check className="w-5 h-5" strokeWidth={1.75} />
+              <span>Create Reminders</span>
+            </button>
+          )}
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 };
+
+export const ReminderSetupWizard = ConfirmScheduleModal;
 
 // ---------------------------------------------------------------------------
 // 2. "REMINDERS CREATED" SUMMARY SHEET
@@ -683,7 +739,7 @@ export const ReminderFormModal: React.FC<ReminderFormModalProps> = ({
         <form onSubmit={handleSubmit} className="mt-4 space-y-3 text-xs">
           {/* Edit scope selector when editing */}
           {isEditing && (
-            <div className="p-2.5 bg-blue-50/70 border border-blue-200 rounded-2xl space-y-1.5">
+            <div className="p-2.5 bg-[#F1F4F2] border border-[#E4E8E5] rounded-2xl space-y-1.5">
               <div className="text-[11px] font-bold text-blue-900">Apply change to:</div>
               <div className="grid grid-cols-2 gap-1.5">
                 <button
@@ -873,7 +929,7 @@ export const ReminderFormModal: React.FC<ReminderFormModalProps> = ({
               onClick={() => setSoundEnabled(!soundEnabled)}
               className={`h-10 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1 ${
                 soundEnabled
-                  ? 'bg-blue-50 text-[#0F6E63] border-blue-300'
+                  ? 'bg-[#E7F3F1] text-[#0F6E63] border-[#0F6E63]/30'
                   : 'bg-slate-50 text-slate-500 border-slate-200'
               }`}
             >
@@ -1194,16 +1250,16 @@ export const PauseRemindersModal: React.FC<PauseModalProps> = ({
           <button
             type="button"
             onClick={() => onPause(new Date(Date.now() + 60 * 60000).toISOString())}
-            className="w-full h-11 px-3 bg-slate-50 hover:bg-blue-50 border border-slate-200 rounded-xl font-bold text-left"
+            className="w-full h-11 px-3 bg-slate-50 hover:bg-[#E7F3F1] border border-slate-200 rounded-xl font-bold text-left"
           >
             Pause for 1 hour
           </button>
           <button
             type="button"
             onClick={() => onPause(tomorrow)}
-            className="w-full h-11 px-3 bg-slate-50 hover:bg-blue-50 border border-slate-200 rounded-xl font-bold text-left"
+            className="w-full h-11 px-3 bg-slate-50 hover:bg-[#E7F3F1] border border-slate-200 rounded-xl font-bold text-left"
           >
-            Pause until tomorrow ({tomorrow})
+            Pause until tomorrow ({formatHumanDate(tomorrow)})
           </button>
           <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
             <label className="block text-[11px] font-bold text-slate-700">

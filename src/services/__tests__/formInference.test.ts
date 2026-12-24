@@ -90,7 +90,7 @@ const calamineSentenceEn = buildMedicineSentenceFromTemplate(
 );
 assert.equal(
   calamineSentenceEn,
-  'Apply a thin layer on the affected area twice a day for 5 days.'
+  'Apply a thin layer to affected area twice a day for 5 days.'
 );
 assert.ok(!/tablet/i.test(calamineSentenceEn));
 assert.ok(!/food/i.test(calamineSentenceEn));

@@ -13,9 +13,11 @@ import type {
   PatientProfile,
   ReminderSettings,
   StoredMedicine,
+  StoredPrescription,
   StoredReminder,
   UserAccount,
 } from '../../services/db';
+import { formatTime12h } from '../../utils/dateFormat';
 import { isNativeCapacitorApp } from '../../services/aiConfig';
 import type { NativeAlarmPermissions } from '../../services/nativeAlarmPlugin';
 import type { NotificationCapabilityStatus } from '../../services/reminderService';
@@ -48,6 +50,7 @@ export interface TodayScreenProps {
   selectedProfileName?: string;
   onSelectProfile: (profileId: string) => void;
   medicines: StoredMedicine[];
+  prescriptions?: StoredPrescription[];
   reminders: StoredReminder[];
   reminderSettings: ReminderSettings;
   capabilityStatus: NotificationCapabilityStatus;
@@ -89,6 +92,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
   selectedProfileName,
   onSelectProfile,
   medicines,
+  prescriptions = [],
   reminders,
   reminderSettings,
   capabilityStatus,
@@ -132,6 +136,18 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
 
   const nextDueMed = nextDue ? medicines.find((m) => m.id === nextDue.medicineId) : null;
   const nextDueSupply = nextDueMed ? summarizeBottleSupply(nextDueMed, activeLanguage.code) : null;
+  const nextDueRx = nextDue?.prescriptionId
+    ? prescriptions.find((p) => p.id === nextDue.prescriptionId)
+    : undefined;
+  const activeFollowUpDays =
+    typeof nextDueRx?.followUpDays === 'number' && nextDueRx.followUpDays > 0
+      ? nextDueRx.followUpDays
+      : null;
+  const firstDosePending =
+    totalToday > 0 &&
+    takenToday === 0 &&
+    nextDue !== null &&
+    getReminderStatusForDate(nextDue, todayDateStr, reminderSettings) === 'upcoming';
 
   const adherenceBrief = buildAdherenceBrief({
     todayReminders: todayScheduledReminders,
@@ -282,8 +298,8 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
               nextDue && (
                 <div className="bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-4 space-y-4">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="ps-metric-label text-[#B45309] bg-[#FEF3C7] px-2 py-1 rounded-[9999px]">
-                      {t('dueLabel')} {nextDue.doseTime}
+                    <span className="ps-metric-label text-[#B45309] bg-[#FEF3C7] px-2 py-1 rounded-[9999px] tabular-nums">
+                      {t('dueLabel')} {formatTime12h(nextDue.doseTime)}
                     </span>
                     {nextDueSupply && (
                       <span className="text-[12px] font-semibold text-[#5A6B68] tabular-nums">
@@ -330,6 +346,8 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
               takenCount={takenToday}
               totalCount={totalToday}
               daysLeft={nextDueSupply?.daysRemaining ?? null}
+              followUpDays={activeFollowUpDays}
+              firstDosePending={firstDosePending}
               onMarkTaken={(r) => onMarkTaken(r, todayDateStr)}
               nextDoseLabel={t('nextDoseLabel')}
               todayLabel={t('todayLabel')}

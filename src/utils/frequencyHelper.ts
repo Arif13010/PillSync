@@ -570,7 +570,7 @@ export function buildEnglishFrequencySentence(
   }
 
   if (activeCount === 0) {
-    return 'No times selected';
+    return 'Pick when to take this';
   }
 
   const unit = resolveEnglishUnit(form, dose);

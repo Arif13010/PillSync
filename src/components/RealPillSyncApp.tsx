@@ -612,13 +612,15 @@ export const RealPillSyncApp: React.FC = () => {
     ensureLanguageFontsLoaded(activeLanguage.code);
   }, [activeLanguage.code]);
 
-  // Sync native Android home-screen widget whenever today's schedule or language changes
-  useEffect(() => {
-    if (!currentUser) return;
+  const syncWidgetForSchedule = (
+    allReminders: StoredReminder[],
+    allMedicines: StoredMedicine[],
+    allPrescriptions: StoredPrescription[]
+  ) => {
     const todayDateStr = getLocalDateStr();
     const profileScoped = selectedProfileId
-      ? reminders.filter((r) => r.profileId === selectedProfileId)
-      : reminders;
+      ? allReminders.filter((r) => r.profileId === selectedProfileId)
+      : allReminders;
     const todayScheduled = profileScoped
       .filter((r) => isReminderScheduledForDate(r, todayDateStr))
       .sort((a, b) => a.doseTime.localeCompare(b.doseTime));
@@ -634,15 +636,29 @@ export const RealPillSyncApp: React.FC = () => {
         return st === 'upcoming' || st === 'snoozed';
       }) ||
       null;
-    const nextDueMed = nextDue ? medicines.find((m) => m.id === nextDue.medicineId) : null;
+    const nextDueMed = nextDue ? allMedicines.find((m) => m.id === nextDue.medicineId) : null;
     const nextDueDaysLeft = nextDueMed
       ? summarizeBottleSupply(nextDueMed, activeLanguage.code).daysRemaining
       : null;
+    const nextDueRx = nextDue?.prescriptionId
+      ? allPrescriptions.find((p) => p.id === nextDue.prescriptionId)
+      : undefined;
+    const followUpDays =
+      typeof nextDueRx?.followUpDays === 'number' && nextDueRx.followUpDays > 0
+        ? nextDueRx.followUpDays
+        : null;
+    const firstDosePending =
+      todayScheduled.length > 0 &&
+      takenCount === 0 &&
+      nextDue !== null &&
+      getReminderStatusForDate(nextDue, todayDateStr, reminderSettings) === 'upcoming';
     const snap = computeGlanceWidgetSnapshot({
       nextDue,
       takenCount,
       totalCount: todayScheduled.length,
       daysLeft: nextDueDaysLeft,
+      followUpDays,
+      firstDosePending,
       nextDoseLabel: t('nextDoseLabel'),
       todayLabel: t('todayLabel'),
       allSyncedLabel: t('allDosesSynced'),
@@ -665,7 +681,13 @@ export const RealPillSyncApp: React.FC = () => {
       nextDoseEpochMillis: snap.nextDoseEpochMillis,
       hasAction: snap.hasAction,
     });
-  }, [currentUser, medicines, reminders, reminderSettings, selectedProfileId, activeLanguage]);
+  };
+
+  // Sync native Android home-screen widget whenever today's schedule or language changes
+  useEffect(() => {
+    if (!currentUser) return;
+    syncWidgetForSchedule(reminders, medicines, prescriptions);
+  }, [currentUser, medicines, prescriptions, reminders, reminderSettings, selectedProfileId, activeLanguage]);
 
   // 4. Background lock detector + timezone change detector + SW action sync listener
   useEffect(() => {
@@ -1350,6 +1372,14 @@ export const RealPillSyncApp: React.FC = () => {
       if (generated.reminders.length > 0) {
         await dbService.saveReminders(generated.reminders);
       }
+
+      // Stage 1 Wave 3: Hydrate the Glance Widget immediately on prescription confirmation
+      // without waiting for the next React effect cycle.
+      syncWidgetForSchedule(
+        [...reminders, ...generated.reminders],
+        [...medicines, ...newStoredMeds],
+        [...prescriptions, newRx]
+      );
 
       setPendingRxConfirm(null);
       await loadUserData(currentUser.id);
@@ -2481,6 +2511,7 @@ export const RealPillSyncApp: React.FC = () => {
           }
           onSelectProfile={setSelectedProfileId}
           medicines={medicines}
+          prescriptions={prescriptions}
           reminders={reminders}
           reminderSettings={reminderSettings}
           capabilityStatus={capabilityStatus}
@@ -2980,15 +3011,15 @@ export const RealPillSyncApp: React.FC = () => {
       {currentScreen === 'capture-metadata' && currentUser && (
         <div className="flex-1 flex flex-col bg-[#F7F8F6] justify-between overflow-y-auto">
           <div>
-            <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-4 flex items-center justify-between gap-4 border-b border-[#E4E8E5]">
+            <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-4 flex items-center justify-between gap-2 border-b border-[#E4E8E5]">
               <div className="min-w-0">
-                <h3 className="ps-screen-title text-[#111817] truncate">Prescription Details</h3>
+                <h3 className="text-[22px] font-bold tracking-[-0.02em] leading-tight text-[#111817]">Prescription Details</h3>
                 <p className="text-[14px] text-[#5A6B68] mt-1">Assign profile before reading</p>
               </div>
               <button
                 type="button"
                 onClick={() => setCurrentScreen('home')}
-                className="text-[14px] text-[#5A6B68] hover:text-[#111817] font-semibold px-3 py-2 rounded-[16px] shrink-0"
+                className="text-[14px] text-[#5A6B68] hover:text-[#111817] font-semibold px-2 py-2 rounded-[16px] shrink-0"
               >
                 Cancel
               </button>

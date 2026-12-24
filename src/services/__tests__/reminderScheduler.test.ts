@@ -162,9 +162,41 @@ assert.equal(computeDoseTimeForSlot('bedtime', 'bedtime', DEFAULT_MEAL_TIMES, tr
   );
   assert.equal(res.scheduledReminders[0].foodTiming, 'unspecified');
 
-  const notif = buildReminderNotificationPayload(res.scheduledReminders[0], lotionMed, 'en', false);
-  assert.match(notif.body, /Time to apply Calamine Lotion/i);
+  const notif = buildReminderNotificationPayload(res.scheduledReminders[0], lotionMed, 'en', false, '2026-11-13');
+  assert.match(notif.body, /Apply Calamine Lotion on affected area/i);
   assert.doesNotMatch(notif.body, /after food/i);
+
+  // Topical night dose with finite 2-night duration matches DESIGN.md format
+  const nixiperMed = makeMed({
+    id: 'med_nixiper',
+    name: 'Nixiper 5%',
+    form: 'lotion',
+    applicationArea: 'affected_area',
+    dose: 'Apply a thin layer',
+    frequency: '0-0-1',
+    doseSchedule: { morning: 0, afternoon: 0, night: 1, bedtime: 0 },
+    durationDays: 2,
+  });
+  const nixiperRes = generateRemindersForMedicine(nixiperMed, {
+    startDate: '2026-12-24',
+    mealTimes: DEFAULT_MEAL_TIMES,
+  });
+  const nixiperAlert = buildReminderNotificationPayload(
+    nixiperRes.scheduledReminders[0],
+    nixiperMed,
+    'en',
+    false,
+    '2026-12-24'
+  );
+  assert.equal(nixiperAlert.body, 'Night dose: Apply Nixiper 5% on affected area (Night 1 of 2).');
+  const nixiperAlertNight2 = buildReminderNotificationPayload(
+    nixiperRes.scheduledReminders[0],
+    nixiperMed,
+    'en',
+    false,
+    '2026-12-25'
+  );
+  assert.equal(nixiperAlertNight2.body, 'Night dose: Apply Nixiper 5% on affected area (Night 2 of 2).');
 }
 
 // 7. Course end date formula & ongoing fallback

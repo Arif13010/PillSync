@@ -552,7 +552,8 @@ export class ReminderService {
               r,
               med,
               langCode,
-              settings.hideMedicineNamesInNotifications
+              settings.hideMedicineNamesInNotifications,
+              dateStr
             );
             const timeLabel12h = formatAlarmTimeLabel12h(r.doseTime);
             const richBody =
@@ -675,7 +676,8 @@ export class ReminderService {
             r,
             med,
             langCode,
-            settings.hideMedicineNamesInNotifications
+            settings.hideMedicineNamesInNotifications,
+            dateStr
           );
 
           items.push({
@@ -845,7 +847,8 @@ export class ReminderService {
               r,
               med,
               langCode,
-              settings.hideMedicineNamesInNotifications
+              settings.hideMedicineNamesInNotifications,
+              todayStr
             );
             this.startLoopingAlarm(
               r.soundEnabled ?? settings.soundEnabled,

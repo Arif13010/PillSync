@@ -7,10 +7,11 @@ import {
   Sun,
   Moon,
   Sunrise,
+  BedDouble,
   Calendar,
   ChevronDown,
   ChevronUp,
-  Sparkles,
+  FileText,
   Pencil,
   Coffee,
   RefreshCw,
@@ -76,8 +77,16 @@ export const MedicineTranslationCard: React.FC<MedicineTranslationCardProps> = (
   );
   const freq = (normFreq.canonicalCode || medicine.frequency || '').toLowerCase().trim();
   const timing = (medicine.timing || '').toLowerCase().trim();
+  const hasScheduledSlot =
+    normFreq.schedule.morning > 0 ||
+    normFreq.schedule.afternoon > 0 ||
+    normFreq.schedule.night > 0 ||
+    normFreq.schedule.bedtime > 0 ||
+    normFreq.specialCode !== null ||
+    normFreq.everyHours !== null ||
+    Boolean(medicine.asNeeded);
 
-  // Time-of-day indicators (Morning, Afternoon, Night)
+  // Time-of-day indicators (Morning, Afternoon, Night, Bedtime) — monochrome Lucide
   const hasMorning =
     normFreq.schedule.morning > 0 ||
     normFreq.specialCode === 'bd' ||
@@ -89,12 +98,26 @@ export const MedicineTranslationCard: React.FC<MedicineTranslationCardProps> = (
     normFreq.specialCode === 'qid';
   const hasNight =
     normFreq.schedule.night > 0 ||
-    normFreq.schedule.bedtime > 0 ||
     normFreq.specialCode === 'bd' ||
     normFreq.specialCode === 'tds' ||
-    normFreq.specialCode === 'qid' ||
+    normFreq.specialCode === 'qid';
+  const hasBedtime =
+    normFreq.schedule.bedtime > 0 ||
     normFreq.specialCode === 'hs' ||
     timing.includes('bed');
+
+  // Deduplicate dosage form label: "1 tablet · Tablet" -> "1 tablet"
+  const rawDoseText = (medicine.dose || '').trim();
+  const localizedFormText = medicine.form ? translateMedicalTerm(medicine.form, langCode) : '';
+  const formAlreadyInDose =
+    Boolean(rawDoseText && localizedFormText) &&
+    (rawDoseText.toLowerCase().includes(localizedFormText.toLowerCase()) ||
+      (medicine.form ? rawDoseText.toLowerCase().includes(medicine.form.toLowerCase()) : false));
+  const doseFormDisplay = rawDoseText
+    ? formAlreadyInDose || !localizedFormText
+      ? rawDoseText
+      : `${rawDoseText} · ${localizedFormText}`
+    : localizedFormText;
 
   const isEmptyStomach = timing.includes('empty');
   const showFoodBadge =
@@ -191,39 +214,22 @@ export const MedicineTranslationCard: React.FC<MedicineTranslationCardProps> = (
         </div>
       </div>
 
-      {/* Time-of-Day & Food Icons Bar */}
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-slate-700">
-        {(medicine.dose || medicine.form) && (
-          <span className="px-2.5 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-xl font-bold flex items-center gap-1">
-            {medicine.dose && <span dir="ltr">{medicine.dose}</span>}
-            {medicine.form && (
-              <>
-                {medicine.dose && <span>•</span>}
-                <span>{translateMedicalTerm(medicine.form, langCode)}</span>
-              </>
-            )}
+      {/* Strict Semantic Badge Bar: Neutral #F1F4F2/#5A6B68 metadata, Amber #FEF3C7/#B45309 only for Set timing */}
+      <div className="flex flex-wrap items-center gap-2 text-[12px] font-semibold">
+        {doseFormDisplay && (
+          <span className="px-2.5 py-1 bg-[#F1F4F2] text-[#5A6B68] rounded-[9999px] inline-flex items-center gap-1">
+            <span dir="ltr">{doseFormDisplay}</span>
           </span>
         )}
 
-        {(freq || medicine.asNeeded) && (
-          <span className="px-2.5 py-1 bg-purple-50 text-purple-800 border border-purple-200 rounded-xl font-semibold flex items-center gap-1.5">
-            {hasMorning && (
-              <span title="Morning" className="inline-flex">
-                <Sunrise className="w-3.5 h-3.5 text-amber-500" />
-              </span>
-            )}
-            {hasAfternoon && (
-              <span title="Afternoon" className="inline-flex">
-                <Sun className="w-3.5 h-3.5 text-orange-500" />
-              </span>
-            )}
-            {hasNight && (
-              <span title="Night" className="inline-flex">
-                <Moon className="w-3.5 h-3.5 text-indigo-600" />
-              </span>
-            )}
-            {!hasMorning && !hasAfternoon && !hasNight && (
-              <Clock className="w-3.5 h-3.5 text-purple-600" />
+        {hasScheduledSlot ? (
+          <span className="px-2.5 py-1 bg-[#F1F4F2] text-[#5A6B68] rounded-[9999px] inline-flex items-center gap-1.5">
+            {hasMorning && <Sunrise className="w-3.5 h-3.5 text-[#5A6B68]" strokeWidth={1.75} />}
+            {hasAfternoon && <Sun className="w-3.5 h-3.5 text-[#5A6B68]" strokeWidth={1.75} />}
+            {hasNight && <Moon className="w-3.5 h-3.5 text-[#5A6B68]" strokeWidth={1.75} />}
+            {hasBedtime && <BedDouble className="w-3.5 h-3.5 text-[#5A6B68]" strokeWidth={1.75} />}
+            {!hasMorning && !hasAfternoon && !hasNight && !hasBedtime && (
+              <Clock className="w-3.5 h-3.5 text-[#5A6B68]" strokeWidth={1.75} />
             )}
             <span>
               {langCode === 'en'
@@ -233,18 +239,34 @@ export const MedicineTranslationCard: React.FC<MedicineTranslationCardProps> = (
                 : translateMedicalTerm(freq, langCode)}
             </span>
           </span>
+        ) : (
+          onEditMedicine ? (
+            <button
+              type="button"
+              onClick={() => onEditMedicine(medicine)}
+              className="px-2.5 py-1 bg-[#FEF3C7] text-[#B45309] rounded-[9999px] inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Clock className="w-3.5 h-3.5 text-[#B45309]" strokeWidth={1.75} />
+              <span>Set timing</span>
+            </button>
+          ) : (
+            <span className="px-2.5 py-1 bg-[#FEF3C7] text-[#B45309] rounded-[9999px] inline-flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5 text-[#B45309]" strokeWidth={1.75} />
+              <span>Needs timing</span>
+            </span>
+          )
         )}
 
         {showFoodBadge && (
-          <span className="px-2.5 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl font-semibold flex items-center gap-1">
+          <span className="px-2.5 py-1 bg-[#F1F4F2] text-[#5A6B68] rounded-[9999px] inline-flex items-center gap-1">
             {isEmptyStomach ? (
-              <Coffee className="w-3.5 h-3.5 text-emerald-700" />
+              <Coffee className="w-3.5 h-3.5 text-[#5A6B68]" strokeWidth={1.75} />
             ) : (
-              <Utensils className="w-3.5 h-3.5 text-emerald-600" />
+              <Utensils className="w-3.5 h-3.5 text-[#5A6B68]" strokeWidth={1.75} />
             )}
             <span>{translateMedicalTerm(timing, langCode)}</span>
             {medicine.timingSuggested && (
-              <span className="text-[9px] font-bold px-1.5 py-0.5 bg-white/80 text-[#0F6E63] rounded-md border border-blue-200/80">
+              <span className="text-[10px] font-semibold px-1.5 py-0.5 bg-[#FFFFFF] text-[#0F6E63] rounded-[9999px]">
                 {reviewUi.suggestedBadge}
               </span>
             )}
@@ -252,14 +274,14 @@ export const MedicineTranslationCard: React.FC<MedicineTranslationCardProps> = (
         )}
 
         {localizedArea && (
-          <span className="px-2.5 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl font-semibold flex items-center gap-1">
+          <span className="px-2.5 py-1 bg-[#F1F4F2] text-[#5A6B68] rounded-[9999px] inline-flex items-center gap-1">
             <span>{localizedArea}</span>
           </span>
         )}
 
         {medicine.durationDays && (
-          <span className="px-2.5 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded-xl font-semibold flex items-center gap-1">
-            <Calendar className="w-3 h-3 text-amber-600" />
+          <span className="px-2.5 py-1 bg-[#F1F4F2] text-[#5A6B68] rounded-[9999px] inline-flex items-center gap-1 tabular-nums">
+            <Calendar className="w-3.5 h-3.5 text-[#5A6B68]" strokeWidth={1.75} />
             <span dir="ltr">{medicine.durationDays}</span>
             <span>{translateMedicalTerm('days', langCode)}</span>
           </span>
@@ -309,8 +331,8 @@ export const MedicineTranslationCard: React.FC<MedicineTranslationCardProps> = (
 
       {/* Primary Localized Plain Sentence (Layer 1 instant SOV template with Latin digits 0-9) */}
       <div
-        className={`p-3.5 bg-blue-50/60 border border-blue-100 rounded-2xl text-slate-900 leading-relaxed font-bold ${
-          isLargeText ? 'text-base sm:text-lg' : 'text-sm'
+        className={`p-4 bg-[#F7F8F6] border border-[#E4E8E5] rounded-[16px] text-[#111817] leading-relaxed font-semibold ${
+          isLargeText ? 'text-[17px]' : 'text-[15px]'
         }`}
       >
         <div className="flex items-center justify-between gap-2">
@@ -325,11 +347,11 @@ export const MedicineTranslationCard: React.FC<MedicineTranslationCardProps> = (
         </div>
       </div>
 
-      {/* Free-text doctor instructions & safety number validation */}
+      {/* Free-text doctor instructions & safety number validation (monochrome FileText icon) */}
       {medicine.instructions && medicine.instructions.trim() && (
         <div className="space-y-1.5 pt-1">
-          <div className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-[#0F6E63]" />
+          <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A6B68] flex items-center gap-1.5">
+            <FileText className="w-3.5 h-3.5 text-[#5A6B68]" strokeWidth={1.75} />
             <span>{ui.doctorInstructionsLabel}</span>
           </div>
 
@@ -397,46 +419,50 @@ export const MedicineTranslationCard: React.FC<MedicineTranslationCardProps> = (
         </div>
       )}
 
-      {/* Localized "Show original English" Toggle */}
-      <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-        <button
-          onClick={() => setShowOriginalEnglish(!showOriginalEnglish)}
-          className="text-xs text-[#0F6E63] font-bold hover:underline flex items-center gap-1"
-        >
-          <span>{showOriginalEnglish ? ui.hideOriginalEnglish : ui.showOriginalEnglish}</span>
-          {showOriginalEnglish ? (
-            <ChevronUp className="w-3.5 h-3.5" />
-          ) : (
-            <ChevronDown className="w-3.5 h-3.5" />
-          )}
-        </button>
-      </div>
+      {/* Conditional "Show original English" Toggle — hidden when display language is already English */}
+      {langCode !== 'en' && (
+        <>
+          <div className="pt-2 border-t border-[#E4E8E5] flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setShowOriginalEnglish(!showOriginalEnglish)}
+              className="text-[13px] text-[#0F6E63] font-semibold hover:underline flex items-center gap-1"
+            >
+              <span>{showOriginalEnglish ? ui.hideOriginalEnglish : ui.showOriginalEnglish}</span>
+              {showOriginalEnglish ? (
+                <ChevronUp className="w-4 h-4" strokeWidth={1.75} />
+              ) : (
+                <ChevronDown className="w-4 h-4" strokeWidth={1.75} />
+              )}
+            </button>
+          </div>
 
-      {/* Original English Collapsible Details */}
-      {showOriginalEnglish && (
-        <div
-          dir="ltr"
-          className="p-3 bg-slate-50 rounded-2xl border border-slate-200 text-xs text-slate-700 space-y-1 font-sans"
-        >
-          <div className="font-bold text-slate-900">{ui.originalEnglishHeading}</div>
-          <div>
-            • Medicine: {baseOriginal} {medicine.form ? `(${medicine.form})` : ''}
-          </div>
-          <div>
-            • Schedule: {medicine.dose || '—'} • {medicine.frequency || '—'} (
-            {isFoodTimingApplicable(medicine.form)
-              ? medicine.timing || 'unspecified'
-              : 'not related to food'}
-            )
-          </div>
-          {medicine.applicationArea && (
-            <div>
-              • Where to apply: {resolveApplicationAreaLabel(medicine.applicationArea, 'en')}
+          {showOriginalEnglish && (
+            <div
+              dir="ltr"
+              className="p-3 bg-[#F7F8F6] rounded-[16px] border border-[#E4E8E5] text-[13px] text-[#5A6B68] space-y-1 font-sans"
+            >
+              <div className="font-semibold text-[#111817]">{ui.originalEnglishHeading}</div>
+              <div>
+                • Medicine: {baseOriginal} {medicine.form ? `(${medicine.form})` : ''}
+              </div>
+              <div>
+                • Schedule: {medicine.dose || '—'} • {medicine.frequency || '—'} (
+                {isFoodTimingApplicable(medicine.form)
+                  ? medicine.timing || 'unspecified'
+                  : 'not related to food'}
+                )
+              </div>
+              {medicine.applicationArea && (
+                <div>
+                  • Where to apply: {resolveApplicationAreaLabel(medicine.applicationArea, 'en')}
+                </div>
+              )}
+              {medicine.durationDays && <div>• Duration: {medicine.durationDays} days</div>}
+              {medicine.instructions && <div>• Instructions: "{medicine.instructions}"</div>}
             </div>
           )}
-          {medicine.durationDays && <div>• Duration: {medicine.durationDays} days</div>}
-          {medicine.instructions && <div>• Instructions: "{medicine.instructions}"</div>}
-        </div>
+        </>
       )}
     </div>
   );
