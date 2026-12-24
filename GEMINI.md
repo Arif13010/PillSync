@@ -1,11 +1,16 @@
-# GEMINI.md — Mandatory PillSync UI/UX Governance Rule
+# GEMINI.md — Mandatory PillSync Workspace Rule
 
-1. **Read `DESIGN.md` First:** On every turn before creating, refactoring, or styling any widget, notification, component, or screen in PillSync, you MUST read `DESIGN.md` first.
-2. **Enforce Single-Genre Data Discipline:**
-   - Strictly **one job and one hero element** per screen (1 hero ring/gauge paired with a Plain-English Adherence & Refill Brief; never tables or 3 equal stat cards).
-   - Strictly **`4 / 8 / 16 / 24 / 32` px** spacing everywhere.
-   - **Semantic-only colors** (`#F6F7F5` canvas, `#FFFFFF` + `1px #E3E7E4` border, `#111613` / `#5F6B64` ink, `#0F766E` primary action, `#16A34A` / `#D97706` / `#DC2626` semantic states). Zero decorative emojis, zero unmotivated gradients, zero decorative color.
-   - **Single System Lock:** `Inter` (or `Plus Jakarta Sans` if installed), `tabular-nums` / `FontFeature.tabularFigures()` on all numbers/timers/dosages/percentages, `Lucide` icons only (`1.75px` stroke, `20px` inline / `24px` nav), and `16px` / `12px` / `999px` radii.
-   - **Spring Physics & Rolling Numbers:** `stiffness: 280`, `damping: 24`, `mass: 1` for all transitions, progress rings, and rolling counters. Zero linear slides or instant snaps.
-   - **Human Copy:** Plain-English briefs, specific persistent notification copy, and the exact designed edge-state copy from `DESIGN.md`.
-3. **Post-Edit Audit:** After every UI change, audit your diff against `DESIGN.md` and immediately fix any violation before reporting completion.
+On every turn before creating, refactoring, or styling any widget, notification, component, or screen in PillSync:
+
+1. **Read `DESIGN.md` First:** Always read `DESIGN.md` before creating or editing any widget, notification, or screen.
+2. **Verify Every Modified Component Against `DESIGN.md`:** Before finishing, audit every modified file for:
+   - Exact `DESIGN.md` color tokens (`#F7F8F6` canvas across all screens including onboarding, `#FFFFFF` + `1px solid #E4E8E5`, `#111817` / `#5A6B68` ink, `#0F6E63` / `#E7F3F1` brand accent, `#15803D` / `#B45309` / `#B91C1C` semantic states; never `#27AE60`, `#1E8449`, or `#3B82F6`; zero unmotivated gradients or decorative emojis).
+   - `Plus Jakarta Sans` with `tabular-nums`, exact type scale (`44px / 28px / 17px / 15px / 11px`), `Lucide` icons only (`1.75px` stroke), `16px` / `9999px` radii, and spring physics (`stiffness: 340, damping: 28, mass: 0.9`).
+   - Strictly `4px / 8px / 16px / 24px / 32px` spacing (no arbitrary margins or padding).
+   - Single active navigation state with no duplicate competing highlights.
+   - Safe-area insets (`env(safe-area-inset-top)` and `env(safe-area-inset-bottom)`) on all sticky headers, sheets, and footers.
+   - Strictly one job and one hero element per screen paired with a plain-English coach line.
+3. **Reject Anti-Patterns:**
+   - Reject desktop-only UI terms (such as `"drag & drop"` or `"webcam"`) on mobile viewports.
+   - Reject multi-stat card grids when one hero number belongs on screen.
+   - Reject full-bleed dark teal headers that obscure status-bar icons, generic reminder nags, linear slides, and sudden pop-ins.
