@@ -126,8 +126,8 @@ const BUCKET_META: Record<
   },
   evening: {
     label: 'Evening',
-    icon: <Sunset className="w-3.5 h-3.5 text-indigo-500" />,
-    pillBg: 'bg-indigo-50 text-indigo-800',
+    icon: <Sunset className="w-3.5 h-3.5 text-[#5A6B68]" />,
+    pillBg: 'bg-[#E7F3F1] text-[#0F6E63]',
   },
   night: {
     label: 'Night',
@@ -140,11 +140,11 @@ const STATUS_BADGE: Record<
   ReminderDisplayStatus,
   { label: string; cls: string }
 > = {
-  upcoming: { label: 'Upcoming', cls: 'bg-blue-50 text-blue-700 border-blue-200/80' },
+  upcoming: { label: 'Upcoming', cls: 'bg-[#E7F3F1] text-[#0F6E63] border-[#0F6E63]/20' },
   due_now: { label: 'Due now', cls: 'bg-amber-100 text-amber-900 border-amber-300 animate-pulse' },
-  taken: { label: 'Taken', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+  taken: { label: 'Taken', cls: 'bg-[#DCFCE7] text-[#15803D] border-[#15803D]/25' },
   skipped: { label: 'Skipped', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
-  snoozed: { label: 'Snoozed', cls: 'bg-purple-100 text-purple-800 border-purple-200' },
+  snoozed: { label: 'Snoozed', cls: 'bg-[#FEF3C7] text-[#B45309] border-[#B45309]/25' },
   missed: { label: 'Missed', cls: 'bg-red-100 text-red-700 border-red-200' },
   paused: { label: 'Paused', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
 };
@@ -374,7 +374,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
               <button
                 type="button"
                 onClick={undoBanner.onUndo}
-                className="px-3 py-1.5 bg-[#0F6E63] hover:bg-emerald-600 text-white rounded-xl font-bold flex items-center gap-1"
+                className="px-3 py-1.5 bg-[#0F6E63] hover:bg-[#15803D] text-white rounded-xl font-bold flex items-center gap-1"
               >
                 <Undo2 className="w-3.5 h-3.5" />
                 <span>Undo</span>
@@ -636,21 +636,21 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
               </div>
 
               {(settings.quietHoursEnabled || showQuietEditor) && (
-                <div className="p-2.5 bg-indigo-50/70 border border-indigo-200 rounded-xl flex items-center justify-between gap-2 text-[11px]">
-                  <span className="font-bold text-indigo-900">Quiet hours:</span>
+                <div className="p-2.5 bg-[#E7F3F1] border border-[#0F6E63]/20 rounded-xl flex items-center justify-between gap-2 text-[11px]">
+                  <span className="font-bold text-[#111817]">Quiet hours:</span>
                   <div className="flex items-center gap-1.5">
                     <input
                       type="time"
                       value={settings.quietHoursStart}
                       onChange={(e) => onUpdateSettings({ quietHoursStart: e.target.value })}
-                      className="h-8 px-2 border border-indigo-200 rounded-lg bg-white text-xs"
+                      className="h-8 px-2 border border-[#0F6E63]/20 rounded-lg bg-white text-xs"
                     />
                     <span>to</span>
                     <input
                       type="time"
                       value={settings.quietHoursEnd}
                       onChange={(e) => onUpdateSettings({ quietHoursEnd: e.target.value })}
-                      className="h-8 px-2 border border-indigo-200 rounded-lg bg-white text-xs"
+                      className="h-8 px-2 border border-[#0F6E63]/20 rounded-lg bg-white text-xs"
                     />
                   </div>
                 </div>
@@ -676,7 +676,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
               <button
                 type="button"
                 onClick={() => onExtendCourse(alertItem.medicine)}
-                className="flex-1 h-9 bg-[#0F6E63] hover:bg-blue-700 text-white rounded-xl font-bold text-[11px]"
+                className="flex-1 h-9 bg-[#0F6E63] hover:bg-[#0B5A51] text-white rounded-xl font-bold text-[11px]"
               >
                 Doctor extended my course
               </button>
@@ -861,7 +861,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                               {badge.label}
                             </span>
                             {r.source === 'custom' && (
-                              <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200/80 uppercase">
+                              <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] border border-[#B45309]/25/80 uppercase">
                                 Custom
                               </span>
                             )}
@@ -884,7 +884,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                               type="button"
                               onClick={() => onOpenEditReminderForm(r, selectedDate)}
                               aria-label="Edit reminder"
-                              className="w-8 h-8 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-500 hover:text-[#0F6E63] flex items-center justify-center"
+                              className="w-8 h-8 rounded-xl bg-slate-50 hover:bg-[#E7F3F1] text-slate-500 hover:text-[#0F6E63] flex items-center justify-center"
                             >
                               <Pencil className="w-3.5 h-3.5" />
                             </button>
@@ -915,7 +915,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                           >
                             {showFoodIcon &&
                               (isEmptyStomach ? (
-                                <Coffee className="w-4 h-4 text-emerald-700 shrink-0" />
+                                <Coffee className="w-4 h-4 text-[#15803D] shrink-0" />
                               ) : (
                                 <Utensils className="w-4 h-4 text-[#0F6E63] shrink-0" />
                               ))}
@@ -938,7 +938,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                           )}
 
                           {quietSuppressed && (
-                            <div className="text-[10px] text-indigo-600 mt-0.5">
+                            <div className="text-[10px] text-[#5A6B68] mt-0.5">
                               Muted during quiet hours (mark Important to override)
                             </div>
                           )}
@@ -963,8 +963,8 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                             onClick={() => onMarkTaken(r, selectedDate)}
                             className={`col-span-2 min-h-[42px] rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
                               status === 'taken'
-                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                                : 'bg-[#0F6E63] hover:bg-emerald-700 text-white shadow-sm shadow-emerald-600/20'
+                                ? 'bg-[#DCFCE7] text-[#15803D] border border-[#15803D]/25'
+                                : 'bg-[#0F6E63] hover:bg-[#0B5A51] text-white'
                             }`}
                           >
                             <Check className="w-4 h-4" />
@@ -1036,8 +1036,8 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
 
                         {/* Snooze picker */}
                         {snoozePickerId === r.id && (
-                          <div className="p-2 bg-purple-50 border border-purple-200 rounded-2xl flex items-center gap-1.5 text-[11px]">
-                            <span className="font-bold text-purple-900 px-1">Snooze:</span>
+                          <div className="p-2 bg-[#FEF3C7] border border-[#B45309]/25 rounded-2xl flex items-center gap-1.5 text-[11px]">
+                            <span className="font-bold text-[#B45309] px-1">Snooze:</span>
                             {[5, 10, 15].map((mins) => (
                               <button
                                 key={mins}
@@ -1046,7 +1046,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                                   setSnoozePickerId(null);
                                   onSnooze(r, selectedDate, mins);
                                 }}
-                                className="flex-1 min-h-[36px] bg-white border border-purple-200 rounded-xl font-bold text-purple-800 hover:bg-purple-100"
+                                className="flex-1 min-h-[36px] bg-white border border-[#B45309]/25 rounded-xl font-bold text-[#B45309] hover:bg-[#FEF3C7]"
                               >
                                 {mins} min
                               </button>
@@ -1056,12 +1056,12 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
 
                         {/* Taken at a different time inline input */}
                         {diffTimeReminderId === r.id && (
-                          <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-2 text-[11px]">
+                          <div className="p-2.5 bg-[#DCFCE7] border border-[#15803D]/25 rounded-2xl flex items-center gap-2 text-[11px]">
                             <input
                               type="time"
                               value={diffTimeVal}
                               onChange={(e) => setDiffTimeVal(e.target.value)}
-                              className="h-9 px-2 bg-white border border-emerald-300 rounded-xl text-xs"
+                              className="h-9 px-2 bg-white border border-[#15803D]/35 rounded-xl text-xs"
                             />
                             <button
                               type="button"
@@ -1201,7 +1201,7 @@ export const RemindersTab: React.FC<RemindersTabProps> = ({
                         setSosLoggedMedId(med.id);
                         setTimeout(() => setSosLoggedMedId(null), 2500);
                       }}
-                      className="px-3 min-h-[38px] bg-[#0F6E63] hover:bg-blue-700 text-white rounded-xl text-[11px] font-bold shrink-0"
+                      className="px-3 min-h-[38px] bg-[#0F6E63] hover:bg-[#0B5A51] text-white rounded-xl text-[11px] font-bold shrink-0"
                     >
                       {sosLoggedMedId === med.id ? 'Logged ✓' : 'Log a dose'}
                     </button>

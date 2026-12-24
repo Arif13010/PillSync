@@ -2,7 +2,9 @@ import React from 'react';
 import { ArrowRight, Camera, RotateCw, X } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { QualityAnalysisResult } from '../services/imageAnalysis';
-import { RollingNumber, SPRING_CONFIG } from './ui/RollingNumber';
+import { HeroRing } from './ui/HeroRing';
+import { CoachLine } from './ui/CoachLine';
+import { SPRING_CONFIG } from './ui/RollingNumber';
 
 interface QualityCheckModalProps {
   isOpen: boolean;
@@ -44,21 +46,15 @@ export const QualityCheckModal: React.FC<QualityCheckModalProps> = ({
 
   const hasIssues = analysis.isBlurry || analysis.isDark || analysis.isLowRes;
   const readability = computeReadabilityScore(analysis);
-  const ringColor = hasIssues
+  const ringTone = hasIssues
     ? readability < 50
-      ? '#B91C1C'
-      : '#B45309'
-    : '#15803D';
+      ? 'danger'
+      : 'warn'
+    : 'good';
 
   const coachVerdict = hasIssues
     ? "The dosage line looks hard to read. Retake under steady light — we won't guess on milligrams."
     : 'Scan clarity looks sharp and evenly lit. Ready to read your prescription.';
-
-  const size = 144;
-  const strokeWidth = 12;
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const targetOffset = circumference * (1 - readability / 100);
 
   return (
     <div
@@ -93,52 +89,19 @@ export const QualityCheckModal: React.FC<QualityCheckModalProps> = ({
 
         {/* 1 Hero Readability Ring + Coach Verdict */}
         <div className="bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-6 flex flex-col items-center text-center space-y-4">
-          <div
-            className="relative inline-flex items-center justify-center select-none"
-            style={{ width: size, height: size }}
-            role="img"
-            aria-label={`${readability}% readable`}
-          >
-            <svg width={size} height={size} className="-rotate-90">
-              <circle
-                cx={size / 2}
-                cy={size / 2}
-                r={radius}
-                fill="none"
-                stroke="#E4E8E5"
-                strokeWidth={strokeWidth}
-              />
-              <motion.circle
-                cx={size / 2}
-                cy={size / 2}
-                r={radius}
-                fill="none"
-                stroke={ringColor}
-                strokeWidth={strokeWidth}
-                strokeLinecap="round"
-                strokeDasharray={circumference}
-                initial={
-                  prefersReduced
-                    ? { strokeDashoffset: targetOffset }
-                    : { strokeDashoffset: circumference }
-                }
-                animate={{ strokeDashoffset: targetOffset }}
-                transition={prefersReduced ? { duration: 0 } : { type: 'spring', ...SPRING_CONFIG }}
-              />
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <RollingNumber
-                value={readability}
-                suffix="%"
-                className="text-[36px] font-bold tracking-[-0.03em] text-[#111817]"
-              />
-              <span className="ps-metric-label text-[#5A6B68] mt-1">
-                {hasIssues ? 'CHECK' : 'CLEAR'}
-              </span>
-            </div>
-          </div>
-
-          <p className="ps-body-brief text-[#111817]">{coachVerdict}</p>
+          <HeroRing
+            value={readability}
+            max={100}
+            size={168}
+            strokeWidth={12}
+            tone={ringTone}
+            suffix="%"
+            label={hasIssues ? 'CHECK' : 'CLEAR'}
+            ariaLabel={`${readability}% readable`}
+          />
+          <CoachLine tone={hasIssues ? (readability < 50 ? 'danger' : 'warn') : 'good'}>
+            {coachVerdict}
+          </CoachLine>
         </div>
 
         {/* Compact Preview + Rotate */}

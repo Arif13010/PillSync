@@ -10,6 +10,7 @@ import {
   summarizeBottleSupply,
 } from '../../utils/briefGenerator';
 import { RefillRunwayGauge } from '../ui/RefillRunwayGauge';
+import { CoachLine } from '../ui/CoachLine';
 import { ProfileSwitcherBar } from '../ui/ProfileSwitcherBar';
 
 export interface RefillRunwayScreenProps {
@@ -128,9 +129,18 @@ export const RefillRunwayScreen: React.FC<RefillRunwayScreenProps> = ({
                   hero
                   daysLeftLabel={t('daysLeftLabel')}
                 />
-                <p className="ps-body-brief text-[#111817] max-w-sm">
+                <CoachLine
+                  tone={
+                    lowestSupply.urgency === 'on_track'
+                      ? 'good'
+                      : lowestSupply.urgency === 'approaching'
+                      ? 'warn'
+                      : 'danger'
+                  }
+                  className="max-w-sm"
+                >
                   {buildRefillBrief(lowestSupply, langCode)}
-                </p>
+                </CoachLine>
               </section>
             )}
 

@@ -557,7 +557,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
         <div className="mt-5 w-full max-w-xs space-y-2.5">
           <button
             onClick={onRetryReading}
-            className="w-full h-11 bg-[#0F6E63] hover:bg-blue-600 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-2"
+            className="w-full h-11 bg-[#0F6E63] hover:bg-[#0F6E63] text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-2"
           >
             <RefreshCw className="w-4 h-4" />
             <span>Retry Reading with Gemini</span>
@@ -685,7 +685,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
       <div className="bg-slate-900 p-2.5 border-b border-slate-800 shrink-0" dir="ltr">
         <div className="flex items-center justify-between text-white text-[11px] mb-1.5 px-1">
           <span className="font-semibold text-slate-300 flex items-center gap-1.5">
-            <FileText className="w-3.5 h-3.5 text-blue-400" />
+            <FileText className="w-3.5 h-3.5 text-[#E7F3F1]" />
             <span>{labels.viewOriginalPhoto}</span>
           </span>
           <div className="flex items-center gap-1.5">
@@ -719,7 +719,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                 setZoom(1);
                 setRotation(0);
               }}
-              className="text-[10px] text-blue-400 hover:underline px-1"
+              className="text-[10px] text-[#E7F3F1] hover:underline px-1"
             >
               Reset
             </button>
@@ -760,7 +760,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
               <button
                 type="button"
                 onClick={onConfigureAi}
-                className="mt-1.5 w-full h-9 bg-[#0F6E63] hover:bg-blue-700 text-white rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5"
+                className="mt-1.5 w-full h-9 bg-[#0F6E63] hover:bg-[#0B5A51] text-white rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Add Free Gemini API Key &amp; Re-read Handwriting</span>
@@ -831,7 +831,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
           {(followUp?.text || initialNotes) && (
             <div className="pt-1.5 border-t border-slate-100 space-y-1 text-[11px]">
               {followUp?.text && (
-                <div className="flex items-center gap-1.5 text-blue-700 font-semibold">
+                <div className="flex items-center gap-1.5 text-[#0F6E63] font-semibold">
                   <Calendar className="w-3.5 h-3.5 shrink-0" />
                   <span>
                     Follow-up: {followUp.text}
@@ -960,13 +960,13 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
               {
                 key: 'night',
                 label: labels.night,
-                icon: <Moon className="w-3.5 h-3.5 text-indigo-600" />,
+                icon: <Moon className="w-3.5 h-3.5 text-[#5A6B68]" />,
                 qty: med.doseSchedule.night,
               },
               {
                 key: 'bedtime',
                 label: labels.bedtime,
-                icon: <BedDouble className="w-3.5 h-3.5 text-blue-600" />,
+                icon: <BedDouble className="w-3.5 h-3.5 text-[#0F6E63]" />,
                 qty: med.doseSchedule.bedtime,
               },
             ];
@@ -1127,7 +1127,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
 
                 {/* Optional "Where to apply" for topical forms */}
                 {isTopical && (
-                  <div className="p-2.5 rounded-2xl bg-blue-50/50 border border-blue-100 space-y-1.5">
+                  <div className="p-2.5 rounded-2xl bg-[#E7F3F1]/50 border border-[#0F6E63]/25 space-y-1.5">
                     <label className="text-[10px] font-bold text-slate-700 flex items-center gap-1">
                       <MapPin className="w-3.5 h-3.5 text-[#0F6E63]" />
                       <span>{labels.whereToApply}</span>
@@ -1158,7 +1158,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
 
                 {/* Eye / Ear / Nose selector for Drops */}
                 {isDrops && (
-                  <div className="p-2.5 rounded-2xl bg-blue-50/50 border border-blue-100 space-y-1.5">
+                  <div className="p-2.5 rounded-2xl bg-[#E7F3F1]/50 border border-[#0F6E63]/25 space-y-1.5">
                     <label className="text-[10px] font-bold text-slate-700 block">
                       {labels.dropsWhereLabel}
                     </label>
@@ -1255,7 +1255,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                       {labels.frequencyLabel}
                     </span>
                     {med.scheduleSuggested && (
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-[#0F6E63] border border-blue-200">
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#E7F3F1] text-[#0F6E63] border border-[#0F6E63]/25">
                         {labels.suggestedBadge}
                       </span>
                     )}
@@ -1270,7 +1270,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                           key={chip.key}
                           className={`rounded-2xl p-2 border transition-all flex flex-col justify-between gap-1.5 ${
                             isActive
-                              ? 'bg-blue-50 border-[#0F6E63] shadow-xs'
+                              ? 'bg-[#E7F3F1] border-[#0F6E63] shadow-xs'
                               : 'bg-white border-slate-200'
                           }`}
                         >
@@ -1385,7 +1385,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                           <button
                             type="button"
                             onClick={() => handleApplyCustomPattern(med)}
-                            className="px-3 h-9 bg-[#0F6E63] hover:bg-blue-700 text-white rounded-xl text-xs font-bold shrink-0"
+                            className="px-3 h-9 bg-[#0F6E63] hover:bg-[#0B5A51] text-white rounded-xl text-xs font-bold shrink-0"
                           >
                             {labels.applyPattern}
                           </button>
@@ -1417,7 +1417,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                           className={`text-[10px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
                             med.timingSuggestionSource === 'ai'
                               ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                              : 'bg-blue-50 text-[#0F6E63] border border-blue-200'
+                              : 'bg-[#E7F3F1] text-[#0F6E63] border border-[#0F6E63]/25'
                           }`}
                         >
                           {med.timingSuggestionSource === 'ai' && (

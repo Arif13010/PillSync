@@ -35,6 +35,7 @@ import {
 } from '../../utils/shareSchedule';
 import { AdherenceRing } from '../ui/AdherenceRing';
 import { BatterySafeguardBanner } from '../ui/BatterySafeguardBanner';
+import { CoachLine } from '../ui/CoachLine';
 import { GlanceWidget } from '../GlanceWidget';
 import { ProfileSwitcherBar } from '../ui/ProfileSwitcherBar';
 
@@ -264,9 +265,9 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
             {/* 1 Hero Gauge + Plain-English Medication Coach Verdict */}
             <section className="bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-6 flex flex-col items-center text-center space-y-4">
               <AdherenceRing taken={takenToday} total={totalToday} label={t('todayAdherenceLabel')} />
-              <p className="ps-body-brief text-[#111817] max-w-sm">
+              <CoachLine tone={allDoneToday ? 'good' : 'neutral'} className="max-w-sm">
                 {adherenceBrief}
-              </p>
+              </CoachLine>
             </section>
 
             {/* 100% Daily Win State OR Focused Next Dose Action Card */}
