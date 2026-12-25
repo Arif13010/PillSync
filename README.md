@@ -6,10 +6,23 @@ AI-powered handwritten doctor prescription reader, multi-language Indian prescri
 
 ## Download Android APK
 
-- **Direct Download (Latest Release — v2.3):** [Download PillSync.apk](https://github.com/Arif13010/PillSync/releases/latest/download/PillSync.apk)
-- **All Releases:** [GitHub Releases](https://github.com/Arif13010/PillSync/releases)
-
-> **Install note:** Enable *Install unknown apps* on your Android device if prompted when opening `PillSync.apk`.
+<table>
+  <tr>
+    <td>
+      <a href="https://github.com/Arif13010/PillSync/releases/latest/download/PillSync.apk">
+        <img src="./assets/pillsync-apk-qr.png" width="160" height="160" alt="Scan to download PillSync.apk" />
+      </a>
+    </td>
+    <td>
+      <strong>Scan with your Android camera</strong> to download the latest APK directly.<br /><br />
+      <ul>
+        <li><strong>Direct Download (Latest Release — v2.3):</strong> <a href="https://github.com/Arif13010/PillSync/releases/latest/download/PillSync.apk">Download PillSync.apk</a></li>
+        <li><strong>All Releases:</strong> <a href="https://github.com/Arif13010/PillSync/releases">GitHub Releases</a></li>
+      </ul>
+      <sub>Enable <em>Install unknown apps</em> on your Android device if prompted when opening <code>PillSync.apk</code>.</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
