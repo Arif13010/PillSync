@@ -41,17 +41,9 @@ export function isNativeCapacitorApp(): boolean {
 }
 
 export function getGeminiApiKey(): string {
-  const saved = safeStorageGet(GEMINI_API_KEY_STORAGE);
-  if (saved) return saved;
-  try {
-    const envKey = (import.meta as any)?.env?.VITE_GEMINI_API_KEY;
-    if (typeof envKey === 'string' && envKey.trim()) {
-      return envKey.trim();
-    }
-  } catch {
-    // ignore in non-Vite environments
-  }
-  return '';
+  // Never bundle VITE_GEMINI_API_KEY from .env.local into public client/APK builds.
+  // PillSync runs 100% API-free by default; users may optionally supply their own key in Settings.
+  return safeStorageGet(GEMINI_API_KEY_STORAGE);
 }
 
 export function setGeminiApiKey(key: string): void {

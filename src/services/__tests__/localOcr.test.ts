@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { parsePrescriptionText } from '../localPrescriptionOcr';
+import { OCR_PRIMARY_MODEL, shouldFallbackToFlash } from '../geminiPrompts';
 
 console.log('Running PillSync Local Offline OCR Parser Tests...');
 
@@ -33,5 +36,32 @@ assert.equal(med2.durationDays, 7);
 const med3 = parsed.medicines[2];
 assert.equal(med3.form, 'syrup');
 assert.equal(med3.asNeeded, true);
+
+// API-free & deprecated-model regression guards
+assert.ok(
+  !parsed.warnings.some((w) => /add a free gemini api key/i.test(w)),
+  'Local OCR warning should not nag users for a Gemini API key'
+);
+assert.equal(OCR_PRIMARY_MODEL, 'gemini-3.8-flash');
+assert.equal(
+  shouldFallbackToFlash({
+    message: '{"error":{"code":404,"message":"This model models/gemini-2.5-pro is no longer available to new users.","status":"NOT_FOUND"}}',
+  }),
+  true,
+  '404/NOT_FOUND deprecated model errors must trigger fallback'
+);
+const aiConfigSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/services/aiConfig.ts'), 'utf8');
+assert.ok(
+  !aiConfigSrc.includes('import.meta') || !aiConfigSrc.includes('env?.VITE_GEMINI_API_KEY'),
+  'Public client bundles must never inline VITE_GEMINI_API_KEY'
+);
+const progressSrc = fs.readFileSync(
+  path.resolve(process.cwd(), 'src/components/HonestProgressScreen.tsx'),
+  'utf8'
+);
+assert.ok(
+  progressSrc.includes('max(64px'),
+  'HonestProgressScreen must reserve bottom clearance above Android 3-button nav bar'
+);
 
 console.log('All PillSync Local Offline OCR Parser Tests PASSED!');

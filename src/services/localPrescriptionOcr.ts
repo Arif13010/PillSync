@@ -210,8 +210,8 @@ export function parsePrescriptionText(rawOcrText: string): PrescriptionParseResu
     imageQuality: medicines.length > 0 ? 'fair' : 'poor',
     warnings: [
       medicines.length > 0
-        ? 'Read using built-in offline OCR (no Gemini API key set). Carefully verify every medicine name, strength, and schedule against your photo, or add a free Gemini API key in Settings for stronger handwriting accuracy.'
-        : 'Built-in offline OCR could not clearly read handwritten cursive without a Gemini API key. Tap "+ Add Medicine" below while viewing your photo, or add a free Gemini API key in Settings.',
+        ? 'Read on your device with built-in offline OCR (no API key required). Please verify every medicine name, strength, and schedule against your photo.'
+        : 'Built-in offline OCR could not clearly read this handwriting on device. Tap "+ Add Medicine" below while viewing your photo to enter medicines quickly.',
     ],
     doctorName,
     clinic,

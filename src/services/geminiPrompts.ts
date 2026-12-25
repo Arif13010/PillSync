@@ -2,15 +2,15 @@ import { Type } from '@google/genai';
 import { ALL_MEDICINE_FORM_IDS } from '../config/medicineForms';
 
 /**
- * Primary model for real handwritten Indian prescriptions: `gemini-2.5-pro`.
- * Fallback model ONLY on rate limit (429 / RESOURCE_EXHAUSTED) or timeout: `gemini-2.5-flash` (with thinking enabled).
- * Lite/legacy models are strictly excluded from handwritten prescription OCR.
+ * Primary model for optional Gemini handwriting OCR: `gemini-3.8-flash`.
+ * Fallback model on 404 / deprecated / rate limit (429) / timeout: `gemini-2.5-flash` (with thinking enabled).
+ * When no API key is configured (default) or remote AI fails, PillSync automatically uses on-device Tesseract.js OCR.
  */
-export const OCR_PRIMARY_MODEL = 'gemini-2.5-pro';
+export const OCR_PRIMARY_MODEL = 'gemini-3.8-flash';
 export const OCR_FALLBACK_MODEL = 'gemini-2.5-flash';
 export const CANDIDATE_GEMINI_MODELS = [OCR_PRIMARY_MODEL, OCR_FALLBACK_MODEL];
 export const SERVER_GEMINI_MODELS = [OCR_PRIMARY_MODEL, OCR_FALLBACK_MODEL];
-export const TRANSLATION_GEMINI_MODELS = ['gemini-2.5-flash'];
+export const TRANSLATION_GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-2.5-flash'];
 
 export const OCR_TEMPERATURE = 0.1;
 export const OCR_FALLBACK_THINKING_BUDGET = 2048;
@@ -30,8 +30,8 @@ export function shouldFallbackToFlash(err: any): boolean {
   const status = err?.status || err?.code;
   const msg = String(err?.message || err || '');
   if (isQuotaExceededError(err)) return true;
-  if (status === 408 || status === 503 || status === 504) return true;
-  return /timed?\s*out|deadline exceeded|ETIMEDOUT|ECONNRESET|temporarily unavailable|overloaded/i.test(
+  if (status === 404 || status === 408 || status === 503 || status === 504) return true;
+  return /not[_\s-]?found|no longer available|deprecated|timed?\s*out|deadline exceeded|ETIMEDOUT|ECONNRESET|temporarily unavailable|overloaded/i.test(
     msg
   );
 }

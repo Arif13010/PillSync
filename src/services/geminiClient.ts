@@ -324,6 +324,15 @@ function normalizeParsedPrescriptionResult(data: PrescriptionParseResult): Presc
   return normalizeParsedPrescription(data);
 }
 
+function humanizeOcrError(err: any): string {
+  const msg = String(err?.message || err || '').trim();
+  if (!msg) return 'Could not read prescription right now. Please try again or enter medicines manually.';
+  if (msg.startsWith('{') || msg.includes('"error"') || msg.includes('NOT_FOUND')) {
+    return 'Cloud reading is temporarily unavailable. PillSync switched to on-device reading instead.';
+  }
+  return msg;
+}
+
 export async function parsePrescriptionWithGemini(
   imageBase64: string,
   mimeType = 'image/jpeg',
@@ -333,15 +342,34 @@ export async function parsePrescriptionWithGemini(
   const timeoutMs = options?.timeoutMs ?? 45000;
   const directKey = getGeminiApiKey();
 
+  // Optional direct Gemini path when the user explicitly enters their own key in Settings.
+  // Any non-abort error automatically falls back to 100% API-free on-device OCR.
   if (shouldUseDirectGemini() && directKey) {
-    const result = await parseDirectlyWithGemini(directKey, imageBase64, mimeType, options);
-    options?.onPhase?.('validated');
-    return result;
+    try {
+      const result = await parseDirectlyWithGemini(directKey, imageBase64, mimeType, options);
+      options?.onPhase?.('validated');
+      return result;
+    } catch (err: any) {
+      if (err?.name === 'AbortError' || options?.signal?.aborted) {
+        throw err;
+      }
+      console.info('Direct Gemini unavailable, falling back to API-free on-device OCR:', humanizeOcrError(err));
+      const { runLocalOcrFallback } = await import('./localPrescriptionOcr');
+      const localRes = await runLocalOcrFallback(imageBase64, options);
+      return normalizeParsedPrescriptionResult({
+        ...localRes,
+        warnings: [
+          'Cloud AI was unavailable, so this prescription was read on your device with no API key required. Please verify every medicine name, strength, and schedule against your photo.',
+          ...(localRes.warnings || []).filter((w) => !/built-in offline ocr/i.test(w)),
+        ],
+      });
+    }
   }
 
+  // Default 100% API-free mode on native Android APK when no custom backend URL or key is set.
   if (isNativeCapacitorApp() && !getServerBaseUrl() && !directKey) {
     const { runLocalOcrFallback } = await import('./localPrescriptionOcr');
-    return runLocalOcrFallback(imageBase64, options);
+    return normalizeParsedPrescriptionResult(await runLocalOcrFallback(imageBase64, options));
   }
 
   const rawEnhanced = options?.enhancedImageBase64;
@@ -377,17 +405,22 @@ export async function parsePrescriptionWithGemini(
         // leave null
       }
 
-      // If backend isn't present on mobile/static hosting: run direct Gemini if key is set, else offline OCR fallback.
+      // If backend isn't present on mobile/static hosting: run optional direct Gemini if user set a key, else API-free on-device OCR.
       if (status === 404 || status === 405 || status === 503) {
         if (directKey) {
-          const directRes = await parseDirectlyWithGemini(directKey, imageBase64, mimeType, options);
-          options?.onPhase?.('validated');
-          return directRes;
+          try {
+            const directRes = await parseDirectlyWithGemini(directKey, imageBase64, mimeType, options);
+            options?.onPhase?.('validated');
+            return directRes;
+          } catch (directErr: any) {
+            if (directErr?.name === 'AbortError' || options?.signal?.aborted) {
+              throw directErr;
+            }
+            console.info('Direct Gemini fallback failed, using on-device OCR:', humanizeOcrError(directErr));
+          }
         }
-        if (isNativeCapacitorApp()) {
-          const { runLocalOcrFallback } = await import('./localPrescriptionOcr');
-          return runLocalOcrFallback(imageBase64, options);
-        }
+        const { runLocalOcrFallback } = await import('./localPrescriptionOcr');
+        return normalizeParsedPrescriptionResult(await runLocalOcrFallback(imageBase64, options));
       }
 
       const isTransientStatus = status === 429 || status === 502 || status === 503 || status === 504;
@@ -418,11 +451,16 @@ export async function parsePrescriptionWithGemini(
         await sleepAbortable(1000, options?.signal);
         continue;
       }
-      throw err;
+
+      // Final graceful fallback to 100% API-free on-device OCR instead of dumping raw errors
+      console.info('Remote OCR failed, falling back to API-free on-device OCR:', humanizeOcrError(lastError));
+      const { runLocalOcrFallback } = await import('./localPrescriptionOcr');
+      return normalizeParsedPrescriptionResult(await runLocalOcrFallback(imageBase64, options));
     }
   }
 
-  throw lastError || new Error('Failed to read prescription.');
+  const { runLocalOcrFallback } = await import('./localPrescriptionOcr');
+  return normalizeParsedPrescriptionResult(await runLocalOcrFallback(imageBase64, options));
 }
 
 export async function suggestFoodTimingWithGemini(

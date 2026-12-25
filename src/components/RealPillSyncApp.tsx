@@ -1298,8 +1298,12 @@ export const RealPillSyncApp: React.FC = () => {
         return;
       }
 
-      console.warn('Gemini transcription issue:', err);
-      const errMsg = err?.message || ui.failedSubtitle;
+      console.warn('OCR reading issue:', err);
+      const rawMsg = String(err?.message || '').trim();
+      const errMsg =
+        !rawMsg || rawMsg.startsWith('{') || rawMsg.includes('"error"') || rawMsg.includes('NOT_FOUND')
+          ? ui.failedSubtitle
+          : rawMsg;
       setOcrError(errMsg);
       setReadStatus('error');
       setReadSubtitle(ui.failedSubtitle);
@@ -3227,7 +3231,6 @@ export const RealPillSyncApp: React.FC = () => {
               setShowManualEntryModal(true);
             }}
             onSaveForLater={savePrescriptionOfflineForLater}
-            onConfigureAi={() => setShowAiSetupModal(true)}
           />
         );
       })()}

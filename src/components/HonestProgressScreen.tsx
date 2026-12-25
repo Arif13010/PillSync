@@ -115,7 +115,7 @@ export const HonestProgressScreen: React.FC<HonestProgressScreenProps> = ({
       dir={isRtl ? 'rtl' : 'ltr'}
       style={{
         fontFamily: language.fontFamily,
-        paddingBottom: compact ? undefined : 'calc(16px + env(safe-area-inset-bottom))',
+        paddingBottom: compact ? undefined : 'max(64px, calc(24px + env(safe-area-inset-bottom)))',
       }}
       className={
         compact
@@ -286,7 +286,7 @@ export const OfflineQueuedConfirmation: React.FC<OfflineQueuedConfirmationProps>
       dir={language.isRtl ? 'rtl' : 'ltr'}
       style={{
         fontFamily: language.fontFamily,
-        paddingBottom: 'calc(16px + env(safe-area-inset-bottom))',
+        paddingBottom: 'max(64px, calc(24px + env(safe-area-inset-bottom)))',
       }}
       className="flex-1 min-h-full bg-[#F7F8F6] flex flex-col items-center justify-center px-4 pt-[max(16px,env(safe-area-inset-top))]"
     >
