@@ -1,5 +1,5 @@
 // PillSync Production Service Worker - Offline-First & Alarm Delivery Engine
-const CACHE_NAME = 'pillsync-v2.2';
+const CACHE_NAME = 'pillsync-v2.3';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
