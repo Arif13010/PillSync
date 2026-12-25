@@ -11,6 +11,7 @@ export interface UserAccount {
   id: string;
   name: string;
   email: string;
+  canonicalEmail?: string;
   passwordHash: string;
   salt: string;
   pinHash?: string;
@@ -308,6 +309,16 @@ class PillSyncDatabase {
       const tx = db.transaction('users', 'readonly');
       const req = tx.objectStore('users').index('email').get(email.toLowerCase().trim());
       req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(tx.error);
+    });
+  }
+
+  async getAllUsers(): Promise<UserAccount[]> {
+    const db = await this.getDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('users', 'readonly');
+      const req = tx.objectStore('users').getAll();
+      req.onsuccess = () => resolve(req.result || []);
       req.onerror = () => reject(tx.error);
     });
   }

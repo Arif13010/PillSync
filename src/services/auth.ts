@@ -5,6 +5,10 @@
  */
 
 import { dbService, UserAccount, PatientProfile } from './db';
+import {
+  validateEmailForLogin,
+  validateEmailForSignup,
+} from '../utils/emailValidation';
 
 const SESSION_KEY = 'pillsync_active_uid';
 const BACKGROUND_TIME_KEY = 'pillsync_bg_timestamp';
@@ -97,15 +101,20 @@ export class AuthService {
       );
     }
 
-    const cleanEmail = params.email.toLowerCase().trim();
-
-    if (!cleanEmail || !params.name.trim()) {
-      throw new Error('Please provide your name and email address.');
+    if (!params.name.trim()) {
+      throw new Error('Please provide your full name.');
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      throw new Error('Please enter a valid email address.');
+    // Check existing accounts for exact & canonical alias duplicates
+    const existingUsers = await dbService.getAllUsers();
+    const emailCheck = validateEmailForSignup(
+      params.email,
+      existingUsers.map((u) => u.canonicalEmail || u.email)
+    );
+    if (!emailCheck.valid) {
+      throw new Error(emailCheck.error || 'Please enter a valid email address.');
     }
+    const cleanEmail = emailCheck.normalized;
 
     if (params.password.length < 8) {
       throw new Error('Password must be at least 8 characters long.');
@@ -115,7 +124,7 @@ export class AuthService {
       throw new Error('You must accept the DPDP Act Privacy Policy to create an account.');
     }
 
-    // Check if user already exists
+    // Double-check exact unique index before saving
     const existing = await dbService.getUserByEmail(cleanEmail);
     if (existing) {
       throw new Error('An account with this email address already exists. Please log in.');
@@ -129,6 +138,7 @@ export class AuthService {
       id: userId,
       name: params.name.trim(),
       email: cleanEmail,
+      canonicalEmail: emailCheck.canonical,
       passwordHash,
       salt,
       dpdpConsent: {
@@ -163,16 +173,21 @@ export class AuthService {
 
   // REAL LOGIN (Works offline if previously signed in on this device)
   async login(email: string, password: string): Promise<UserAccount> {
-    const cleanEmail = email.toLowerCase().trim();
-    if (!cleanEmail || !password) {
+    if (!email.trim() || !password) {
       throw new Error('Please enter both email and password.');
     }
+
+    const emailCheck = validateEmailForLogin(email);
+    if (!emailCheck.valid) {
+      throw new Error(emailCheck.error || 'Please enter a valid email address.');
+    }
+    const cleanEmail = emailCheck.normalized;
 
     const user = await dbService.getUserByEmail(cleanEmail);
     if (!user) {
       if (!navigator.onLine) {
         throw new Error(
-          'You are offline and no offline record for this account was found on this device. Please connect to the internet to sign in.'
+          'You are offline and no offline record for this account was found on this device. Please connect to the internet to log in.'
         );
       }
       throw new Error('No account found with this email address.');

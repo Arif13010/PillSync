@@ -60,6 +60,10 @@ import {
   dbService,
 } from '../services/db';
 import { authService } from '../services/auth';
+import {
+  validateEmailForLogin,
+  validateEmailForSignup,
+} from '../utils/emailValidation';
 import { prescriptionCrypto } from '../services/crypto';
 import {
   CropRect,
@@ -210,6 +214,7 @@ export const RealPillSyncApp: React.FC = () => {
   // Password reset modal state
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotError, setForgotError] = useState('');
   const [forgotSuccess, setForgotSuccess] = useState(false);
 
   // PIN Lock State
@@ -454,14 +459,14 @@ export const RealPillSyncApp: React.FC = () => {
           await syncNativePendingActions(user.id);
           setCurrentScreen('home');
         } else {
-          const hasChosenLang = localStorage.getItem('pillsync_lang_chosen');
+          const savedLang = localStorage.getItem('pillsync_lang_chosen');
+          if (savedLang) {
+            const matchedLang = SUPPORTED_LANGUAGES.find((l) => l.code === savedLang);
+            if (matchedLang) setActiveLanguage(matchedLang);
+          }
           setTimeout(() => {
-            if (!hasChosenLang) {
-              setCurrentScreen('language-select');
-            } else {
-              setCurrentScreen('login');
-            }
-          }, 1200);
+            setCurrentScreen('login');
+          }, 900);
         }
       } catch (err) {
         console.error('Session init error:', err);
@@ -964,7 +969,8 @@ export const RealPillSyncApp: React.FC = () => {
       setPrescriptions([]);
       setMedicines([]);
       setReminders([]);
-      setCurrentScreen('language-select');
+      setAuthError('');
+      setCurrentScreen('login');
     } catch (err: any) {
       alert('Failed to delete account: ' + err?.message);
     }
@@ -2249,14 +2255,25 @@ export const RealPillSyncApp: React.FC = () => {
         <div className="flex-1 flex flex-col bg-[#F7F8F6] justify-between overflow-y-auto">
           <div>
             <div className="px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-4">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-[16px] bg-[#E7F3F1] border border-[#E4E8E5] text-[#0F6E63] flex items-center justify-center shrink-0">
-                  <Pill className="w-6 h-6" strokeWidth={1.75} />
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-4 min-w-0">
+                  <div className="w-12 h-12 rounded-[16px] bg-[#E7F3F1] border border-[#E4E8E5] text-[#0F6E63] flex items-center justify-center shrink-0">
+                    <Pill className="w-6 h-6" strokeWidth={1.75} />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="ps-screen-title text-[#111817]">{t('loginTitle')}</h2>
+                    <p className="ps-body-brief text-[#5A6B68] mt-1">{t('loginSubtitle')}</p>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <h2 className="ps-screen-title text-[#111817]">{t('loginTitle')}</h2>
-                  <p className="ps-body-brief text-[#5A6B68] mt-1">{t('loginSubtitle')}</p>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setCurrentScreen('language-select')}
+                  aria-label={t('selectLanguage')}
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[12px] bg-[#FFFFFF] border border-[#E4E8E5] text-[12px] font-semibold text-[#5A6B68] hover:border-[#0F6E63]/50 hover:text-[#0F6E63] transition-colors"
+                >
+                  <Globe className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span>{activeLanguage.nativeName}</span>
+                </button>
               </div>
             </div>
 
@@ -2268,7 +2285,7 @@ export const RealPillSyncApp: React.FC = () => {
                 </div>
               )}
 
-              <form onSubmit={handleLogin} className="bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-4 space-y-4">
+              <form onSubmit={handleLogin} noValidate className="bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-4 space-y-4">
                 <div>
                   <label className="block ps-metric-label text-[#5A6B68] mb-2">
                     {t('emailLabel')}
@@ -2276,7 +2293,7 @@ export const RealPillSyncApp: React.FC = () => {
                   <input
                     type="email"
                     required
-                    placeholder="name@example.com"
+                    placeholder="your.name@gmail.com"
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
                     className="w-full h-12 px-4 bg-[#F7F8F6] border border-[#E4E8E5] rounded-[16px] text-[15px] font-medium text-[#111817] placeholder:text-[#5A6B68]/70 focus:bg-[#FFFFFF] focus:border-[#0F6E63] focus:outline-none"
@@ -2347,17 +2364,24 @@ export const RealPillSyncApp: React.FC = () => {
       )}
 
       {/* ---------------- 4. REAL SIGN-UP SCREEN ---------------- */}
-      {currentScreen === 'signup' && (
+      {currentScreen === 'signup' && (() => {
+        const liveEmailCheck = signupEmail.trim()
+          ? validateEmailForSignup(signupEmail)
+          : null;
+        return (
         <div className="flex-1 flex flex-col bg-[#F7F8F6] justify-between overflow-y-auto">
           <div>
             <div className="px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-4">
               <button
                 type="button"
-                onClick={() => setCurrentScreen('login')}
+                onClick={() => {
+                  setAuthError('');
+                  setCurrentScreen('login');
+                }}
                 className="text-[13px] text-[#0F6E63] hover:text-[#0B5A51] flex items-center gap-1 font-semibold mb-4"
               >
                 <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
-                <span>Back to Sign In</span>
+                <span>Back to Login</span>
               </button>
               <h2 className="ps-screen-title text-[#111817]">{t('signUpTitle')}</h2>
               <p className="ps-body-brief text-[#5A6B68] mt-1">{t('signUpSubtitle')}</p>
@@ -2370,7 +2394,7 @@ export const RealPillSyncApp: React.FC = () => {
                 </div>
               )}
 
-              <form onSubmit={handleSignUp} className="bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-4 space-y-4">
+              <form onSubmit={handleSignUp} noValidate className="bg-[#FFFFFF] border border-[#E4E8E5] rounded-[16px] p-4 space-y-4">
                 <div>
                   <label className="block ps-metric-label text-[#5A6B68] mb-2">
                     {t('fullNameLabel')} *
@@ -2392,11 +2416,23 @@ export const RealPillSyncApp: React.FC = () => {
                   <input
                     type="email"
                     required
-                    placeholder="name@example.com"
+                    placeholder="your.name@gmail.com"
                     value={signupEmail}
-                    onChange={(e) => setSignupEmail(e.target.value)}
-                    className="w-full h-12 px-4 bg-[#F7F8F6] border border-[#E4E8E5] rounded-[16px] text-[15px] font-medium text-[#111817] placeholder:text-[#5A6B68]/70 focus:bg-[#FFFFFF] focus:border-[#0F6E63] focus:outline-none"
+                    onChange={(e) => {
+                      setSignupEmail(e.target.value);
+                      if (authError) setAuthError('');
+                    }}
+                    className={`w-full h-12 px-4 bg-[#F7F8F6] border rounded-[16px] text-[15px] font-medium text-[#111817] placeholder:text-[#5A6B68]/70 focus:bg-[#FFFFFF] focus:outline-none ${
+                      liveEmailCheck && !liveEmailCheck.valid && signupEmail.includes('@')
+                        ? 'border-[#B91C1C] focus:border-[#B91C1C]'
+                        : 'border-[#E4E8E5] focus:border-[#0F6E63]'
+                    }`}
                   />
+                  {liveEmailCheck && !liveEmailCheck.valid && signupEmail.includes('@') && (
+                    <p className="mt-1.5 text-[12px] font-medium text-[#B91C1C]">
+                      {liveEmailCheck.error}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -2485,11 +2521,12 @@ export const RealPillSyncApp: React.FC = () => {
               }}
               className="text-xs font-bold text-[#0F6E63] hover:underline"
             >
-              Sign In
+              Login
             </button>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* ---------------- 5. APP LOCK SCREEN (1 MINUTE BACKGROUND TIMEOUT) ---------------- */}
       {currentScreen === 'app-lock' && (
@@ -3720,31 +3757,69 @@ export const RealPillSyncApp: React.FC = () => {
               </div>
             ) : forgotSuccess ? (
               <div className="p-3 bg-emerald-50 text-emerald-800 rounded-xl text-xs mb-3 font-medium">
-                Password reset link sent to your email address!
+                Password reset instructions prepared for your registered account.
               </div>
             ) : (
-              <input
-                type="email"
-                placeholder="name@example.com"
-                value={forgotEmail}
-                onChange={(e) => setForgotEmail(e.target.value)}
-                className="w-full h-10 px-3 border border-slate-300 rounded-xl text-xs mb-3"
-              />
+              <div className="mb-3">
+                <input
+                  type="email"
+                  placeholder="your.name@gmail.com"
+                  value={forgotEmail}
+                  onChange={(e) => {
+                    setForgotEmail(e.target.value);
+                    if (forgotError) setForgotError('');
+                  }}
+                  className="w-full h-10 px-3 border border-slate-300 rounded-xl text-xs"
+                />
+                {forgotError && (
+                  <p className="mt-1.5 text-[11px] font-medium text-[#B91C1C]">
+                    {forgotError}
+                  </p>
+                )}
+              </div>
             )}
-            <button
-              onClick={() => {
-                if (forgotSuccess || !isOnline) {
-                  setShowForgotModal(false);
-                  setForgotSuccess(false);
-                  setForgotEmail('');
-                } else if (forgotEmail.includes('@')) {
+            <div className="flex gap-2">
+              {!forgotSuccess && isOnline && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowForgotModal(false);
+                    setForgotError('');
+                    setForgotEmail('');
+                  }}
+                  className="flex-1 h-10 bg-[#F7F8F6] border border-[#E4E8E5] text-[#5A6B68] rounded-xl text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={async () => {
+                  if (forgotSuccess || !isOnline) {
+                    setShowForgotModal(false);
+                    setForgotSuccess(false);
+                    setForgotError('');
+                    setForgotEmail('');
+                    return;
+                  }
+                  const check = validateEmailForLogin(forgotEmail);
+                  if (!check.valid) {
+                    setForgotError(check.error || 'Please enter a valid email address.');
+                    return;
+                  }
+                  const existing = await dbService.getUserByEmail(check.normalized);
+                  if (!existing) {
+                    setForgotError('No account found with this email address.');
+                    return;
+                  }
+                  setForgotError('');
                   setForgotSuccess(true);
-                }
-              }}
-              className="w-full h-10 bg-[#0F6E63] text-white rounded-xl text-xs font-bold"
-            >
-              {forgotSuccess || !isOnline ? 'Close' : 'Send Reset Link'}
-            </button>
+                }}
+                className="flex-1 h-10 bg-[#0F6E63] text-white rounded-xl text-xs font-bold"
+              >
+                {forgotSuccess || !isOnline ? 'Close' : 'Send Reset Link'}
+              </button>
+            </div>
           </div>
         </div>
       )}
