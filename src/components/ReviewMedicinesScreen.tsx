@@ -972,7 +972,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
         {meds.length === 0 ? (
           <div className="p-5 bg-[#FFFFFF] rounded-[16px] border border-dashed border-[#E4E8E5] text-center space-y-3">
             <p className="text-[13px] font-semibold text-[#111817]">
-              No medicines could be read clearly offline.
+              No medicines were extracted from this photo.
             </p>
             <p className="text-[12px] text-[#5A6B68] leading-snug">
               Tap <strong>Expand</strong> on the photo above to zoom in, then add each medicine below.

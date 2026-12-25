@@ -3231,6 +3231,7 @@ export const RealPillSyncApp: React.FC = () => {
               setShowManualEntryModal(true);
             }}
             onSaveForLater={savePrescriptionOfflineForLater}
+            onConfigureAi={() => setShowAiSetupModal(true)}
           />
         );
       })()}

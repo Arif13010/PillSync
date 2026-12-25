@@ -313,7 +313,7 @@ export const StorageOfflineModal: React.FC<StorageOfflineModalProps> = ({
               'Full Schedule & Meal Timeline (Breakfast, Lunch, Dinner, Bedtime)',
               'Logging, Skipping, Snoozing & Bottle Supply Tracking',
               'Local Alarms & Home-Screen Glance Widget',
-              'Manual Medicine Entry & Offline Tesseract OCR',
+              'Manual Medicine Entry & Saved Prescription Viewer',
             ].map((item) => (
               <div
                 key={item}

@@ -2,15 +2,22 @@ import { Type } from '@google/genai';
 import { ALL_MEDICINE_FORM_IDS } from '../config/medicineForms';
 
 /**
- * Primary model for optional Gemini handwriting OCR: `gemini-3.8-flash`.
- * Fallback model on 404 / deprecated / rate limit (429) / timeout: `gemini-2.5-flash` (with thinking enabled).
- * When no API key is configured (default) or remote AI fails, PillSync automatically uses on-device Tesseract.js OCR.
+ * Online Gemini OCR model chain (dec 2026 live-verified):
+ * - Primary: `gemini-3.8-flash`
+ * - Fallbacks on 404/429/503/timeout: `gemini-3-flash-preview` -> `gemini-3.5-flash-lite` -> `gemini-3.1-flash-lite`
+ * Deprecated `gemini-2.5-pro` and `gemini-2.5-flash` are excluded.
+ * Offline Tesseract.js OCR has been removed completely.
  */
 export const OCR_PRIMARY_MODEL = 'gemini-3.8-flash';
-export const OCR_FALLBACK_MODEL = 'gemini-2.5-flash';
-export const CANDIDATE_GEMINI_MODELS = [OCR_PRIMARY_MODEL, OCR_FALLBACK_MODEL];
-export const SERVER_GEMINI_MODELS = [OCR_PRIMARY_MODEL, OCR_FALLBACK_MODEL];
-export const TRANSLATION_GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-2.5-flash'];
+export const OCR_FALLBACK_MODEL = 'gemini-3-flash-preview';
+export const CANDIDATE_GEMINI_MODELS = [
+  'gemini-3.8-flash',
+  'gemini-3-flash-preview',
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+];
+export const SERVER_GEMINI_MODELS = [...CANDIDATE_GEMINI_MODELS];
+export const TRANSLATION_GEMINI_MODELS = [...CANDIDATE_GEMINI_MODELS];
 
 export const OCR_TEMPERATURE = 0.1;
 export const OCR_FALLBACK_THINKING_BUDGET = 2048;
@@ -30,8 +37,17 @@ export function shouldFallbackToFlash(err: any): boolean {
   const status = err?.status || err?.code;
   const msg = String(err?.message || err || '');
   if (isQuotaExceededError(err)) return true;
-  if (status === 404 || status === 408 || status === 503 || status === 504) return true;
-  return /not[_\s-]?found|no longer available|deprecated|timed?\s*out|deadline exceeded|ETIMEDOUT|ECONNRESET|temporarily unavailable|overloaded/i.test(
+  if (
+    status === 404 ||
+    status === 408 ||
+    status === 500 ||
+    status === 502 ||
+    status === 503 ||
+    status === 504
+  ) {
+    return true;
+  }
+  return /not[_\s-]?found|no longer available|deprecated|unavailable|high demand|timed?\s*out|deadline exceeded|ETIMEDOUT|ECONNRESET|temporarily unavailable|overloaded/i.test(
     msg
   );
 }
@@ -40,25 +56,18 @@ export function shouldFallbackToFlash(err: any): boolean {
  * Builds deterministic Gemini generation config for handwriting OCR:
  * - temperature: 0.1 (near-deterministic)
  * - responseMimeType: "application/json" + explicit responseSchema
- * - enables thinkingConfig on gemini-2.5-flash fallback
  */
 export function buildOcrGenerationConfig(
-  modelName: string,
+  _modelName: string,
   responseSchema: Record<string, any>,
   systemInstruction: string
 ): Record<string, any> {
-  const config: Record<string, any> = {
+  return {
     systemInstruction,
     temperature: OCR_TEMPERATURE,
     responseMimeType: 'application/json',
     responseSchema,
   };
-  if (modelName === OCR_FALLBACK_MODEL) {
-    config.thinkingConfig = {
-      thinkingBudget: OCR_FALLBACK_THINKING_BUDGET,
-    };
-  }
-  return config;
 }
 
 // ---------------------------------------------------------------------------

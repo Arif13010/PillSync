@@ -1,6 +1,6 @@
 # PillSync — Prescription Translator & Health Companion
 
-AI-powered handwritten doctor prescription reader, multi-language Indian prescription translator, and medication reminder companion built with React, TypeScript, Express, Gemini 2.5 AI, Tesseract.js, and Capacitor Android (plus a Flutter companion architecture in `flutter_project/`).
+AI-powered handwritten doctor prescription reader, multi-language Indian prescription translator, and medication reminder companion built with React, TypeScript, Express, Gemini 3 AI, and Capacitor Android (plus a Flutter companion architecture in `flutter_project/`).
 
 ---
 
@@ -16,7 +16,7 @@ AI-powered handwritten doctor prescription reader, multi-language Indian prescri
     <td>
       <strong>Scan with your Android camera</strong> to download the latest APK directly.<br /><br />
       <ul>
-        <li><strong>Direct Download (Latest Release — v2.6):</strong> <a href="https://github.com/Arif13010/PillSync/releases/latest/download/PillSync.apk">Download PillSync.apk</a></li>
+        <li><strong>Direct Download (Latest Release — v2.7):</strong> <a href="https://github.com/Arif13010/PillSync/releases/latest/download/PillSync.apk">Download PillSync.apk</a></li>
         <li><strong>All Releases:</strong> <a href="https://github.com/Arif13010/PillSync/releases">GitHub Releases</a></li>
       </ul>
       <sub>Enable <em>Install unknown apps</em> on your Android device if prompted when opening <code>PillSync.apk</code>.</sub>
@@ -30,10 +30,9 @@ AI-powered handwritten doctor prescription reader, multi-language Indian prescri
 
 - **Interactive Crop & Handwriting Preprocessing (`PrescriptionCropModal`, `src/utils/prescriptionImageProcessor.ts`):** Edge-to-edge mobile crop frame with 1-tap *Auto-Fit Page* and *Rotate 90°*, 1800–2048px JPEG optimization, blue-ink weighted contrast enhancement, and a real paper-only Readability Gate (Laplacian variance, fill ratio, glare %, and ink contrast) before calling Gemini.
 - **Two-Pass Clinical OCR (`src/services/geminiPrompts.ts`, `src/services/geminiClient.ts`, `server.ts`):**
-  - Primary model: **`gemini-2.5-pro`** (`temperature: 0.1`, strict `responseSchema`); automatic fallback to **`gemini-2.5-flash`** (with `thinkingBudget: 2048`) only on rate limit or timeout.
+  - Primary model: **`gemini-3.8-flash`** (`temperature: 0.1`, strict `responseSchema`); automatic online fallback chain: **`gemini-3-flash-preview` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`** on `404`, `429`, `503`, or timeout.
   - **Pass 1 (Verbatim Transcription & Geometry):** Extracts clinic specialty, diagnosis/complaints, deduplicated integer `followUp.days`, verbatim lines, and normalized `box_2d` coordinates.
   - **Pass 2 (Clinical Disambiguation & Indian Formulary Normalization):** Embedded Indian medical shorthand legend (`1-0-1`, `0-0-1`, `OD`, `BD`, `TDS`, `QID`, `HS`, `SOS`, `LA`, `AC`/`PC`, `x 1/52`, `5/7`, `UL`/`LL`/`B/L`), explicit **`soap`** dosage form support (22 total forms), brand-form sanity checks, and 2–3 ranked `candidates` whenever confidence `< 0.85`.
-  - Offline local Tesseract.js fallback (`src/services/localPrescriptionOcr.ts`) when no network/API key is available.
 - **Deterministic Post-Processing (`src/utils/normalizeParsedPrescription.ts`):** Pure TypeScript pass run on every Gemini response before rendering `Review Scan` — backfills zeroed frequencies (`timingSource: "inferred"`) and durations, flags oral-only brand mismatches and `< 0.70` confidence lines with `needsReview` + coach notes, generates form-aware natural instructions (never `"1 tablet · Tablet"` or `"Use 1 dose."`), and deduplicates `followUpDays`.
 - **Focused `Review Scan` & Line-Crop Verification (`ReviewMedicinesScreen.tsx`, `MedicineLineCropStrip.tsx`):** Compact `180px` pinned photo viewer with 1-tap *Expand*, cropped handwritten line strip above low-confidence (`< 85%`) medicine inputs, 1-tap neutral candidate pills (`#F1F4F2` → `#0F6E63`), quiet *Type manually* focus action, duplicate medicine & active-ingredient guard (`src/utils/duplicateGuard.ts`), and custom `#0F6E63` verification checkbox.
 - **Two-Step Reminder Wizard & Glance Widget:** One-job-per-step `Set Automatic Reminders` wizard (Step 1: human-formatted first dose time; Step 2: missing durations only), meal-anchored human notification copy, spring-animated `DoseWidget` / `AdherenceRing` / `RefillRunwayGauge`, and Android home-screen `Chronometer` widget with one-tap **Mark Taken**.
@@ -55,7 +54,7 @@ Visual governance lives in [`DESIGN.md`](./DESIGN.md):
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons, Motion
 - **Backend:** Express (`server.ts`), `@google/genai`
 - **Mobile (Android):** Capacitor 8 (`@capacitor/android`, `@capacitor/local-notifications`, `@capacitor/status-bar`)
-- **Offline / Utilities:** `tesseract.js`, `pdfjs-dist`, `jspdf`, `heic2any`
+- **Utilities:** `pdfjs-dist`, `jspdf`, `heic2any`
 - **Flutter Reference Architecture:** `flutter_project/`
 
 ---
