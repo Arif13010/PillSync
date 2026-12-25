@@ -64,4 +64,20 @@ assert.ok(
   'HonestProgressScreen must reserve bottom clearance above Android 3-button nav bar'
 );
 
+// Gibberish & header-noise filtering regression (e.g. faint handwritten dermatology Rx)
+const noisyRx = `
+AL-SHIFA
+SKIN, HAIR & GENERAL CLINIC
+Dr. Khwaja Basheer Ahmed
+Reg No: 12345 MBBS, DDVL
+Age: 28 Sex: F Date: 25/12/2026
+a g 32 anf NS OD
+o --- 1 (N)
+99 x 2 d
+`;
+const parsedNoisy = parsePrescriptionText(noisyRx);
+assert.equal(parsedNoisy.medicines.length, 0, 'Gibberish OCR lines like "a g 32 anf NS" must be rejected');
+assert.equal(parsedNoisy.imageQuality, 'poor');
+assert.ok(parsedNoisy.clinic?.includes('SKIN, HAIR & GENERAL CLINIC'));
+
 console.log('All PillSync Local Offline OCR Parser Tests PASSED!');

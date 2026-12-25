@@ -814,9 +814,9 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
 
         <div
           className={`w-full bg-black/70 rounded-[12px] overflow-hidden relative flex items-center justify-center border border-white/10 transition-[height] duration-200 ${
-            isViewerExpanded ? 'h-[46vh]' : 'h-[144px]'
+            isViewerExpanded ? 'h-[46vh]' : 'h-[120px]'
           }`}
-          style={!isViewerExpanded ? { maxHeight: '180px' } : undefined}
+          style={!isViewerExpanded ? { maxHeight: '140px' } : undefined}
         >
           <img
             src={imageBase64}
@@ -875,7 +875,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
 
         {/* Doctor, Clinic & Patient Metadata */}
         <div className="p-3 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-2">
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
               <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
                 Doctor Name
@@ -885,7 +885,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                 placeholder={labels.notWritten}
                 value={doctorName}
                 onChange={(e) => setDoctorName(e.target.value)}
-                className="w-full h-8 px-2 bg-slate-50 border border-slate-300 rounded-lg text-xs"
+                className="w-full h-9 px-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs"
               />
             </div>
             <div>
@@ -897,7 +897,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                 placeholder={labels.notWritten}
                 value={clinic}
                 onChange={(e) => setClinic(e.target.value)}
-                className="w-full h-8 px-2 bg-slate-50 border border-slate-300 rounded-lg text-xs"
+                className="w-full h-9 px-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs"
               />
             </div>
           </div>
@@ -970,14 +970,20 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
         </div>
 
         {meds.length === 0 ? (
-          <div className="p-6 bg-white rounded-2xl border border-dashed border-slate-300 text-center text-slate-500">
-            <p className="text-xs font-semibold">No medicines transcribed yet.</p>
+          <div className="p-5 bg-[#FFFFFF] rounded-[16px] border border-dashed border-[#E4E8E5] text-center space-y-3">
+            <p className="text-[13px] font-semibold text-[#111817]">
+              No medicines could be read clearly offline.
+            </p>
+            <p className="text-[12px] text-[#5A6B68] leading-snug">
+              Tap <strong>Expand</strong> on the photo above to zoom in, then add each medicine below.
+            </p>
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
-              className="mt-2 text-xs text-[#0F6E63] font-bold underline"
+              className="w-full h-11 bg-[#0F6E63] hover:bg-[#0B5A51] text-white rounded-[16px] text-[14px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
             >
-              {labels.addMedicine}
+              <Plus className="w-4 h-4" strokeWidth={2} />
+              <span>{labels.addMedicine}</span>
             </button>
           </div>
         ) : (
@@ -1112,6 +1118,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
             return (
               <div
                 key={med.id}
+                data-review-med-id={med.id}
                 className="p-4 bg-[#FFFFFF] rounded-[16px] border border-[#E4E8E5] space-y-4"
               >
                 {/* 1. LINE-CROP (for <85% confidence / flagged) + FULL-WIDTH MEDICINE NAME + CANDIDATE CHIPS */}
@@ -1231,7 +1238,7 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
                     )}
                   </div>
 
-                  {(med.reviewNote || cardInlineIssue) && !isLow && (
+                  {(med.reviewNote || cardInlineIssue) && (!isLow || formMissing) && (
                     <p className="text-[12px] text-[#B45309] flex items-center gap-1.5 leading-snug">
                       <AlertTriangle className="w-3.5 h-3.5 text-[#B45309] shrink-0" strokeWidth={1.75} />
                       <span>{med.reviewNote || cardInlineIssue}</span>
@@ -1745,19 +1752,35 @@ export const ReviewMedicinesScreen: React.FC<ReviewMedicinesScreenProps> = ({
       {/* Bottom Sticky Confirmation Footer (compact + safe-area-inset-bottom) */}
       <div
         className="px-4 pt-3 bg-[#FFFFFF] border-t border-[#E4E8E5] shrink-0 space-y-2"
-        style={{ paddingBottom: 'calc(16px + env(safe-area-inset-bottom))' }}
+        style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}
       >
         {!canConfirm && meds.length > 0 && (
-          <div className="text-[12px] text-[#B45309] font-semibold text-center flex items-center justify-center gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              const target = meds.find((m) =>
+                hasEmptyName
+                  ? !m.name.trim()
+                  : hasMissingForm
+                  ? !normalizeFormId(m.form)
+                  : !m.isCheckedByUser
+              );
+              if (target) {
+                const el = document.querySelector(`[data-review-med-id="${target.id}"]`);
+                el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }
+            }}
+            className="w-full text-[12px] text-[#B45309] font-semibold text-center flex items-center justify-center gap-1 hover:underline"
+          >
             <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0" strokeWidth={1.75} />
             <span>
               {hasEmptyName
                 ? labels.fillAllNames
                 : hasMissingForm
-                ? labels.selectFormsMissing
+                ? `${labels.selectFormsMissing} (tap to jump)`
                 : labels.flaggedRemaining(unverifiedCount)}
             </span>
-          </div>
+          </button>
         )}
 
         <button

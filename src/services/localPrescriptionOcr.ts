@@ -79,6 +79,37 @@ function matchKnownDrugAlias(text: string): { name: string; genericName: string 
   return null;
 }
 
+const HEADER_NOISE_RE =
+  /\b(?:reg\.?\s*no|mbbs|md|ms|dvd|dnb|bams|bhms|bds|age\s*[:/-]|sex\s*[:/-]|patient|date\s*[:/-]|time\s*[:/-]|phone|mob\.?|mobile|tel|cell|email|www\.|http|address|road|street|lane|colony|nagar|pin\s*code|review\s*after|follow[\s-]*up|signature|stamp|valid\s*for|not\s*valid|opd|ipd|uhid|mr\s*no|complaints?|diagnosis|history|findings|advice|investigations?)\b/i;
+
+function isPlausibleMedicineName(cleanedName: string, knownDrug: boolean): boolean {
+  if (knownDrug) return true;
+  const trimmed = cleanedName.trim();
+  if (trimmed.length < 4) return false;
+
+  const letters = (trimmed.match(/[A-Za-z]/g) || []).length;
+  if (letters < 4) return false;
+  // Require mostly alphabetic characters (rejects OCR noise like "a g 32 anf NS")
+  const nonSpaceLen = trimmed.replace(/\s+/g, '').length;
+  if (nonSpaceLen === 0 || letters / nonSpaceLen < 0.6) return false;
+
+  const tokens = trimmed.split(/\s+/).filter(Boolean);
+  const singleCharTokens = tokens.filter((t) => t.length === 1).length;
+  if (singleCharTokens >= 2) return false;
+  if (tokens.length >= 3 && tokens[0].length <= 2 && tokens[1].length <= 2) return false;
+
+  // Must contain at least one drug-like alphabetic word (4+ letters with a vowel)
+  const hasRealWord = tokens.some(
+    (t) => /^[A-Za-z][A-Za-z-]{3,}$/.test(t) && /[aeiouAEIOU]/.test(t)
+  );
+  if (!hasRealWord) return false;
+
+  // Reject bare all-caps 2-3 letter abbreviations left over after stripping
+  if (/^[A-Z0-9\s-]{2,4}$/.test(trimmed)) return false;
+
+  return true;
+}
+
 export function parsePrescriptionText(rawOcrText: string): PrescriptionParseResult {
   const lines = rawOcrText
     .split(/\r?\n/)
@@ -92,11 +123,14 @@ export function parsePrescriptionText(rawOcrText: string): PrescriptionParseResu
   for (const line of lines) {
     if (!doctorName && /\bDr\.?\s+[A-Z][a-z]+/i.test(line)) {
       const m = line.match(/\bDr\.?\s+[A-Za-z.\s]{3,40}/i);
-      if (m) doctorName = m[0].trim();
+      if (m) doctorName = m[0].replace(/[.,;:\s]+$/, '').trim();
       continue;
     }
-    if (!clinic && /\b(?:clinic|hospital|medical\s*centre|pharmacy|health)\b/i.test(line)) {
-      clinic = line.slice(0, 60);
+    if (!clinic && /\b(?:clinic|hospital|medical\s*centre|medical\s*center|pharmacy|health\s*care|healthcare)\b/i.test(line)) {
+      clinic = line.replace(/\s+/g, ' ').trim().slice(0, 80);
+      continue;
+    }
+    if (HEADER_NOISE_RE.test(line)) {
       continue;
     }
 
@@ -161,6 +195,11 @@ export function parsePrescriptionText(rawOcrText: string): PrescriptionParseResu
       cleanedName = knownDrug.name;
     }
 
+    // Reject OCR gibberish / random fragments instead of creating bogus medicine cards
+    if (!isPlausibleMedicineName(cleanedName || knownDrug?.name || '', Boolean(knownDrug))) {
+      continue;
+    }
+
     const inferred = inferFormFromPrescription({
       name: cleanedName || knownDrug?.name || null,
       genericName: knownDrug?.genericName || null,
@@ -211,7 +250,7 @@ export function parsePrescriptionText(rawOcrText: string): PrescriptionParseResu
     warnings: [
       medicines.length > 0
         ? 'Read on your device with built-in offline OCR (no API key required). Please verify every medicine name, strength, and schedule against your photo.'
-        : 'Built-in offline OCR could not clearly read this handwriting on device. Tap "+ Add Medicine" below while viewing your photo to enter medicines quickly.',
+        : 'Built-in offline OCR could not reliably read this handwriting on device. Use the zoomed photo above and tap "+ Add Medicine" to enter each medicine safely.',
     ],
     doctorName,
     clinic,
