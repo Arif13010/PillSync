@@ -2930,66 +2930,88 @@ export const RealPillSyncApp: React.FC = () => {
             </button>
           </div>
 
-          {/* AI & Server Connection (Mobile & Standalone OCR) */}
-          <div className="p-4 bg-white border border-[#E4E8E5] rounded-2xl space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="text-sm font-bold text-[#111817] flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#0F6E63]" />
-                <span>AI Handwriting OCR &amp; Server</span>
+          {/* Handwriting Scan & Server */}
+          <div className="p-4 bg-white border border-[#E4E8E5] rounded-[16px] space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-[15px] font-semibold text-[#111817] flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-[#0F6E63]" strokeWidth={1.75} />
+                <span>Handwriting Scan</span>
               </div>
-              {aiSettingsSaved && (
-                <span className="text-xs font-bold text-[#15803D]">Saved</span>
+              {aiSettingsSaved ? (
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D]">
+                  Saved
+                </span>
+              ) : getServerBaseUrl() ? (
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D]">
+                  Connected
+                </span>
+              ) : (
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309]">
+                  Setup needed
+                </span>
               )}
             </div>
-            <p className="text-xs text-[#5A6B68] leading-relaxed">
-              Add your Gemini API key to read prescriptions directly on your phone, or set a PillSync server URL. Keys stay locally on your device.
+            <p className="text-[13px] text-[#5A6B68] leading-relaxed">
+              {getServerBaseUrl()
+                ? 'Prescriptions are read through the PillSync service automatically — no API key required.'
+                : 'Add your Gemini API key or a PillSync server URL to scan handwritten prescriptions.'}
             </p>
-            <div>
-              <label className="block text-[11px] font-bold text-[#5A6B68] mb-1">
-                Gemini API Key (optional for direct mobile OCR)
-              </label>
-              <div className="relative flex items-center">
-                <input
-                  type={showGeminiKey ? 'text' : 'password'}
-                  placeholder="AIza..."
-                  value={geminiKeyInput}
-                  onChange={(e) => setGeminiKeyInput(e.target.value)}
-                  className="w-full h-10 pl-3 pr-9 border border-[#E4E8E5] rounded-xl text-xs bg-[#F7F8F6] focus:bg-white focus:border-[#0F6E63] focus:outline-none"
-                />
+            <details open={!getServerBaseUrl()} className="group">
+              <summary className="cursor-pointer text-[12px] font-semibold text-[#0F6E63] list-none flex items-center justify-between min-h-[36px]">
+                <span>
+                  {getServerBaseUrl() ? 'Advanced: use your own key or server' : 'Configure key or server'}
+                </span>
+                <ChevronRight className="w-4 h-4 transition-transform group-open:rotate-90" strokeWidth={1.75} />
+              </summary>
+              <div className="pt-2 space-y-2.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#5A6B68] mb-1">
+                    Gemini API Key (optional)
+                  </label>
+                  <div className="relative flex items-center">
+                    <input
+                      type={showGeminiKey ? 'text' : 'password'}
+                      placeholder="AIza..."
+                      value={geminiKeyInput}
+                      onChange={(e) => setGeminiKeyInput(e.target.value)}
+                      className="w-full h-10 pl-3 pr-9 border border-[#E4E8E5] rounded-[16px] text-xs bg-[#F7F8F6] focus:bg-white focus:border-[#0F6E63] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowGeminiKey((v) => !v)}
+                      className="absolute right-2.5 text-[#5A6B68] hover:text-[#111817]"
+                      aria-label="Toggle Gemini API key visibility"
+                    >
+                      {showGeminiKey ? <EyeOff className="w-4 h-4" strokeWidth={1.75} /> : <Eye className="w-4 h-4" strokeWidth={1.75} />}
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#5A6B68] mb-1">
+                    PillSync Backend URL (optional)
+                  </label>
+                  <input
+                    type="url"
+                    placeholder="https://pillsync-proxy.example.workers.dev"
+                    value={serverUrlInput}
+                    onChange={(e) => setServerUrlInput(e.target.value)}
+                    className="w-full h-10 px-3 border border-[#E4E8E5] rounded-[16px] text-xs bg-[#F7F8F6] focus:bg-white focus:border-[#0F6E63] focus:outline-none"
+                  />
+                </div>
                 <button
                   type="button"
-                  onClick={() => setShowGeminiKey((v) => !v)}
-                  className="absolute right-2.5 text-[#5A6B68] hover:text-[#111817]"
-                  aria-label="Toggle Gemini API key visibility"
+                  onClick={() => {
+                    setGeminiApiKey(geminiKeyInput);
+                    setServerBaseUrl(serverUrlInput);
+                    setAiSettingsSaved(true);
+                    setTimeout(() => setAiSettingsSaved(false), 2500);
+                  }}
+                  className="w-full h-10 bg-[#0F6E63] hover:bg-[#0B5A51] text-white rounded-[16px] text-xs font-semibold transition-colors"
                 >
-                  {showGeminiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  Save Settings
                 </button>
               </div>
-            </div>
-            <div>
-              <label className="block text-[11px] font-bold text-[#5A6B68] mb-1">
-                PillSync Backend URL (optional)
-              </label>
-              <input
-                type="url"
-                placeholder="https://your-pillsync-server.example.com"
-                value={serverUrlInput}
-                onChange={(e) => setServerUrlInput(e.target.value)}
-                className="w-full h-10 px-3 border border-[#E4E8E5] rounded-xl text-xs bg-[#F7F8F6] focus:bg-white focus:border-[#0F6E63] focus:outline-none"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setGeminiApiKey(geminiKeyInput);
-                setServerBaseUrl(serverUrlInput);
-                setAiSettingsSaved(true);
-                setTimeout(() => setAiSettingsSaved(false), 2500);
-              }}
-              className="w-full h-10 bg-[#0F6E63] hover:bg-[#0B5A51] text-white rounded-xl text-xs font-bold transition-colors"
-            >
-              Save AI &amp; Server Settings
-            </button>
+            </details>
           </div>
 
           {/* Security & PIN Lock */}
@@ -3231,7 +3253,7 @@ export const RealPillSyncApp: React.FC = () => {
               setShowManualEntryModal(true);
             }}
             onSaveForLater={savePrescriptionOfflineForLater}
-            onConfigureAi={() => setShowAiSetupModal(true)}
+            onConfigureAi={getServerBaseUrl() && !getGeminiApiKey() ? undefined : () => setShowAiSetupModal(true)}
           />
         );
       })()}
@@ -3287,7 +3309,7 @@ export const RealPillSyncApp: React.FC = () => {
               errorMessage={ocrError || ''}
               language={activeLanguage}
               onRetryReading={handleStartGeminiReading}
-              onConfigureAi={() => setShowAiSetupModal(true)}
+              onConfigureAi={getServerBaseUrl() && !getGeminiApiKey() ? undefined : () => setShowAiSetupModal(true)}
               onConfirm={handleConfirmPrescription}
               onCancel={() => setCurrentScreen('home')}
             />
