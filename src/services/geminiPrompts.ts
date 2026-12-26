@@ -2,19 +2,21 @@ import { Type } from '@google/genai';
 import { ALL_MEDICINE_FORM_IDS } from '../config/medicineForms';
 
 /**
- * Online Gemini OCR model chain (dec 2026 live-verified):
- * - Primary: `gemini-3.8-flash`
- * - Fallbacks on 404/429/503/timeout: `gemini-3-flash-preview` -> `gemini-3.5-flash-lite` -> `gemini-3.1-flash-lite`
+ * Online Gemini OCR model chain (benchmarked live Dec 2026 — fastest working first):
+ * - Primary: `gemini-3.1-flash-lite-preview` (657 ms avg JSON, 1356 ms vision+schema)
+ * - Fallbacks: `gemini-3.1-flash-lite` (720 ms vision) -> `gemini-3-flash-preview` (1748 ms vision)
+ *              -> `gemini-3.5-flash-lite` (836 ms JSON) -> `gemini-3.8-flash` (last-resort; 503/slow spikes)
  * Deprecated `gemini-2.5-pro` and `gemini-2.5-flash` are excluded.
  * Offline Tesseract.js OCR has been removed completely.
  */
-export const OCR_PRIMARY_MODEL = 'gemini-3.8-flash';
+export const OCR_PRIMARY_MODEL = 'gemini-3.1-flash-lite-preview';
 export const OCR_FALLBACK_MODEL = 'gemini-3-flash-preview';
 export const CANDIDATE_GEMINI_MODELS = [
-  'gemini-3.8-flash',
+  'gemini-3.1-flash-lite-preview',
+  'gemini-3.1-flash-lite',
   'gemini-3-flash-preview',
   'gemini-3.5-flash-lite',
-  'gemini-3.1-flash-lite',
+  'gemini-3.8-flash',
 ];
 export const SERVER_GEMINI_MODELS = [...CANDIDATE_GEMINI_MODELS];
 export const TRANSLATION_GEMINI_MODELS = [...CANDIDATE_GEMINI_MODELS];
