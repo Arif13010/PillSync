@@ -331,10 +331,13 @@ function humanizeOcrError(err: any): string {
     return 'Your Gemini API key appears invalid or restricted. Please check it in Settings.';
   }
   if (/RESOURCE_EXHAUSTED|"code":429|quota exceeded|rate[- ]?limit/i.test(msg)) {
-    return 'Gemini API quota limit reached right now. Please wait a moment and tap Retry.';
+    return 'Too many scan requests right now. Please wait a minute and tap Retry.';
   }
-  if (/UNAVAILABLE|high demand|"code":503|overloaded|timed?\s*out|ETIMEDOUT/i.test(msg)) {
-    return 'Gemini AI servers are temporarily busy. Please tap Retry in a moment.';
+  if (/timed?\s*out|ETIMEDOUT|deadline exceeded/i.test(msg)) {
+    return 'Reading took too long. Check your internet connection or retake a closer, clearer photo and tap Retry.';
+  }
+  if (/UNAVAILABLE|high demand|"code":503|overloaded/i.test(msg)) {
+    return 'AI handwriting reader is temporarily busy. Please tap Retry in a few seconds.';
   }
   if (/not[_\s-]?found|no longer available|"code":404/i.test(msg)) {
     return 'The configured AI model is unavailable right now. Please tap Retry.';
@@ -351,7 +354,7 @@ export async function parsePrescriptionWithGemini(
   options?: ParsePrescriptionOptions
 ): Promise<PrescriptionParseResult> {
   const maxAttempts = options?.maxAttempts ?? 3;
-  const timeoutMs = options?.timeoutMs ?? 45000;
+  const timeoutMs = options?.timeoutMs ?? 60000;
   const directKey = getGeminiApiKey();
 
   // Direct online Gemini OCR on mobile/web when user entered an API key in Settings.

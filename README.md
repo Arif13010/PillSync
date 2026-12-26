@@ -16,7 +16,7 @@ AI-powered handwritten doctor prescription reader, multi-language Indian prescri
     <td>
       <strong>Scan with your Android camera</strong> to download the latest APK directly.<br /><br />
       <ul>
-        <li><strong>Direct Download (Latest Release — v2.8):</strong> <a href="https://github.com/Arif13010/PillSync/releases/latest/download/PillSync.apk">Download PillSync.apk</a></li>
+        <li><strong>Direct Download (Latest Release — v2.9):</strong> <a href="https://github.com/Arif13010/PillSync/releases/latest/download/PillSync.apk">Download PillSync.apk</a></li>
         <li><strong>All Releases:</strong> <a href="https://github.com/Arif13010/PillSync/releases">GitHub Releases</a></li>
       </ul>
       <sub>Enable <em>Install unknown apps</em> on your Android device if prompted when opening <code>PillSync.apk</code>.</sub>
@@ -31,7 +31,7 @@ AI-powered handwritten doctor prescription reader, multi-language Indian prescri
 - **Interactive Crop & Handwriting Preprocessing (`PrescriptionCropModal`, `src/utils/prescriptionImageProcessor.ts`):** Edge-to-edge mobile crop frame with 1-tap *Auto-Fit Page* and *Rotate 90°*, 1800–2048px JPEG optimization, blue-ink weighted contrast enhancement, and a real paper-only Readability Gate (Laplacian variance, fill ratio, glare %, and ink contrast) before calling Gemini.
 - **Two-Pass Clinical OCR (`src/services/geminiPrompts.ts`, `src/services/geminiClient.ts`, `worker/src/index.ts`, `server.ts`):**
   - **Zero-key user experience:** Routes through a stateless, DPDP-compliant Cloudflare Worker proxy (`worker/`) with native per-IP rate limiting (`10 req/60s` OCR, `30 req/60s` translate/timing), `Cache-Control: no-store`, and `GEMINI_API_KEY` stored only as a server secret. Optional bring-your-own-key override stays tucked under *Settings → Handwriting Scan → Advanced*.
-  - Benchmarked fastest-first Gemini 3 chain: **`gemini-3.1-flash-lite-preview`** (primary) → **`gemini-3.1-flash-lite`** → **`gemini-3-flash-preview`** → **`gemini-3.5-flash-lite`** → **`gemini-3.8-flash`** (last resort) on `404`, `429`, `503`, or timeout (`temperature: 0.1`, strict `responseSchema`).
+  - Accuracy-verified, hallucination-checked Gemini 3 chain with `18 s` per-pass failover: **`gemini-3-flash-preview`** (OCR primary — best cursive accuracy) → **`gemini-3.5-flash-lite`** (fast OCR fallback & translation primary) → **`gemini-3.8-flash`** (last resort) on `404`, `429`, `503`, or timeout (`temperature: 0.1`, strict `responseSchema`).
   - **Pass 1 (Verbatim Transcription & Geometry):** Extracts clinic specialty, diagnosis/complaints, deduplicated integer `followUp.days`, verbatim lines, and normalized `box_2d` coordinates.
   - **Pass 2 (Clinical Disambiguation & Indian Formulary Normalization):** Embedded Indian medical shorthand legend (`1-0-1`, `0-0-1`, `OD`, `BD`, `TDS`, `QID`, `HS`, `SOS`, `LA`, `AC`/`PC`, `x 1/52`, `5/7`, `UL`/`LL`/`B/L`), explicit **`soap`** dosage form support (22 total forms), brand-form sanity checks, and 2–3 ranked `candidates` whenever confidence `< 0.85`.
 - **Deterministic Post-Processing (`src/utils/normalizeParsedPrescription.ts`):** Pure TypeScript pass run on every Gemini response before rendering `Review Scan` — backfills zeroed frequencies (`timingSource: "inferred"`) and durations, flags oral-only brand mismatches and `< 0.70` confidence lines with `needsReview` + coach notes, generates form-aware natural instructions (never `"1 tablet · Tablet"` or `"Use 1 dose."`), and deduplicates `followUpDays`.

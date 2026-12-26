@@ -9,13 +9,13 @@ import {
 
 console.log('Running PillSync Online Gemini OCR Config Tests...');
 
-// 1. Live online Gemini 3 model chain (fastest-first, no deprecated 2.5 models)
-assert.equal(OCR_PRIMARY_MODEL, 'gemini-3.1-flash-lite-preview');
+// 1. Live online Gemini 3 model chain (accuracy-verified & fast, no hallucinating lite models first, no deprecated 2.5 models)
+assert.equal(OCR_PRIMARY_MODEL, 'gemini-3-flash-preview');
 assert.equal(CANDIDATE_GEMINI_MODELS[0], OCR_PRIMARY_MODEL);
-assert.ok(CANDIDATE_GEMINI_MODELS.includes('gemini-3.1-flash-lite'));
-assert.ok(CANDIDATE_GEMINI_MODELS.includes('gemini-3-flash-preview'));
 assert.ok(CANDIDATE_GEMINI_MODELS.includes('gemini-3.5-flash-lite'));
 assert.ok(CANDIDATE_GEMINI_MODELS.includes('gemini-3.8-flash'));
+assert.ok(!CANDIDATE_GEMINI_MODELS.includes('gemini-3.1-flash-lite-preview'));
+assert.ok(!CANDIDATE_GEMINI_MODELS.includes('gemini-3.1-flash-lite'));
 assert.ok(!CANDIDATE_GEMINI_MODELS.includes('gemini-2.5-pro'));
 assert.ok(!CANDIDATE_GEMINI_MODELS.includes('gemini-2.5-flash'));
 

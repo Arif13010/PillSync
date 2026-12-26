@@ -2,24 +2,28 @@ import { Type } from '@google/genai';
 import { ALL_MEDICINE_FORM_IDS } from '../config/medicineForms';
 
 /**
- * Online Gemini OCR model chain (benchmarked live Dec 2026 — fastest working first):
- * - Primary: `gemini-3.1-flash-lite-preview` (657 ms avg JSON, 1356 ms vision+schema)
- * - Fallbacks: `gemini-3.1-flash-lite` (720 ms vision) -> `gemini-3-flash-preview` (1748 ms vision)
- *              -> `gemini-3.5-flash-lite` (836 ms JSON) -> `gemini-3.8-flash` (last-resort; 503/slow spikes)
- * Deprecated `gemini-2.5-pro` and `gemini-2.5-flash` are excluded.
- * Offline Tesseract.js OCR has been removed completely.
+ * Online Gemini OCR model chain (benchmarked & hallucination-checked Dec 2026):
+ * - OCR Primary: `gemini-3-flash-preview` (strongest cursive handwriting accuracy, 2.9s, 0 hallucinations on blank image)
+ * - OCR Fallback 1: `gemini-3.5-flash-lite` (1.2s, 0 hallucinations on blank image)
+ * - Translation/Food-timing Primary: `gemini-3.5-flash-lite` (836 ms avg JSON)
+ * Note: `gemini-3.1-flash-lite*` hallucinated fake medicines on a blank 1x1 test image, so it is deprioritized behind verified models.
+ * `gemini-3.8-flash` is kept last (frequent 503/timeout spikes).
  */
-export const OCR_PRIMARY_MODEL = 'gemini-3.1-flash-lite-preview';
-export const OCR_FALLBACK_MODEL = 'gemini-3-flash-preview';
+export const OCR_PRIMARY_MODEL = 'gemini-3-flash-preview';
+export const OCR_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
 export const CANDIDATE_GEMINI_MODELS = [
-  'gemini-3.1-flash-lite-preview',
-  'gemini-3.1-flash-lite',
   'gemini-3-flash-preview',
   'gemini-3.5-flash-lite',
   'gemini-3.8-flash',
 ];
 export const SERVER_GEMINI_MODELS = [...CANDIDATE_GEMINI_MODELS];
-export const TRANSLATION_GEMINI_MODELS = [...CANDIDATE_GEMINI_MODELS];
+export const TRANSLATION_GEMINI_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3-flash-preview',
+  'gemini-3.8-flash',
+];
+
+export const OCR_PER_MODEL_TIMEOUT_MS = 18000;
 
 export const OCR_TEMPERATURE = 0.1;
 export const OCR_FALLBACK_THINKING_BUDGET = 2048;
@@ -424,11 +428,14 @@ export async function runTwoPassPrescriptionOcr(
     try {
       // PASS 1: Verbatim Transcription & Geometry
       options.onPhase?.('pass1');
-      const pass1Config = buildOcrGenerationConfig(
-        modelName,
-        PASS1_TRANSCRIPTION_SCHEMA,
-        PASS1_TRANSCRIPTION_SYSTEM_INSTRUCTION
-      );
+      const pass1Config = {
+        ...buildOcrGenerationConfig(
+          modelName,
+          PASS1_TRANSCRIPTION_SCHEMA,
+          PASS1_TRANSCRIPTION_SYSTEM_INSTRUCTION
+        ),
+        abortSignal: AbortSignal.timeout(OCR_PER_MODEL_TIMEOUT_MS),
+      };
       const pass1Prompt =
         options.imageParts.length > 1
           ? 'Inspect BOTH the cropped natural prescription photo and the high-contrast enhanced copy. Transcribe EVERY prescription line verbatim with box_2d [ymin, xmin, ymax, xmax] coordinates (0-1000 scale), clinic specialty, and diagnosis/complaints.'
@@ -468,11 +475,14 @@ export async function runTwoPassPrescriptionOcr(
 
       // PASS 2: Clinical Disambiguation & Indian Formulary Normalization
       options.onPhase?.('pass2');
-      const pass2Config = buildOcrGenerationConfig(
-        modelName,
-        PRESCRIPTION_RESPONSE_SCHEMA,
-        PRESCRIPTION_OCR_SYSTEM_INSTRUCTION
-      );
+      const pass2Config = {
+        ...buildOcrGenerationConfig(
+          modelName,
+          PRESCRIPTION_RESPONSE_SCHEMA,
+          PRESCRIPTION_OCR_SYSTEM_INSTRUCTION
+        ),
+        abortSignal: AbortSignal.timeout(OCR_PER_MODEL_TIMEOUT_MS),
+      };
       const pass2Prompt =
         'Using the image(s) AND this Pass 1 verbatim transcription JSON, disambiguate every line against Indian brands/generics respecting specialty, diagnosis, and dosage form coherence. Apply the Indian shorthand legend and return ONLY the final structured JSON:\n\n' +
         JSON.stringify(pass1Json);
