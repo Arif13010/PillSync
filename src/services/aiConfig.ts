@@ -3,6 +3,7 @@
  */
 const GEMINI_API_KEY_STORAGE = 'pillsync_gemini_api_key';
 const SERVER_URL_STORAGE = 'pillsync_server_url';
+const DEFAULT_PILLSYNC_PROXY_URL = 'https://pillsync-proxy.syedaafaqarif2021.workers.dev';
 
 function safeStorageGet(key: string): string {
   try {
@@ -57,9 +58,9 @@ export function getServerBaseUrl(): string {
     (() => {
       try {
         const envUrl = (import.meta as any)?.env?.VITE_PILLSYNC_SERVER_URL;
-        return typeof envUrl === 'string' ? envUrl.trim() : '';
+        return typeof envUrl === 'string' && envUrl.trim() ? envUrl.trim() : DEFAULT_PILLSYNC_PROXY_URL;
       } catch {
-        return '';
+        return DEFAULT_PILLSYNC_PROXY_URL;
       }
     })();
   return raw.replace(/\/+$/, '');
