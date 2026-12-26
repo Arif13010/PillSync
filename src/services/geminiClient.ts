@@ -408,8 +408,12 @@ export async function parsePrescriptionWithGemini(
         // leave null
       }
 
-      // If backend isn't present on mobile/static hosting: run direct online Gemini if key is set, else prompt for key.
-      if (status === 404 || status === 405 || status === 503) {
+      // If backend isn't present on mobile/static hosting or reports missing server secret:
+      // run direct online Gemini if the user added a key, else prompt clearly.
+      // Do NOT treat upstream Gemini 503 overload as a missing server.
+      const isMissingBackend =
+        status === 404 || status === 405 || Boolean(parsedJson?.missingServerKey);
+      if (isMissingBackend) {
         if (directKey) {
           try {
             const directRes = await parseDirectlyWithGemini(directKey, imageBase64, mimeType, options);
@@ -423,7 +427,9 @@ export async function parsePrescriptionWithGemini(
           }
         }
         throw new Error(
-          'No PillSync backend server is reachable. Add your free Gemini API key in Settings to scan prescriptions online.'
+          parsedJson?.missingServerKey
+            ? 'The PillSync server is missing its Gemini API key configuration. Please contact support or add your own key in Settings.'
+            : 'No PillSync backend server is reachable. Add your free Gemini API key in Settings to scan prescriptions online.'
         );
       }
 

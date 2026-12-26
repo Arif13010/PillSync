@@ -91,6 +91,7 @@ app.post('/api/parse-prescription', async (req: Request, res: Response) => {
     if (!apiKey) {
       return res.status(503).json({
         error: 'GEMINI_API_KEY is not configured in the server environment.',
+        missingServerKey: true,
         fallbackToManual: true,
       });
     }
@@ -185,6 +186,7 @@ app.post('/api/translate', async (req: Request, res: Response) => {
     if (!apiKey) {
       return res.status(503).json({
         error: 'GEMINI_API_KEY is not configured in the server environment.',
+        missingServerKey: true,
         offlineOnly: true,
       });
     }
